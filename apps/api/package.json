@@ -15,6 +15,7 @@
     "@nestjs/common": "^11.0.0",
     "@nestjs/core": "^11.0.0",
     "@nestjs/platform-express": "^11.0.0",
+    "@parcelflow/types": "file:../../packages/types",
     "class-validator": "0.15.1",
     "firebase-admin": "^13.0.0",
     "pg": "8.23.1",
@@ -23,7 +24,6 @@
     "@google-cloud/pubsub": "^6.1.0"
   },
   "devDependencies": {
-    "@parcelflow/types": "file:../../packages/types",
     "@electric-sql/pglite": "0.5.11",
     "@nestjs/testing": "^11.0.0",
     "@types/node": "^22.0.0",
