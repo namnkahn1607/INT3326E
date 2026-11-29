@@ -66,5 +66,5 @@ Nguồn kiểm `develop@3459351`, gồm giao diện ETA ở PR #64 và API ETA �
 
 - Smoke ngày 29/11: API `/health` trả 200. `GET /v1/shipments` trả 401 khi thiếu token và khi gửi token sai. `/v1/health` trả 404, nên ma trận trên đã sửa đường dẫn.
 - Hosting đang phục vụ `index-BQmRo3A8.js` và `ShipmentTrackingPanel-Dk07KHVg.js`. Panel public chưa có phần hiển thị ETA đã kiểm local. Chưa có revision/SHA triển khai API mới.
-- Phiên ParcelFlow đang ở trang đăng nhập. Cloud Console báo thiếu quyền `cloudsql.instances.get`, nên chưa xác minh được trạng thái DB hiện tại.
+- Kiểm tra sau đăng nhập ngày 29/11: vào được trang chủ Customer. Trang **Đơn hàng của tôi** hiện “Chưa tải được danh sách” và “Máy chủ chưa phản hồi đầy đủ” ở lần mở đầu và sau khi bấm **Thử lại**. Chưa mở được chi tiết đơn để kiểm tracking, ETA và quyền truy cập đơn trên Cloud. Cloud Console báo thiếu quyền `cloudsql.instances.get`, nên trạng thái DB và nguyên nhân lỗi tải đơn còn chờ TV5 xác minh.
 - Khi TV5 bàn giao revision API, bản Hosting có ETA và các tài khoản test, chạy hai lượt: một đơn của Customer A để kiểm Customer B bị 403 trên detail/tracking, và một đơn gán Driver A rồi gán lại Driver B để kiểm 403/200 theo thứ tự. Dùng đơn test đang giao để kiểm ETA khi GPS mới, đợi trên 30 giây để kiểm mất ETA, rồi hoàn tất đơn để kiểm ẩn ETA và vị trí. Ghi mã đơn test, revision và trạng thái từng ca.
