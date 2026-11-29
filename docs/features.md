@@ -4,6 +4,11 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+TV6 tuần 10 (29/11/2026): AC09 và quyền chéo AC10 đạt local trên
+`develop@3459351` với PostgreSQL 16 UTF-8 và Firebase giả lập. Tích hợp web
+qua Nest/PGlite đạt 17/17. Cloud smoke đạt health 200, thiếu hoặc sai token
+401. ETA và quyền chéo có đăng nhập còn mở. [Kết quả QA](tv6/week-10.md).
+
 TV4 tuần 10 (28/11/2026): profile LT01 đã kiểm local ở 62,5 event/s, 500 Driver,
 warm-up 2 phút, đo 10 phút với ngưỡng p95 HTTP dưới 150 ms. Đạt 51 test config,
 9 smoke k6/Nest với Firebase, lookup và Pub/Sub mock, và `npm run check`.

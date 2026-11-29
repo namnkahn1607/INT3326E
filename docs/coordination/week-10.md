@@ -89,4 +89,10 @@ Mục lục: [Điều phối theo tuần](README.md)
   từ develop; không sửa hoặc nới test backend. Chưa deploy;
   checkpoint Cloud chờ TV2/TV5/TV6.
   [Bàn giao và ảnh](../features/tracking-eta-handoff.md).
+- **TV6 (29/11):** đã review PR #66 và chạy QA trên `develop@3459351`.
+  TC09 và quyền chéo TC10 đạt local với PostgreSQL 16 UTF-8, Firebase giả lập.
+  `npm run check` đạt và tích hợp web đạt 17/17. Cloud smoke đạt health 200
+  và 401 khi thiếu hoặc sai token. Hosting còn phục vụ panel cũ. Cần TV5
+  bàn giao bản triển khai và phiên đăng nhập test để nghiệm thu có tài khoản.
+  [Kết quả và các ca còn mở](../tv6/week-10.md).
 - **TV2 (29/11):** đã gộp logic tính ETA của API09 về dùng chung `buildShipmentTrackingResponse` trong `packages/types/src/eta.ts` (bỏ bản tính lặp ở `apps/api/src/modules/shipments/shipment-response.mapper.ts`). Thêm biến môi trường `ETA_SPEED_KMH` (mặc định `20`, kiểm tra số dương hữu hạn ngay khi API khởi động qua `validateEnvironment` và inject qua `ShipmentsModule`), giữ nguyên `expectedDeliveryAt` và các điều kiện `eta = null` / `etaUnavailableReason`. Đã chuyển `@parcelflow/types` sang `dependencies` của `apps/api` và cập nhật `apps/api/Dockerfile` để build/copy `packages/types/dist` cho runtime. Response API09 giữ nguyên schema SC05 (không đổi contract với TV3). Bổ sung test `TC09.1`–`TC09.4` và validate `ETA_SPEED_KMH` (27/27 test API mới + 12/12 `eta.spec.ts` đạt). Chưa deploy Cloud; chờ TV1 Khánh review PR.
