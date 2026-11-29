@@ -37,3 +37,18 @@ describe('Firebase emulator and CORS boundaries', () => {
     }
   });
 });
+
+describe('ETA_SPEED_KMH startup validation', () => {
+  it('defaults to 20 km/h and accepts positive finite numbers', () => {
+    expect(validateEnvironment({}).etaSpeedKmh).toBe(20);
+    expect(validateEnvironment({ ETA_SPEED_KMH: '35' }).etaSpeedKmh).toBe(35);
+    expect(validateEnvironment({ ETA_SPEED_KMH: '12.5' }).etaSpeedKmh).toBe(12.5);
+  });
+
+  it.each(['', '   ', '0', '-5', 'NaN', 'Infinity', 'fast'])(
+    'rejects invalid ETA_SPEED_KMH %j before starting the server',
+    (speed) => {
+      expect(() => validateEnvironment({ ETA_SPEED_KMH: speed })).toThrow('ETA_SPEED_KMH');
+    },
+  );
+});

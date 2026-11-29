@@ -1,6 +1,19 @@
+import { DEFAULT_SPEED_KMH } from '@parcelflow/types';
+
 export interface ApiEnvironment {
   port: number;
   corsOrigins: string[];
+  etaSpeedKmh: number;
+}
+
+export function parseEtaSpeedKmh(rawValue: string | undefined): number {
+  if (rawValue === undefined) return DEFAULT_SPEED_KMH;
+  const normalized = rawValue.trim();
+  const speed = Number(normalized);
+  if (!normalized || !Number.isFinite(speed) || speed <= 0) {
+    throw new Error('ETA_SPEED_KMH must be a positive finite number');
+  }
+  return speed;
 }
 
 export const DEFAULT_CORS_ORIGINS = [
@@ -35,5 +48,6 @@ export function validateEnvironment(env: NodeJS.ProcessEnv): ApiEnvironment {
     if (url.origin !== origin || !['http:', 'https:'].includes(url.protocol) ||
         url.username || url.password) throw new Error('CORS_ORIGINS must contain exact HTTP(S) origins');
   }
-  return { port, corsOrigins };
+  const etaSpeedKmh = parseEtaSpeedKmh(env.ETA_SPEED_KMH);
+  return { port, corsOrigins, etaSpeedKmh };
 }
