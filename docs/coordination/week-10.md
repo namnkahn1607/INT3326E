@@ -100,7 +100,7 @@ Mục lục: [Điều phối theo tuần](README.md)
 - **TV2 (29/11):** đã gộp logic tính ETA của API09 về dùng chung `buildShipmentTrackingResponse` trong `packages/types/src/eta.ts` (bỏ bản tính lặp ở `apps/api/src/modules/shipments/shipment-response.mapper.ts`). Thêm biến môi trường `ETA_SPEED_KMH` (mặc định `20`, kiểm tra số dương hữu hạn ngay khi API khởi động qua `validateEnvironment` và inject qua `ShipmentsModule`), giữ nguyên `expectedDeliveryAt` và các điều kiện `eta = null` / `etaUnavailableReason`. Đã chuyển `@parcelflow/types` sang `dependencies` của `apps/api` và cập nhật `apps/api/Dockerfile` để build/copy `packages/types/dist` cho runtime. Response API09 giữ nguyên schema SC05 (không đổi contract với TV3). Bổ sung test `TC09.1`–`TC09.4` và validate `ETA_SPEED_KMH` (27/27 test API mới + 12/12 `eta.spec.ts` đạt). Chưa deploy Cloud; chờ TV1 Khánh review PR.
 
 - **Kiểm tiếp 30/11:** TV5 Minh Anh đã mở PR #68 (CI) và #69 (CD), cả hai
-  có CI xanh và còn chờ nhập. Hosting đã phục vụ bundle panel có ETA.
+  có CI xanh và đã nhập vào develop. Hosting đã phục vụ bundle panel có ETA.
   TV6 kiểm lại health 200 và thiếu/sai token 401. Phiên Customer cũ chuyển
   về đăng nhập; các ca ETA và quyền chéo có tài khoản tiếp tục chờ nghiệm thu.
   TV4 còn lượt tải đủ 500 Driver. TV1 chưa có review trên PR ETA #66.
