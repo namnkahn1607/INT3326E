@@ -1,12 +1,9 @@
 import { ServiceUnavailableException } from '@nestjs/common';
+import { buildShipmentTrackingResponse, type EtaCalculationOptions } from '@parcelflow/types';
 import type { QueryResultRow } from 'pg';
-import type { Coordinates, EtaDetails, EtaUnavailableReason, ShipmentTrackingResponse } from '../location/dto/tracking-response.dto';
+import type { ShipmentTrackingResponse } from '../location/dto/tracking-response.dto';
 import { BUSINESS_USER_ID, SHIPMENT_ID } from './dto/shipment-list-query';
 import { SHIPMENT_STATUSES, type ShipmentResponseDto, type ShipmentStatus } from './dto/shipment-response.dto';
-
-const EARTH_RADIUS_METERS = 6371000;
-const DEFAULT_SPEED_KMH = 20;
-const STALE_THRESHOLD_MS = 30000;
 
 export interface ShipmentRow extends QueryResultRow {
   id: string; trackingCode: string; senderId: string; driverId: string | null; status: ShipmentStatus;
@@ -61,16 +58,6 @@ function validateShipmentRow(row: ShipmentRow) {
   return { terminal, observedAtMs, expectedDeliveryAt, isLate };
 }
 
-function haversineDistanceMeters(coord1: Coordinates, coord2: Coordinates): number {
-  if (coord1.lat === coord2.lat && coord1.lng === coord2.lng) return 0;
-  const toRad = (degree: number) => (degree * Math.PI) / 180;
-  const sinDLat = Math.sin(toRad(coord2.lat - coord1.lat) / 2);
-  const sinDLng = Math.sin(toRad(coord2.lng - coord1.lng) / 2);
-  const a = sinDLat * sinDLat + Math.cos(toRad(coord1.lat)) * Math.cos(toRad(coord2.lat)) * sinDLng * sinDLng;
-  const clampedA = Math.min(1, Math.max(0, a));
-  return EARTH_RADIUS_METERS * 2 * Math.atan2(Math.sqrt(clampedA), Math.sqrt(1 - clampedA));
-}
-
 export function shipmentResponse(row: ShipmentRow): ShipmentResponseDto {
   const { expectedDeliveryAt, isLate } = validateShipmentRow(row);
   // Ánh xạ rõ từng trường để response đúng contract và không lộ cột nội bộ của database.
@@ -86,8 +73,11 @@ export function shipmentResponse(row: ShipmentRow): ShipmentResponseDto {
   };
 }
 
-export function shipmentTrackingResponse(row: ShipmentTrackingRow): ShipmentTrackingResponse {
-  const { terminal, observedAtMs, expectedDeliveryAt, isLate } = validateShipmentRow(row);
+export function shipmentTrackingResponse(
+  row: ShipmentTrackingRow,
+  options?: Pick<EtaCalculationOptions, 'speedKmH'>,
+): ShipmentTrackingResponse {
+  const { observedAtMs, expectedDeliveryAt, isLate } = validateShipmentRow(row);
   if (row.locationDriverId === null) {
     if (row.currentLat !== null || row.currentLng !== null ||
         row.locationClientTimestamp !== null || row.lastLocationUpdatedAt !== null) {
@@ -106,82 +96,23 @@ export function shipmentTrackingResponse(row: ShipmentTrackingRow): ShipmentTrac
     }
   }
 
-  const pickupLocation: Coordinates = { lat: row.pickupLat, lng: row.pickupLng };
-  const dropoffLocation: Coordinates = { lat: row.deliveryLat, lng: row.deliveryLng };
-
-  if (row.status === 'CREATED' || terminal) {
-    return {
-      shipmentId: row.id,
-      status: row.status,
-      driverId: row.status === 'CREATED' ? null : row.driverId,
-      pickupLocation,
-      dropoffLocation,
-      currentDriverLocation: null,
-      lastLocationUpdatedAt: null,
-      locationClientTimestamp: null,
-      isLocationStale: null,
-      eta: null,
-      etaUnavailableReason: 'NOT_PICKED_UP',
-      expectedDeliveryAt,
-      isLate,
-    };
-  }
-
-  if (row.locationDriverId === null) {
-    return {
+  const hasLocation = row.locationDriverId !== null;
+  return buildShipmentTrackingResponse(
+    {
       shipmentId: row.id,
       status: row.status,
       driverId: row.driverId,
-      pickupLocation,
-      dropoffLocation,
-      currentDriverLocation: null,
-      lastLocationUpdatedAt: null,
-      locationClientTimestamp: null,
-      isLocationStale: null,
-      eta: null,
-      etaUnavailableReason: row.status === 'ASSIGNED' ? 'NOT_PICKED_UP' : 'LOCATION_MISSING',
+      pickupLocation: { lat: row.pickupLat, lng: row.pickupLng },
+      dropoffLocation: { lat: row.deliveryLat, lng: row.deliveryLng },
+      currentDriverLocation: hasLocation ? { lat: row.currentLat!, lng: row.currentLng! } : null,
+      lastLocationUpdatedAt: hasLocation ? iso(row.lastLocationUpdatedAt!) : null,
+      locationClientTimestamp: hasLocation ? iso(row.locationClientTimestamp!) : null,
       expectedDeliveryAt,
       isLate,
-    };
-  }
-
-  const currentDriverLocation: Coordinates = { lat: row.currentLat!, lng: row.currentLng! };
-  const lastLocationUpdatedAt = iso(row.lastLocationUpdatedAt!);
-  const locationClientTimestamp = iso(row.locationClientTimestamp!);
-  const ageMs = observedAtMs - Date.parse(locationClientTimestamp);
-  const isLocationStale = ageMs < 0 || ageMs > STALE_THRESHOLD_MS;
-
-  let eta: EtaDetails | null = null;
-  let etaUnavailableReason: EtaUnavailableReason = 'NOT_PICKED_UP';
-  if (row.status === 'PICKED_UP') {
-    if (isLocationStale) {
-      etaUnavailableReason = 'LOCATION_STALE';
-    } else {
-      const distanceMeters = haversineDistanceMeters(currentDriverLocation, dropoffLocation);
-      const speedMps = (DEFAULT_SPEED_KMH * 1000) / 3600;
-      const estimatedSeconds = distanceMeters === 0 ? 0 : Math.ceil(distanceMeters / speedMps);
-      eta = {
-        distanceMeters,
-        estimatedSeconds,
-        estimatedArrivalAt: new Date(observedAtMs + estimatedSeconds * 1000).toISOString(),
-      };
-      etaUnavailableReason = null;
-    }
-  }
-
-  return {
-    shipmentId: row.id,
-    status: row.status,
-    driverId: row.driverId,
-    pickupLocation,
-    dropoffLocation,
-    currentDriverLocation,
-    lastLocationUpdatedAt,
-    locationClientTimestamp,
-    isLocationStale,
-    eta,
-    etaUnavailableReason,
-    expectedDeliveryAt,
-    isLate,
-  };
+    },
+    {
+      serverNowMs: observedAtMs,
+      speedKmH: options?.speedKmH,
+    },
+  );
 }

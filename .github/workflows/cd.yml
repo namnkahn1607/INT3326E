@@ -1,0 +1,109 @@
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://int3326e.web.app
+    env:
+      PROJECT_ID: int3326e
+      REGION: asia-southeast1
+      REGISTRY: asia-southeast1-docker.pkg.dev
+      API_IMAGE: asia-southeast1-docker.pkg.dev/int3326e/cloud-run-source-deploy/api-image:${{ github.sha }}
+      WORKER_IMAGE: asia-southeast1-docker.pkg.dev/int3326e/worker-repo/worker-image:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Verify release commit
+        run: |
+          main_sha="$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "::error::This commit is no longer the head of main."
+            exit 1
+          fi
+          printf 'Commit `%s`\n\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install web build dependencies and Firebase CLI
+        run: |
+          npm install --global npm@11.20.0
+          npm ci
+          npm install --global firebase-tools@15.37.0
+
+      - name: Build API and Worker images
+        run: |
+          docker build --file apps/api/Dockerfile --tag "$API_IMAGE" .
+          docker build --file apps/worker/Dockerfile --tag "$WORKER_IMAGE" .
+
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: ${{ env.PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v3
+
+      - name: Verify Hosting configuration
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          for name in VITE_API_URL VITE_FIREBASE_API_KEY VITE_FIREBASE_APP_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing production configuration for $name."
+              exit 1
+            fi
+          done
+
+      - name: Push images and deploy Cloud Run
+        run: |
+          gcloud auth configure-docker "$REGISTRY" --quiet
+          docker push "$API_IMAGE"
+          docker push "$WORKER_IMAGE"
+
+          for target in "backend-service:$API_IMAGE" "worker-service:$WORKER_IMAGE"; do
+            service="${target%%:*}"
+            image="${target#*:}"
+            digest="$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")"
+            revision="$(gcloud run services update "$service" --image "$digest" \
+              --project "$PROJECT_ID" --region "$REGION" --quiet \
+              --format 'value(status.latestReadyRevisionName)')"
+            test -n "$revision"
+            printf -- '- %s revision `%s` ? image `%s`\n' \
+              "$service" "$revision" "$image" >> "$GITHUB_STEP_SUMMARY"
+            gcloud run services update-traffic "$service" --to-revisions "$revision=100" \
+              --project "$PROJECT_ID" --region "$REGION" --quiet
+          done
+
+      - name: Deploy Firebase Hosting
+        working-directory: apps/web
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: int3326e.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: int3326e
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+          VITE_CARTO_API_KEY: ${{ secrets.VITE_CARTO_API_KEY }}
+          VITE_VIETMAP_API_KEY: ${{ secrets.VITE_VIETMAP_API_KEY }}
+        run: |
+          firebase deploy --only hosting --project "$PROJECT_ID" --non-interactive \
+            --message "Deploy $GITHUB_SHA"
+          printf -- '- Hosting [int3326e.web.app](https://int3326e.web.app)\n' >> "$GITHUB_STEP_SUMMARY"

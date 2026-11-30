@@ -1,0 +1,30 @@
+# Tuần 11 (30/11–06/12/2026)
+
+Mục lục [Điều phối theo tuần](README.md).
+
+Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu ETA và phân quyền, chuẩn bị kịch bản phục hồi. Phần dưới ghi điều phối các việc tồn sau khi chốt tuần 10 ngày 30/11.
+
+## Việc chuyển từ tuần 10
+
+| Thành viên | Phần việc cần hoàn tất | Đầu ra |
+| --- | --- | --- |
+| TV1 – Nguyễn Lê Nam Khánh | Hỗ trợ tích hợp, sửa lỗi nghiệp vụ do QA báo; tham gia review bản chốt tuần | PR sửa lỗi nếu phát sinh, kết quả review |
+| TV2 – Nguyễn Thị Lê Na | Phối hợp TV5/TV6 kiểm API ETA trên Cloud, xử lý lỗi ETA/Worker thuộc phạm vi phụ trách | Kết quả API09 trên revision triển khai; xác nhận đường gửi DLQ cùng TV5 |
+| TV3 – Lê Đình Anh Tuấn | Phối hợp kiểm ETA Customer/Admin trên Hosting, sửa lỗi hiển thị nếu có | Kết quả giao diện fresh/stale/missing/terminal |
+| TV4 – Trần Đại Quang | Chuẩn bị pool 500 Driver cùng TV5, đồng bộ giờ máy phát, chạy LT01 ở 62,5 event/s sau warm-up 2 phút, đo 10 phút | Báo cáo offered/accepted, lỗi, p95 và backlog; đánh giá NF05 |
+| TV5 – Nguyễn Minh Anh | Xác nhận SHA/revision API, Worker và bản Hosting; kiểm cấu hình WIF/CD; chạy triển khai và thử rollback; chuẩn bị backup/restore; xử lý cấu hình key bản đồ và quyền DLQ còn mở | Biên bản triển khai, rollback và phục hồi, cùng bằng chứng cấu hình |
+| TV6 – Đỗ Đức Đạt | Nghiệm thu ETA và quyền chéo trên Cloud; chạy hồi quy 8 use case; phối hợp TV5 kiểm sau phục hồi | Bảng ca AC01–AC10 có kết quả thực, SHA/revision và báo cáo QA |
+
+## Thứ tự thực hiện
+
+1. Người review duyệt các PR chốt tuần. TV5 kiểm nguồn triển khai và môi trường Cloud, bàn giao SHA/revision cùng tài khoản test.
+2. TV6 kiểm ETA với GPS mới/cũ/thiếu và trạng thái kết thúc, kiểm Customer khác và Driver cũ/mới sau gán lại. TV1, TV2, TV3 hỗ trợ xử lý lỗi phát sinh.
+3. TV4 và TV5 bố trí khung giờ chạy tải, dùng tài khoản test và ghi số liệu. TV6 đối chiếu kết quả với NFR.
+4. TV5 cùng TV6 chạy backup/restore và rollback có biên bản, kiểm lại luồng nghiệp vụ sau phục hồi.
+
+## Điều kiện nghiệm thu phần chuyển tiếp
+
+- Chỉ ghi ETA đạt Cloud khi có đơn test, GPS và kết quả thực trên bản triển khai xác định được.
+- Ca phân quyền chéo ghi rõ quan hệ giữa người gọi và đơn, mã HTTP mong đợi/thực tế.
+- CI xanh xác nhận code qua bộ kiểm tra. CD và rollback cần lượt chạy thực kèm bằng chứng.
+- Mẫu dry-run 12 request của tuần 10 dùng để kiểm đường gửi GPS. Kết luận NF05 cần lượt tải đúng profile.

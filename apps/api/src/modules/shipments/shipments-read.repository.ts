@@ -1,4 +1,5 @@
-import { HttpException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import { HttpException, Inject, Injectable, Optional, ServiceUnavailableException } from '@nestjs/common';
+import { DEFAULT_SPEED_KMH } from '@parcelflow/types';
 import type { Pool } from 'pg';
 import { ApiProblem } from '../../common/api-problem';
 import type { ShipmentTrackingResponse } from '../location/dto/tracking-response.dto';
@@ -8,9 +9,14 @@ import { encodeShipmentCursor, shipmentScope, type ShipmentListQuery } from './d
 import type { ShipmentDetailDto } from './dto/shipment-response.dto';
 import { SHIPMENT_PROJECTION, shipmentResponse, shipmentTrackingResponse, type ShipmentRow, type ShipmentTrackingRow } from './shipment-response.mapper';
 
+export const ETA_SPEED_KMH = Symbol('ETA_SPEED_KMH');
+
 @Injectable()
 export class ShipmentsReadRepository {
-  constructor(@Inject(USER_DATABASE) private readonly pool: Pool | null) {}
+  constructor(
+    @Inject(USER_DATABASE) private readonly pool: Pool | null,
+    @Optional() @Inject(ETA_SPEED_KMH) private readonly etaSpeedKmh: number = DEFAULT_SPEED_KMH,
+  ) {}
 
   async list(actor: BusinessUser, query: ShipmentListQuery) {
     if (!this.pool) throw new ServiceUnavailableException();
@@ -81,7 +87,7 @@ export class ShipmentsReadRepository {
       const row = rows[0];
       if (!row) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy đơn hàng');
       if (!row.allowed) throw new ApiProblem(403, 'FORBIDDEN_RESOURCE', 'Không có quyền truy cập');
-      return shipmentTrackingResponse(row);
+      return shipmentTrackingResponse(row, { speedKmH: this.etaSpeedKmh });
     } catch (error) {
       if (error instanceof HttpException) throw error;
       throw new ServiceUnavailableException();

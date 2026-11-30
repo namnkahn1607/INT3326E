@@ -26,3 +26,11 @@ QA toàn diện (đủ 8 use case + phân quyền), dry-run backup-deploy cùng 
 
 - Phụ thuộc môi trường Cloud ổn định từ TV5 và CI/CD.
 - Danh sách 8 use case chưa được chốt, cần xử lý đầu tuần 11 hoặc sớm hơn.
+
+## Tiếp nhận việc còn lại của tuần 10
+
+- Kiểm ETA trên Cloud với GPS mới, GPS cũ quá 30 giây, thiếu GPS và trạng thái kết thúc; đối chiếu hạn giao giữ nguyên.
+- Kiểm Customer thứ hai mở đơn của người khác, Driver không được gán và Driver cũ/mới sau gán lại theo ma trận AC10.
+- Dùng bản triển khai TV5 bàn giao có SHA/revision, cùng các tài khoản test cần thiết. Phiên Customer cũ đã chuyển về đăng nhập khi kiểm ngày 30/11.
+- Gộp các ca này vào hồi quy AC01–AC10 của tuần 11, lưu kết quả theo môi trường.
+- [Báo cáo tuần 10](week-10.md) và [điều phối tuần 11](../coordination/week-11.md).
