@@ -4,6 +4,8 @@ Mục lục [Điều phối theo tuần](README.md).
 
 Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu ETA và phân quyền, chuẩn bị kịch bản phục hồi. Phần dưới ghi điều phối các việc tồn sau khi chốt tuần 10 ngày 30/11.
 
+**Kế hoạch hoàn thành toàn bộ dự án trong 5 ngày (01/12–05/12):** [hoan-thanh-du-an.md](hoan-thanh-du-an.md).
+
 ## Việc chuyển từ tuần 10
 
 | Thành viên | Phần việc cần hoàn tất | Đầu ra |
