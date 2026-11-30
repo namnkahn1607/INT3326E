@@ -71,7 +71,7 @@ Nguồn kiểm `develop@3459351`, gồm giao diện ETA ở PR #64 và API ETA �
 
 ## Kiểm tiếp ngày 30/11/2026
 
-- Nguồn code trên GitHub vẫn là `develop@3459351`. PR #68 (CI, `ede6192`) và #69 (CD, `7869cb7`) đều có lượt CI thành công và đã nhập vào `develop` ngày 30/11. Chưa có lượt CD thành công để đối chiếu revision API.
+- Nguồn code trên GitHub vẫn là `develop@3459351`. PR #68 (CI, `ede6192`) và #69 (CD, `7869cb7`) đều có lượt CI thành công và đã nhập vào `develop` ngày 30/11. Chưa có lượt CD thành công để đối chiếu revision API: lượt CD #1 trên `main` (`53e3f54`, 30/11 10:30) thất bại khi đẩy image lên Artifact Registry vì tài khoản deploy thiếu quyền ghi.
 - Hosting đã đổi sang `index-BrE0saG7.js` và `ShipmentTrackingPanel-CdiwWEYN.js`. Bundle panel có `tracking-eta` và `eta-minutes`. Đây là bằng chứng tài nguyên giao diện mới được phục vụ, cần kiểm hiển thị thực với đơn test.
 - Smoke API `https://backend-service-wcvss3dnxa-as.a.run.app`: `GET /health` trả 200; `GET /v1/shipments` thiếu token và token sai đều trả 401.
 - Mở lại `/customer/shipments` được chuyển đến `/login`. Phiên cũ không còn dùng được. Chưa kiểm lại được lỗi tải đơn ngày 29/11 và các ca có tài khoản.

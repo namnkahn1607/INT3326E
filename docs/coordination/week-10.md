@@ -112,7 +112,8 @@ Theo quyết định của nhóm, chốt báo cáo và mã nguồn tuần 10 v�
 - API ETA, giao diện Customer/Admin, công cụ load test, CI và workflow CD đã nhập develop qua PR #64–#69.
 - QA trên PostgreSQL thật và tích hợp web đạt theo [báo cáo TV6](../tv6/week-10.md). Kiểm tra bản ghép CI/CD ngày 30/11 đạt trên máy và GitHub Actions: 201 Worker/shared/load, 2 health, 503 API, 635 web; 137 ca cần môi trường riêng bỏ qua ở lượt này.
 - Kết quả có sau ngày 29/11 được ghi bổ sung ngày 30/11. Hosting đã có bundle ETA mới; cần kiểm với tài khoản và ghi revision API.
-- CI PR #68 và cấu hình CD PR #69 đã nhập. Chạy CD thật và rollback còn chờ TV5.
-- PR #60 chốt tuần 9 vẫn chờ người khác duyệt theo ruleset main. PR chốt tuần 10 cũng đi qua main bằng merge commit và cần review theo quy định hiện tại.
+- CI PR #68 và cấu hình CD PR #69 đã nhập. Rollback còn chờ TV5.
+- PR #60 (tuần 9) và PR #71 (tuần 10) đã vào `main` ngày 30/11 lúc 10:29 và 10:30, TV1 duyệt.
+- Lượt CD đầu tiên trên `main` (`53e3f54`) thất bại ở bước đẩy image: tài khoản deploy thiếu quyền `artifactregistry.repositories.uploadArtifacts` trên repo `cloud-run-source-deploy`. Chưa có bản nào deploy từ `main`; Hosting vẫn là bản deploy tay `index-BrE0saG7.js`.
 
 Danh sách chuyển tiếp, người phụ trách và thứ tự làm ghi ở [điều phối tuần 11](week-11.md).
