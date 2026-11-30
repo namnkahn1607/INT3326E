@@ -12,7 +12,7 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 | TV2 – Nguyễn Thị Lê Na | Phối hợp TV5/TV6 kiểm API ETA trên Cloud, xử lý lỗi ETA/Worker thuộc phạm vi phụ trách | Kết quả API09 trên revision triển khai; xác nhận đường gửi DLQ cùng TV5 |
 | TV3 – Lê Đình Anh Tuấn | Phối hợp kiểm ETA Customer/Admin trên Hosting, sửa lỗi hiển thị nếu có | Kết quả giao diện fresh/stale/missing/terminal |
 | TV4 – Trần Đại Quang | Chuẩn bị pool 500 Driver cùng TV5, đồng bộ giờ máy phát, chạy LT01 ở 62,5 event/s sau warm-up 2 phút, đo 10 phút | Báo cáo offered/accepted, lỗi, p95 và backlog; đánh giá NF05 |
-| TV5 – Nguyễn Minh Anh | Xác nhận SHA/revision API, Worker và bản Hosting; kiểm cấu hình WIF/CD; chạy triển khai và thử rollback; chuẩn bị backup/restore; xử lý cấu hình key bản đồ và quyền DLQ còn mở | Biên bản triển khai, rollback và phục hồi, cùng bằng chứng cấu hình |
+| TV5 – Nguyễn Minh Anh | Xác nhận SHA/revision API, Worker và bản Hosting; kiểm cấu hình WIF/CD (cấp `roles/artifactregistry.writer` trên `cloud-run-source-deploy` và `worker-repo` cho tài khoản deploy, vì CD #1 lỗi quyền đẩy image), rồi chạy lại CD; chạy triển khai và thử rollback; chuẩn bị backup/restore; xử lý cấu hình key bản đồ và quyền DLQ còn mở | Biên bản triển khai, rollback và phục hồi, cùng bằng chứng cấu hình |
 | TV6 – Đỗ Đức Đạt | Nghiệm thu ETA và quyền chéo trên Cloud; chạy hồi quy 8 use case; phối hợp TV5 kiểm sau phục hồi | Bảng ca AC01–AC10 có kết quả thực, SHA/revision và báo cáo QA |
 
 ## Thứ tự thực hiện

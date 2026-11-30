@@ -22,7 +22,7 @@ CD chuyển traffic sang revision mới sau khi Cloud Run báo sẵn sàng. Nế
 ## Frontend (Firebase Hosting)
 
 Frontend có cấu hình riêng ở `apps/web/firebase.json`. Hook Hosting predeploy
-chạy `npm run build --workspace=@parcelflow/web` trước khi tải `dist` lên.
+chạy `npm run build --workspace @parcelflow/web` trước khi tải `dist` lên.
 Máy build/CI phải có biến frontend phù hợp; `VITE_CARTO_API_KEY` trong
 `apps/web/.env.local` hoặc environment chọn nền CARTO. Thiếu key thì code
 chọn OSM; không coi việc API GPS trả 200 là bằng chứng tile đã tải được.
