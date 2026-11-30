@@ -2,7 +2,7 @@
 
 Mục lục: [TV6 theo tuần](tv6-weekly.md)
 
-Checkpoint nhóm: ETA hoạt động cùng tracking trên Cloud. QA local đã đạt, còn chờ triển khai và nghiệm thu trên Cloud.
+Checkpoint nhóm: ETA hoạt động cùng tracking trên Cloud. QA local đã đạt. Hosting có bundle ETA mới ngày 30/11, còn nghiệm thu với tài khoản và xác minh revision API.
 
 ## Việc của TV6 theo sheet
 
@@ -68,3 +68,11 @@ Nguồn kiểm `develop@3459351`, gồm giao diện ETA ở PR #64 và API ETA �
 - Hosting đang phục vụ `index-BQmRo3A8.js` và `ShipmentTrackingPanel-Dk07KHVg.js`. Panel public chưa có phần hiển thị ETA đã kiểm local. Chưa có revision/SHA triển khai API mới.
 - Kiểm tra sau đăng nhập ngày 29/11: vào được trang chủ Customer. Trang **Đơn hàng của tôi** hiện “Chưa tải được danh sách” và “Máy chủ chưa phản hồi đầy đủ” ở lần mở đầu và sau khi bấm **Thử lại**. Chưa mở được chi tiết đơn để kiểm tracking, ETA và quyền truy cập đơn trên Cloud. Cloud Console báo thiếu quyền `cloudsql.instances.get`, nên trạng thái DB và nguyên nhân lỗi tải đơn còn chờ TV5 xác minh.
 - Khi TV5 bàn giao revision API, bản Hosting có ETA và các tài khoản test, chạy hai lượt: một đơn của Customer A để kiểm Customer B bị 403 trên detail/tracking, và một đơn gán Driver A rồi gán lại Driver B để kiểm 403/200 theo thứ tự. Dùng đơn test đang giao để kiểm ETA khi GPS mới, đợi trên 30 giây để kiểm mất ETA, rồi hoàn tất đơn để kiểm ẩn ETA và vị trí. Ghi mã đơn test, revision và trạng thái từng ca.
+
+## Kiểm tiếp ngày 30/11/2026
+
+- Nguồn code trên GitHub vẫn là `develop@3459351`. PR #68 (CI, `ede6192`) và #69 (CD, `7869cb7`) đều có lượt CI thành công, còn mở. Chưa có lượt CD thành công để đối chiếu revision API.
+- Hosting đã đổi sang `index-BrE0saG7.js` và `ShipmentTrackingPanel-CdiwWEYN.js`. Bundle panel có `tracking-eta` và `eta-minutes`. Đây là bằng chứng tài nguyên giao diện mới được phục vụ, cần kiểm hiển thị thực với đơn test.
+- Smoke API `https://backend-service-wcvss3dnxa-as.a.run.app`: `GET /health` trả 200; `GET /v1/shipments` thiếu token và token sai đều trả 401.
+- Mở lại `/customer/shipments` được chuyển đến `/login`. Phiên cũ không còn dùng được. Chưa kiểm lại được lỗi tải đơn ngày 29/11 và các ca có tài khoản.
+- Lượt Cloud tiếp theo cần Customer để mở đơn của mình, Customer thứ hai để kiểm 403, Admin và hai Driver để kiểm gán lại. Cần một đơn test đang giao có GPS mới để đối chiếu ETA, sau đó kiểm GPS cũ quá 30 giây và trạng thái kết thúc. Biên 0/30 giây giữ bằng chứng local với đồng hồ cố định.
