@@ -76,3 +76,7 @@ Nguồn kiểm `develop@3459351`, gồm giao diện ETA ở PR #64 và API ETA �
 - Smoke API `https://backend-service-wcvss3dnxa-as.a.run.app`: `GET /health` trả 200; `GET /v1/shipments` thiếu token và token sai đều trả 401.
 - Mở lại `/customer/shipments` được chuyển đến `/login`. Phiên cũ không còn dùng được. Chưa kiểm lại được lỗi tải đơn ngày 29/11 và các ca có tài khoản.
 - Lượt Cloud tiếp theo cần Customer để mở đơn của mình, Customer thứ hai để kiểm 403, Admin và hai Driver để kiểm gán lại. Cần một đơn test đang giao có GPS mới để đối chiếu ETA, sau đó kiểm GPS cũ quá 30 giây và trạng thái kết thúc. Biên 0/30 giây giữ bằng chứng local với đồng hồ cố định.
+
+## Chốt báo cáo tuần
+
+Chốt ngày 30/11 theo quyết định của nhóm. QA local đã đạt. Các ca ETA và quyền chéo có tài khoản trên Cloud chuyển sang tuần 11; checkpoint ETA Cloud còn mở. Xem [phần tiếp nhận tuần 11](week-11.md) và [điều phối nhóm](../coordination/week-11.md).

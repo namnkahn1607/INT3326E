@@ -104,3 +104,15 @@ Mục lục: [Điều phối theo tuần](README.md)
   TV6 kiểm lại health 200 và thiếu/sai token 401. Phiên Customer cũ chuyển
   về đăng nhập; các ca ETA và quyền chéo có tài khoản tiếp tục chờ nghiệm thu.
   TV4 còn lượt tải đủ 500 Driver. TV1 chưa có review trên PR ETA #66.
+
+## Chốt tuần 10 ngày 30/11/2026
+
+Theo quyết định của nhóm, chốt báo cáo và mã nguồn tuần 10 với các việc còn mở chuyển sang tuần 11 (30/11–06/12). Checkpoint ETA trên Cloud còn chờ nghiệm thu.
+
+- API ETA, giao diện Customer/Admin, công cụ load test, CI và workflow CD đã nhập develop qua PR #64–#69.
+- QA trên PostgreSQL thật và tích hợp web đạt theo [báo cáo TV6](../tv6/week-10.md). Kiểm tra bản ghép CI/CD ngày 30/11 đạt trên máy và GitHub Actions: 201 Worker/shared/load, 2 health, 503 API, 635 web; 137 ca cần môi trường riêng bỏ qua ở lượt này.
+- Kết quả có sau ngày 29/11 được ghi bổ sung ngày 30/11. Hosting đã có bundle ETA mới; cần kiểm với tài khoản và ghi revision API.
+- CI PR #68 và cấu hình CD PR #69 đã nhập. Chạy CD thật và rollback còn chờ TV5.
+- PR #60 chốt tuần 9 vẫn chờ người khác duyệt theo ruleset main. PR chốt tuần 10 cũng đi qua main bằng merge commit và cần review theo quy định hiện tại.
+
+Danh sách chuyển tiếp, người phụ trách và thứ tự làm ghi ở [điều phối tuần 11](week-11.md).
