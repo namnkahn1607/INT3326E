@@ -9,7 +9,8 @@ TV6 tuần 10 (29/11/2026): AC09 và quyền chéo AC10 đạt local trên
 qua Nest/PGlite đạt 17/17. Cloud smoke đạt health 200, thiếu hoặc sai token
 401. Ngày 29/11, Customer đăng nhập được nhưng danh sách đơn lỗi sau khi thử
 lại. Ngày 30/11, Hosting đã có bundle ETA mới, phiên cũ chuyển về đăng nhập.
-ETA và quyền chéo có đăng nhập còn mở. [Kết quả QA](tv6/week-10.md).
+ETA và quyền chéo có đăng nhập chuyển sang tuần 11 sau khi chốt báo cáo
+tuần 10 ngày 30/11. [Kết quả QA](tv6/week-10.md) · [Điều phối tuần 11](coordination/week-11.md).
 
 TV4 tuần 10 (28/11/2026): profile LT01 đã kiểm local ở 62,5 event/s, 500 Driver,
 warm-up 2 phút, đo 10 phút với ngưỡng p95 HTTP dưới 150 ms. Đạt 51 test config,
