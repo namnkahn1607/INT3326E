@@ -42,3 +42,14 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   riêng bỏ qua). PGlite kiểm chèn 500 dòng, chạy lại chèn 0 và chặn UID xung đột.
 - Máy k6 đo nhanh khoảng 2,11 giây so với NTP. Còn đồng bộ giờ, xác nhận khung
   chạy với TV5 và lấy ID token sát giờ đo. Chưa chạy baseline LT01 trên Cloud.
+
+## Kết quả chạy thử LT01 ngày 01/12/2026
+
+- Khung 15:00 ICT đã báo nhóm. Cloud SQL `int3326esql` ở trạng thái `RUNNABLE`,
+  Worker có tối thiểu 1 instance và 5 luồng Streaming Pull trước khi chạy.
+- Đã lấy 500 ID token Driver mới trước giờ chạy. Bốn mẫu NTP ngay trước khi
+  phát tải lệch tối đa 21,23 ms, dưới ngưỡng 100 ms.
+- k6 chạy đủ 5 phút trên Cloud ở 62,5 event/s. Trong 3 phút đo, API chấp nhận
+  11.251/11.251 request và p95 là 714,02 ms. Hai timeout xảy ra trong 2 phút
+  khởi động. Lượt baseline 10 phút đo và kết luận NF05 còn mở.
+  [Báo cáo và revision](../evidence/gps-ingest-load/week-11-rehearsal.md).

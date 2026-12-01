@@ -6,8 +6,11 @@ Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, Postgr
 
 TV4 tuần 11 (30/11/2026) đã xác minh trên Cloud đủ 500 Driver test có claim
 `DRIVER` và liên kết với `parcelflow.users`. Hai Driver thử đăng nhập và gọi
-API đọc đơn thành công trên `backend-service-00043-tjb`. Lượt tải LT01 và
-kết luận NF05 còn mở. [Điều phối tuần 11](coordination/week-11.md#kết-quả-tv4-ngày-30112026)
+API đọc đơn thành công trên `backend-service-00043-tjb`. Ngày 01/12, chạy thử
+LT01 trên Cloud với `backend-service-00045-qwt` và `worker-service-00037-mzz`:
+11.251/11.251 accepted trong 3 phút đo ở 62,5 event/s, p95 714,02 ms. Hai
+timeout xảy ra khi khởi động. Lượt baseline 10 phút đo và kết luận NF05 còn mở.
+[Báo cáo chạy thử](evidence/gps-ingest-load/week-11-rehearsal.md).
 
 TV6 tuần 10 (29/11/2026): AC09 và quyền chéo AC10 đạt local trên
 `develop@3459351` với PostgreSQL 16 UTF-8 và Firebase giả lập. Tích hợp web
