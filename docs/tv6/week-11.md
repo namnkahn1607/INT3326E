@@ -13,7 +13,7 @@ QA toàn diện (đủ 8 use case + phân quyền), dry-run backup-deploy cùng 
 | Mã | Bước | Đầu vào / phụ thuộc | Đầu ra | Tiêu chí | Tình trạng |
 | --- | --- | --- | --- | --- | --- |
 | W11-TV6-01a | Chốt danh sách 8 use case bắt buộc cùng nhóm | Checkpoint tuần 9 | Danh sách có chữ ký của nhóm | Phần VII | Chưa bắt đầu |
-| W11-TV6-01b | Chạy lại toàn bộ ca AC01–AC10 trên bản đã deploy | Revision Cloud | Bảng kết quả theo ca | AC01–AC10 | Chưa bắt đầu |
+| W11-TV6-01b | Chạy lại toàn bộ ca AC01–AC10 trên bản đã deploy | Revision Cloud | Bảng kết quả theo ca | AC01–AC10 | 01/12: đạt trên `main@3aa8abe`; chạy lại 04/12 trên release candidate |
 | W11-TV6-01c | Tách rõ kết quả mock, local, SQL local và Cloud trong báo cáo | W11-TV6-01b | Báo cáo QA | Phần VII | Chưa bắt đầu |
 | W11-TV6-02a | Cùng TV5 chạy backup rồi restore Cloud SQL thủ công | W11-TV5-01 | Biên bản dry-run | NF07 | Chưa bắt đầu |
 | W11-TV6-02b | Deploy lại từ revision đã ghi, smoke sau khi khôi phục | W11-TV6-02a | Biên bản gồm SHA và revision | NF12 | Chưa bắt đầu |
@@ -43,6 +43,33 @@ Bản chạy: CD trên `main@3aa8abe` (lượt CD thành công 30/11, [run 46357
 Dọn dữ liệu: Driver E lấy hàng và giao X3 lúc 22:41:20 (`DELIVERED`, không trễ). X1 đã giao. Không để lại đơn dở dang.
 
 Ghi chú: ID revision Cloud Run chưa lấy được vì tài khoản TV6 không xem được Summary của Actions và Cloud Console; TV5 bổ sung từ run trên.
+
+## Hồi quy AC01–AC06, AC08 trên Cloud ngày 01/12/2026
+
+Cùng bản chạy và tài khoản với mục trên, chạy trước khi đóng băng code (chưa phải release candidate; ngày 04/12 chạy lại trên bản cuối). Đơn X4 `PF20261201P7Q571` (`sh_01M8S4V8295666ADV9MG3JA6Z5`), Customer A tạo 22:51, hạn giao +2 giờ.
+
+| AC | Ca | Kết quả |
+| --- | --- | --- |
+| AC01 | Tạo đơn có `Idempotency-Key` | Đạt. 201 |
+| AC01 | Gửi lại cùng key, cùng body | Đạt. 201, trả đúng đơn cũ, không tạo đơn mới |
+| AC01 | Cùng key, đổi tên người nhận | Đạt. 409 `IDEMPOTENCY_KEY_CONFLICT` |
+| AC01 | Thiếu key; thêm `customerId` lạ trong body; không token | Đạt. 400 `IDEMPOTENCY_KEY_MISSING`; 400 `VALIDATION_ERROR`; 401 |
+| AC02 | Admin gán Driver B, rồi gửi đồng thời hai lệnh gán lại (E và B) | Đạt. Hai lệnh đều 200 nhưng chạy nối tiếp, đơn chỉ còn một tài xế (B, lệnh xong sau) |
+| AC02 | Gán cho ID của một Customer | Đạt. 400 `VALIDATION_ERROR` |
+| AC02 | Gán lại sang Driver E trước khi lấy hàng | Đạt. 200 |
+| AC02 | Gán lại sau khi đã lấy hàng | Đạt. 409 `INVALID_STATE_TRANSITION` |
+| AC03 | Driver E giao trước khi lấy hàng | Đạt. 409 `INVALID_STATE_TRANSITION` |
+| AC03 | Driver E lấy hàng, gọi lặp | Đạt. 200 `PICKED_UP`, lần hai 200 không thêm mốc lịch sử |
+| AC03 | Driver B (đã bị gán đi) lấy hàng, giao | Đạt. 403, 403 |
+| AC03 | Driver E giao, gọi lặp với ghi chú khác, rồi báo thất bại | Đạt. 200 `DELIVERED`; lần hai 200 giữ ghi chú đầu; fail sau khi giao 409 |
+| AC04 | Driver E gửi GPS mới, rồi mẫu cũ hơn 20 giây ở tọa độ khác, rồi mẫu tương lai 2 phút | Đạt. 202, 202, 400. Vị trí hiện tại giữ mẫu mới (21.02, 105.82), mẫu cũ không kéo lùi; mẫu quá r+60s bị từ chối |
+| AC05 | Customer A đọc tracking khi `PICKED_UP` | Đạt. Có vị trí tài xế, `isLocationStale = false`, có ETA 2.823 m, 509 giây |
+| AC05 | Customer A đọc tracking sau khi giao | Đạt. Vị trí và ETA đều `null` |
+| AC06 | Lịch sử X4 | Đạt. 7 mốc theo thứ tự: tạo (Customer), 4 lần gán (Admin), lấy hàng (Driver), giao (Driver); gọi lặp không thêm mốc |
+| AC08 | Thông báo của Customer A cho X4 | Đạt. 7 thông báo, mỗi sự kiện thật một thông báo: CREATED, ASSIGNED, 3 REASSIGNED, PICKED_UP, DELIVERED |
+| AC08 | Customer B | Đạt (chạy với X3 ở mục trên): không thấy thông báo của đơn người khác |
+
+Kết luận lượt 01/12: AC01–AC10 đều đạt trên Cloud. AC07 báo thất bại có bằng chứng Cloud ngày 23/11 ([tuần 9](week-09.md)); giao trễ chạy ngày 01/12. Ngày 04/12 chạy lại toàn bộ trên release candidate.
 
 ## Đã làm được
 
