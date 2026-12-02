@@ -523,6 +523,23 @@ try {
       finally { await context.close() }
     })
   }
+  await check('Driver copies both addresses at 320px without changing shipment status', async () => {
+    const { page, context, shipmentRequests } = await reviewPage({ width: 320, query: '?detail=1' })
+    try {
+      const copied = []
+      await page.exposeFunction('recordCopiedAddress', address => { copied.push(address) })
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: window.recordCopiedAddress } })
+      })
+      for (const stop of ['lấy', 'giao']) {
+        await page.getByRole('button', { name: `Sao chép địa chỉ ${stop} hàng`, exact: true }).click()
+        await contains(page, `Đã sao chép địa chỉ ${stop} hàng.`)
+      }
+      assert.deepEqual(copied, [shipmentFixture.pickupAddress, shipmentFixture.dropoffAddress])
+      assert.ok(shipmentRequests.every(request => request.method === 'GET'))
+      await noOverflow(page)
+    } finally { await context.close() }
+  })
   await check('Driver pickup and delivery confirmation with real adapters and API mocks', async () => {
     const { page, context, shipmentRequests } = await reviewPage({ query: '?detail=1' })
     try {

@@ -67,6 +67,16 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   Chưa kiểm GPS trên thiết bị thật hoặc Cloud.
   [Bàn giao](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
+## Sao chép địa chỉ trên cổng Driver ngày 03/12/2026
+
+- Chi tiết đơn có nút **Sao chép** cho từng địa chỉ lấy và giao. Khi clipboard
+  không ghi được, tài xế được hướng dẫn chọn văn bản để sao chép thủ công.
+- Đạt local 4/4 ca mới và `npm run check` (1.359 test đạt, 137 ca cần môi trường
+  riêng bỏ qua). Edge chạy riêng đạt 7/7 ca với Auth/API và clipboard giả lập,
+  gồm sao chép đúng hai địa chỉ ở 320 px và không gửi yêu cầu đổi trạng thái.
+- Lượt Edge toàn bộ dừng ở ca dọn bộ đệm GPS khi rời trang. Còn kiểm clipboard
+  thật trên điện thoại và Firebase Hosting.
+
 ## Tuyến đến điểm giao trên cổng Driver ngày 02/12/2026
 
 - Nhúng Google Maps khi tài xế bấm **Xem đường đến điểm giao** trong chi tiết

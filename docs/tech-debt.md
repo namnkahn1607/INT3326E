@@ -4,6 +4,7 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 
 | Ngày | Khu vực | Nợ | Lý do để sau | Rủi ro | Xem lại khi |
 | --- | --- | --- | --- | --- | --- |
+| 03/12/2026 | Driver/sao chép địa chỉ | Còn kiểm clipboard thật trên điện thoại và Hosting | Bộ kiểm local mô phỏng clipboard | Trình duyệt thiết bị có thể chặn ghi clipboard và yêu cầu sao chép thủ công | Sau khi triển khai, thử bấm và dán cả hai địa chỉ trên Android và iOS |
 | 02/12/2026 | Driver/chỉ đường | Chưa kiểm Google Maps Embed trên Hosting và thiết bị thật | Môi trường local chưa có key Maps Embed API | Chưa xác nhận hạn chế theo domain và tuyến Google trả về tại điểm giao thật | Sau khi cấu hình key và triển khai. [Cấu hình và cách kiểm](features/deploy.md#frontend-firebase-hosting) |
 | 01/12/2026 | GPS/LT01 | Lượt baseline Cloud còn mở | Đã chạy thử 5 phút với 500 Driver test, NTP lệch tối đa 21,23 ms | p95 714,02 ms trong 3 phút đo, vượt ngưỡng 150 ms. Chưa đủ 10 phút đo để kết luận NF05 | TV4/TV5 chạy baseline chuẩn và ghi số liệu theo [điều phối tuần 11](coordination/week-11.md) |
 | 29/11/2026 | ETA/triển khai | Chưa nghiệm thu panel ETA mới trên Hosting/Cloud | API/UI đã tích hợp và QA local đạt. Hosting có bundle ETA mới ngày 30/11, còn kiểm với tài khoản và xác minh revision API | Chưa có bằng chứng cho checkpoint ETA Cloud | Tuần 11: TV5 triển khai và ghi nguồn, TV6 kiểm GPS mới/cũ/thiếu, trạng thái kết thúc và quyền chéo. [Kết quả QA](tv6/week-10.md) |

@@ -99,6 +99,35 @@ describe('Driver assigned shipments (mock API)', () => {
   })
 })
 
+describe('Driver shipment address copy', () => {
+  it.each([
+    ['lấy', assigned.pickupAddress],
+    ['giao', assigned.dropoffAddress],
+  ])('copies only the requested địa chỉ %s hàng', async (stop, address) => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    await mount()
+    const copy = node.querySelector<HTMLButtonElement>(`button[aria-label="Sao chép địa chỉ ${stop} hàng"]`)!
+    await act(async () => copy.click())
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(address)
+    expect(node.querySelector('[role="status"]')?.textContent).toBe(`Đã sao chép địa chỉ ${stop} hàng.`)
+    expect(pickupShipment).not.toHaveBeenCalled()
+    expect(deliverShipment).not.toHaveBeenCalled()
+    expect(failShipment).not.toHaveBeenCalled()
+  })
+
+  it.each(['unavailable', 'denied'])('offers manual copy when the clipboard is %s', async condition => {
+    const writeText = vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError'))
+    vi.stubGlobal('navigator', { clipboard: condition === 'denied' ? { writeText } : undefined })
+    await mount()
+    const copy = node.querySelector<HTMLButtonElement>('button[aria-label="Sao chép địa chỉ giao hàng"]')!
+    await act(async () => copy.click())
+    expect(node.querySelector('[role="status"]')?.textContent).toContain('sao chép thủ công')
+    expect(node.textContent).toContain(assigned.dropoffAddress)
+    expect(copy.disabled).toBe(false)
+  })
+})
+
 describe('Driver pickup/delivery UI (mock API)', () => {
   it('reviews failure reasons, submits once and retains the server outcome after a no-op', async () => {
     vi.mocked(getShipmentById).mockResolvedValue(picked); await mount()

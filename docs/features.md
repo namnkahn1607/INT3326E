@@ -104,6 +104,13 @@ bỏ qua 137 ca cần môi trường riêng. Thay đổi này chưa được tri
 kiểm trên Cloud.
 [Hành vi và cách kiểm](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
+UI02 ngày 03/12/2026: Driver sao chép riêng địa chỉ lấy hoặc giao từ chi tiết đơn.
+Đạt local 4/4 ca sao chép, gồm clipboard bị từ chối hoặc không có sẵn.
+`npm run check` đạt local (1.359 test đạt, 137 ca cần môi trường riêng bỏ qua).
+Edge đạt 7/7 ca được chạy riêng, gồm sao chép ở 320 px với clipboard giả lập.
+Còn kiểm clipboard thật trên điện thoại và Firebase Hosting.
+[Hành vi](features/driver-shipments-handoff.md#đã-làm).
+
 UI02 ngày 02/12/2026: Driver xem tuyến Google Maps từ mẫu vị trí mới nhất đến
 tọa độ giao ngay trong chi tiết đơn đang giao. Đạt local 44/44 ca Driver
 liên quan và 53/53 kịch bản Edge với Auth, API, tọa độ và Google Maps giả lập.

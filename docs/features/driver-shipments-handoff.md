@@ -26,6 +26,9 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
   không bị dùng làm business driverId trong query hoặc để tự lọc kết quả.
 - `/driver/shipments/:id`: trạng thái, địa chỉ lấy/giao, thông tin người nhận,
   ghi chú và history từ Detail. Tái sử dụng StatusBadge/ShipmentLifecycleDetails.
+  Bấm **Sao chép** cạnh địa chỉ lấy hoặc giao để chép nguyên văn địa chỉ đó.
+  Cổng Driver báo kết quả ngay dưới hai địa chỉ. Nếu trình duyệt chặn clipboard,
+  tài xế vẫn có thể chọn văn bản để sao chép thủ công.
 - ASSIGNED: xem lại rồi xác nhận đã lấy hàng. PICKED_UP: ghi chú tùy chọn tối đa
   255 Unicode code point, xem lại rồi xác nhận giao. Có hủy và khóa gửi lặp.
 - Adapter theo OpenAPI: POST pickup không body; POST deliver chỉ có ghi chú tùy

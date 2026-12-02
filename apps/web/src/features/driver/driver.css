@@ -330,6 +330,17 @@
   background: var(--driver-bg);
 }
 
+.driver-shipment-detail > .driver-stops dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.driver-shipment-detail > .driver-stops .btn { min-height: 44px; padding-inline: 10px; }
+.driver-copy-status:not(:empty) { margin-bottom: 12px; color: var(--driver-muted); font-size: .875rem; }
+
 .driver-detail-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 14px; }
 .driver-detail-fields dd { white-space: pre-wrap; }
 .driver-directions iframe { display: block; width: 100%; height: 360px; margin-top: 12px; border: 0; border-radius: 12px; }

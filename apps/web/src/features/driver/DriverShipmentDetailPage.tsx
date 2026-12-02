@@ -31,6 +31,8 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const [fieldError, setFieldError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [copyNotice, setCopyNotice] = useState('')
+  const [copyingAddress, setCopyingAddress] = useState(false)
   const reading = useRef<AbortController | null>(null)
   const writing = useRef<AbortController | null>(null)
   const posting = useRef(false)
@@ -114,6 +116,19 @@ function DriverShipmentDetail({ id }: { id: string }) {
     } finally { posting.current = false }
   }
 
+  async function copyAddress(address: string, stop: string) {
+    setCopyingAddress(true)
+    setCopyNotice('')
+    try {
+      await navigator.clipboard.writeText(address)
+      setCopyNotice(`Đã sao chép địa chỉ ${stop} hàng.`)
+    } catch {
+      setCopyNotice('Không thể sao chép tự động. Hãy chọn địa chỉ để sao chép thủ công.')
+    } finally {
+      setCopyingAddress(false)
+    }
+  }
+
   const busy = phase === 'loading' || phase === 'submitting' || phase === 'reconciling'
   const pickup = shipment?.status === 'ASSIGNED'
   const actionable = pickup || shipment?.status === 'PICKED_UP'
@@ -129,9 +144,19 @@ function DriverShipmentDetail({ id }: { id: string }) {
           <h2 translate="no">{shipment.trackingNumber}</h2><StatusBadge status={shipment.status} />
         </div>
         <dl className="driver-stops">
-          <div><dt>Địa chỉ lấy hàng</dt><dd>{shipment.pickupAddress}</dd></div>
-          <div><dt>Địa chỉ giao hàng</dt><dd>{shipment.dropoffAddress}</dd></div>
+          {[
+            { stop: 'lấy', address: shipment.pickupAddress },
+            { stop: 'giao', address: shipment.dropoffAddress },
+          ].map(({ stop, address }) => <div key={stop}>
+            <dt>Địa chỉ {stop} hàng</dt>
+            <dd>
+              <span>{address}</span>
+              <button type="button" className="btn btn-outline" aria-label={`Sao chép địa chỉ ${stop} hàng`}
+                disabled={copyingAddress} onClick={() => void copyAddress(address, stop)}>Sao chép</button>
+            </dd>
+          </div>)}
         </dl>
+        <div className="driver-copy-status" role="status">{copyNotice}</div>
         {shipment.status === 'PICKED_UP' && getDirectionsOrigin &&
           <DriverDeliveryDirections destination={shipment.dropoffLocation} getOrigin={() => getDirectionsOrigin(shipment.id)} />}
         <dl className="driver-detail-fields">
