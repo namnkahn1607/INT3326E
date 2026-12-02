@@ -31,6 +31,16 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - CI xanh xác nhận code qua bộ kiểm tra. CD và rollback cần lượt chạy thực kèm bằng chứng.
 - Mẫu dry-run 12 request của tuần 10 dùng để kiểm đường gửi GPS. Kết luận NF05 cần lượt tải đúng profile.
 
+## Báo đơn mới trên cổng Driver ngày 03/12/2026
+
+- Khi tài xế quay lại tab hoặc có mạng trở lại, danh sách tải lại trang đang
+  xem. Đơn vừa được phân công hiện trong thông báo của phiên Driver hiện tại.
+- Ca Edge local ở 320 px với Auth/API giả lập kiểm cập nhật danh sách, thông
+  báo và đường dẫn mở đơn. Bộ Driver/GPS đạt 78/78 ca và `npm run check` đạt
+  local (1.357 test đạt, 137 ca cần môi trường riêng bỏ qua). Còn kiểm trên
+  Firebase Hosting và điện thoại thật.
+  [Bàn giao](../features/driver-shipments-handoff.md#đơn-mới-được-phân-công).
+
 ## Kết quả TV4 ngày 30/11/2026
 
 - Firebase Auth dự án `int3326e` xác minh 500/500 UID test có claim `DRIVER`.

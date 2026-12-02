@@ -171,6 +171,16 @@
 }
 
 .driver-main { max-width: 1320px; margin-inline: auto; }
+.driver-assignment-notice {
+  margin: 16px clamp(16px, 3vw, 40px) 0;
+  padding: 12px 16px;
+  border: 1px solid var(--driver-line);
+  border-radius: 12px;
+  background: var(--driver-tint);
+}
+.driver-assignment-notice p { margin: 0; font-weight: 650; }
+.driver-assignment-notice ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 4px 0 8px; padding: 0; }
+.driver-assignment-notice a { display: inline-block; padding-block: 10px; color: var(--driver-accent); font-weight: 650; text-decoration: underline; }
 .driver-dashboard { display: grid; gap: 20px; padding: clamp(16px, 3vw, 40px); }
 .driver-overview { align-items: start; }
 .driver-welcome {

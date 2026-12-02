@@ -6,6 +6,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
 import { driverShipmentError } from './driver-shipment-error'
+import { watchDriverResume } from './driver-resume'
 
 export function DriverShipments() {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
@@ -49,10 +50,26 @@ function DriverShipmentList({ status, cursor, pageNumber, onPrevious, onNext, on
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     const controller = new AbortController()
-    getShipments({ status, cursor, limit: 20 }, controller.signal).then(value => {
-      if (!controller.signal.aborted) setPage(value)
-    }).catch(cause => { if (!controller.signal.aborted) setError(driverShipmentError(cause)) })
-    return () => controller.abort()
+    const { signal } = controller
+    let reading = false
+    async function refresh() {
+      if (reading) return
+      reading = true
+      try {
+        const value = await getShipments({ status, cursor, limit: 20 }, signal)
+        if (!signal.aborted) {
+          setPage(value)
+          setError(null)
+        }
+      } catch (cause) {
+        if (!signal.aborted) setError(driverShipmentError(cause))
+      } finally {
+        reading = false
+      }
+    }
+    const stopWatching = watchDriverResume(refresh)
+    void refresh()
+    return () => { controller.abort(); stopWatching() }
   }, [status, cursor])
 
   if (error) return <div className="driver-list-message" role="alert"><p>{error}</p>
