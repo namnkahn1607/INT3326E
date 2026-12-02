@@ -1,12 +1,14 @@
+import type { GpsLocationRequest } from '@parcelflow/types'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
 import { getShipments } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
-import type { ShipmentResponse } from '../../types/shipment-api'
+import type { Coordinates, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { GpsDeliveryQueue, INITIAL_GPS_DELIVERY } from './gps-delivery'
+import { isGpsTimestampInWindow, MAX_GPS_SAMPLE_AGE_MS } from './gps-sample'
 import { startGpsSampling } from './gps-sampling'
 
 const ACTIVE_ORDERS_REFRESH_MS = 30_000
@@ -18,6 +20,7 @@ type DriverShipmentObserver = (shipment: ShipmentResponse, confirmedPickup?: boo
 export interface DriverGpsOutlet {
   observeShipment: DriverShipmentObserver
   gpsPanel: ReactNode
+  getDirectionsOrigin: (shipmentId: string) => Coordinates | null
 }
 
 export function DriverGpsSession() {
@@ -42,6 +45,7 @@ function DriverGps({ token }: { token: string | null }) {
   const canSend = useRef(false)
   const waitingForOnlineCheck = useRef(false)
   const progress = useRef({ sequence: 0, lastTimestamp: -Infinity })
+  const latestSample = useRef<GpsLocationRequest | null>(null)
   const accountToken = useRef(token)
 
   useEffect(() => { accountToken.current = token }, [token])
@@ -60,6 +64,7 @@ function DriverGps({ token }: { token: string | null }) {
       setPositionError(null)
       setWarning(null)
       setHasSample(false)
+      latestSample.current = null
       setDelivery(INITIAL_GPS_DELIVERY)
     }
     setActiveSession(false)
@@ -159,6 +164,7 @@ function DriverGps({ token }: { token: string | null }) {
       stop = startGpsSampling({
         immediate: true, progress: progress.current,
         onSample(sample) {
+          latestSample.current = sample
           setHasSample(true)
           canSend.current = true
           if (!waitingForOnlineCheck.current) queue.current?.setRunning(true)
@@ -198,6 +204,13 @@ function DriverGps({ token }: { token: string | null }) {
     void refreshActive()
   }, [refreshActive, retryPosition, updateActive])
 
+  function getDirectionsOrigin(shipmentId: string): Coordinates | null {
+    const sample = latestSample.current
+    if (!activeIds.current.has(shipmentId) || !samplingStarted.current || !sample ||
+      !isGpsTimestampInWindow(Date.parse(sample.clientTimestamp), MAX_GPS_SAMPLE_AGE_MS)) return null
+    return { lat: sample.lat, lng: sample.lng }
+  }
+
   const hasActive = typeof activeSession === 'number'
   let status = 'Chưa chia sẻ vị trí'
   if (activeSession === null && !lookupError) status = 'Đang kiểm tra đơn đang giao…'
@@ -225,5 +238,5 @@ function DriverGps({ token }: { token: string | null }) {
       {hasActive && delivery.error && <p className="driver-send-error" role="alert">{delivery.error}</p>}
     </section>
   )
-  return <Outlet context={{ observeShipment, gpsPanel } satisfies DriverGpsOutlet} />
+  return <Outlet context={{ observeShipment, gpsPanel, getDirectionsOrigin } satisfies DriverGpsOutlet} />
 }

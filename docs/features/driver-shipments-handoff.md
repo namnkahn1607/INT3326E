@@ -38,6 +38,17 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 - Rời route/đổi tài khoản/đăng xuất hủy request và bỏ response muộn. GPS/Auth
   hiện có được giữ; không sửa backend, schema, dependency hoặc contract.
 
+## Xem đường đến điểm giao
+
+- Khi đơn đang giao (`PICKED_UP`), tài xế bấm **Xem đường đến điểm giao** để
+  mở tuyến Google Maps ngay trong chi tiết đơn. Điểm xuất phát là mẫu GPS đã
+  kiểm tra của phiên hiện tại, tối đa 30 giây tuổi. Điểm đến lấy từ tọa độ giao
+  của đơn. Nếu chưa có mẫu mới, màn hình hướng dẫn kiểm tra mục chia sẻ vị trí.
+- Tuyến giữ điểm xuất phát lúc mở. Ẩn và mở lại để lấy điểm xuất phát mới.
+  ParcelFlow tiếp tục lấy và gửi GPS theo phiên đang giao khi trang còn hiển
+  thị. Khung bản đồ chỉ gửi tọa độ hai đầu tuyến cho Google khi tài xế mở.
+- Cần [cấu hình Maps Embed API](deploy.md#frontend-firebase-hosting) để hiện nút.
+
 ## Kiểm chứng
 
 | Kiểm tra | Kết quả | Mức bằng chứng |

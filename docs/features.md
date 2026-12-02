@@ -104,6 +104,14 @@ bỏ qua 137 ca cần môi trường riêng. Thay đổi này chưa được tri
 kiểm trên Cloud.
 [Hành vi và cách kiểm](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
+UI02 ngày 02/12/2026: Driver xem tuyến Google Maps từ mẫu vị trí mới nhất đến
+tọa độ giao ngay trong chi tiết đơn đang giao. Đạt local 44/44 ca Driver
+liên quan và 53/53 kịch bản Edge với Auth, API, tọa độ và Google Maps giả lập.
+Ca Edge 320 px xác nhận GPS gửi tiếp khi tuyến vẫn mở. `npm run check` đạt
+local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa kiểm với key
+Maps Embed thật, trên điện thoại thật hoặc trên Hosting.
+[Hành vi](features/driver-shipments-handoff.md#xem-đường-đến-điểm-giao).
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |

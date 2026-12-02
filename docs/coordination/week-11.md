@@ -66,3 +66,14 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   646 web, 137 ca môi trường riêng bỏ qua). Tích hợp web Nest/PGlite đạt 17/17.
   Chưa kiểm GPS trên thiết bị thật hoặc Cloud.
   [Bàn giao](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+
+## Tuyến đến điểm giao trên cổng Driver ngày 02/12/2026
+
+- Nhúng Google Maps khi tài xế bấm **Xem đường đến điểm giao** trong chi tiết
+  đơn đang giao. Lấy điểm xuất phát từ phiên GPS hiện có.
+- Đạt local 44/44 ca Driver liên quan và 53/53 kịch bản Edge (Auth/API, tọa độ
+  và Google Maps giả lập). Ca mở tuyến ở 320 px xác nhận mẫu GPS tiếp theo
+  được gửi khi bản đồ vẫn mở. `npm run check` đạt (201 Worker/shared/load,
+  2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
+- Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
+  [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).
