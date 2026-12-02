@@ -181,7 +181,10 @@ try {
   await writeFile(path.join(fixture, 'fixture.tsx'), fixtureSource)
   await writeFile(path.join(fixture, 'index.html'), '<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driver dashboard local review</title></head><body><div id="root"></div><script type="module" src="./fixture.tsx"></script></body></html>')
   server = await createServer({ root: web, configFile: path.join(web, 'vite.config.ts'),
-    clearScreen: false, logLevel: 'error', define: { 'import.meta.env.VITE_API_URL': JSON.stringify(`${origin}/v1`) },
+    clearScreen: false, logLevel: 'error', define: {
+      'import.meta.env.VITE_API_URL': JSON.stringify(`${origin}/v1`),
+      'import.meta.env.VITE_GOOGLE_MAPS_EMBED_API_KEY': JSON.stringify('maps-review-key'),
+    },
     server: { host: '127.0.0.1', port: 5179, strictPort: true } })
   await server.listen()
   browser = await chromium.launch({ channel: process.env.DRIVER_REVIEW_CHANNEL || 'msedge', headless: true })
@@ -566,6 +569,32 @@ try {
       assert.equal(sent.length, 1)
     } finally { await context.close() }
   })
+  await check('Driver views embedded directions at 320px while GPS continues sharing', async () => {
+    const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
+    try {
+      const mapRequests = []
+      await context.route('https://www.google.com/maps/embed/v1/directions?*', async route => {
+        mapRequests.push(new URL(route.request().url()))
+        await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Tuyến thử nghiệm</h1>' })
+      })
+      await contains(page, 'Đang chia sẻ vị trí')
+      await eventually(() => assert.equal(sent.length, 1))
+      assert.deepEqual(mapRequests, [])
+      await page.getByRole('button', { name: 'Xem đường đến điểm giao', exact: true }).click()
+      await page.frameLocator('iframe[title="Google Maps chỉ đường đến điểm giao"]').getByText('Tuyến thử nghiệm').waitFor()
+      await noOverflow(page)
+      assert.equal(mapRequests.length, 1)
+      assert.equal(mapRequests[0].searchParams.get('origin'), '10.762622,106.660172')
+      assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.dropoffLocation.lat},${shipmentFixture.dropoffLocation.lng}`)
+      await context.setGeolocation({ latitude: 10.77, longitude: 106.66, accuracy: 10 })
+      await page.clock.runFor(8000)
+      await eventually(() => assert.equal(sent.length, 2))
+      assert.equal(sent[1].lat, 10.77)
+      assert.equal(mapRequests.length, 1)
+      assert.equal(context.pages().length, 1)
+    } finally { await context.close() }
+  })
   for (const width of [320, 1440]) {
     await check(`Driver resumes browser GPS when reopened with an active delivery at ${width}px`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: '?automatic=1', shipmentMode: 'picked',
@@ -615,6 +644,7 @@ try {
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
+    'apps/web/src/features/driver/DriverDeliveryDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
     [file, createHash('sha256').update(await readFile(path.join(repo, file))).digest('hex')])))

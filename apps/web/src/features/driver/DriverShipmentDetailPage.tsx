@@ -6,6 +6,7 @@ import { ShipmentLifecycleDetails } from '../../components/shipment/ShipmentLife
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import type { ShipmentDetail, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
+import { DriverDeliveryDirections } from './DriverDeliveryDirections'
 import type { DriverGpsOutlet } from './DriverGpsSession'
 import { driverShipmentError } from './driver-shipment-error'
 import './driver.css'
@@ -21,7 +22,7 @@ export function DriverShipmentDetailPage() {
 }
 
 function DriverShipmentDetail({ id }: { id: string }) {
-  const { observeShipment, gpsPanel } = useOutletContext<DriverGpsOutlet | null>() ?? {}
+  const { observeShipment, gpsPanel, getDirectionsOrigin } = useOutletContext<DriverGpsOutlet | null>() ?? {}
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [notes, setNotes] = useState('')
@@ -131,6 +132,8 @@ function DriverShipmentDetail({ id }: { id: string }) {
           <div><dt>Địa chỉ lấy hàng</dt><dd>{shipment.pickupAddress}</dd></div>
           <div><dt>Địa chỉ giao hàng</dt><dd>{shipment.dropoffAddress}</dd></div>
         </dl>
+        {shipment.status === 'PICKED_UP' && getDirectionsOrigin &&
+          <DriverDeliveryDirections destination={shipment.dropoffLocation} getOrigin={() => getDirectionsOrigin(shipment.id)} />}
         <dl className="driver-detail-fields">
           <div><dt>Người nhận</dt><dd>{shipment.recipientName}</dd></div>
           <div><dt>Điện thoại</dt><dd>{shipment.recipientPhone}</dd></div>
