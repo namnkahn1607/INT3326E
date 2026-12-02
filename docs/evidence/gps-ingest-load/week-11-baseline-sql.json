@@ -1,0 +1,20 @@
+{
+  "source": "Cloud SQL Studio result supplied by TV4",
+  "instance": "int3326esql",
+  "database": "parcelflow",
+  "clientTimestampFromUtcInclusive": "2026-12-02T07:59:59Z",
+  "clientTimestampToUtcExclusive": "2026-12-02T08:12:05Z",
+  "measureCutoffUtc": "2026-12-02T08:02:00Z",
+  "linked_test_drivers": 500,
+  "test_drivers_with_shipments": 0,
+  "committed_history": 45000,
+  "distinct_committed_events": 45000,
+  "drivers_with_history": 500,
+  "committed_before_measure_start": 7483,
+  "committed_after_measure_start": 37517,
+  "committed_seq_1_to_15": 7500,
+  "committed_seq_16_and_above": 37500,
+  "future_samples_history_only": 0,
+  "drivers_with_eligible_sample": 500,
+  "current_matches_latest_eligible": 500
+}
