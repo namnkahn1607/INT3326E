@@ -66,3 +66,8 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   646 web, 137 ca môi trường riêng bỏ qua). Tích hợp web Nest/PGlite đạt 17/17.
   Chưa kiểm GPS trên thiết bị thật hoặc Cloud.
   [Bàn giao](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+- Bản sửa tiếp theo tự thử lại tối đa ba lần khi định vị lỗi tạm thời. Cổng
+  Driver báo đang chia sẻ sau khi API xác nhận mẫu và đổi trạng thái khi gửi
+  lỗi hoặc mất mạng. Đạt local 138/138 ca Driver/GPS và 52/52 kịch bản Edge
+  với Auth/API và tọa độ giả lập. `npm run check` đạt với 649 ca web,
+  137 ca cần môi trường riêng được bỏ qua. Chưa kiểm trên thiết bị thật hoặc Cloud.

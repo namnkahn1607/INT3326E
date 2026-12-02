@@ -31,7 +31,7 @@ function DriverGps({ token }: { token: string | null }) {
   const [attempt, setAttempt] = useState(RESUME_AUTOMATICALLY)
   const [positionError, setPositionError] = useState<string | null>(null)
   const [warning, setWarning] = useState<string | null>(null)
-  const [hasSample, setHasSample] = useState(false)
+  const [retryingPosition, setRetryingPosition] = useState(false)
   const [delivery, setDelivery] = useState(INITIAL_GPS_DELIVERY)
   const activeIds = useRef(new Set<string>())
   const sessionNumber = useRef(0)
@@ -59,7 +59,7 @@ function DriverGps({ token }: { token: string | null }) {
       setAttempt(RESUME_AUTOMATICALLY)
       setPositionError(null)
       setWarning(null)
-      setHasSample(false)
+      setRetryingPosition(false)
       setDelivery(INITIAL_GPS_DELIVERY)
     }
     setActiveSession(false)
@@ -159,14 +159,21 @@ function DriverGps({ token }: { token: string | null }) {
       stop = startGpsSampling({
         immediate: true, progress: progress.current,
         onSample(sample) {
-          setHasSample(true)
           canSend.current = true
           if (!waitingForOnlineCheck.current) queue.current?.setRunning(true)
           queue.current?.enqueue(sample)
         },
-        onWarning: setWarning,
+        onWarning(message) {
+          setRetryingPosition(false)
+          setWarning(message)
+        },
+        onPositionRetry() {
+          setWarning(null)
+          setRetryingPosition(true)
+        },
         onStop(code) {
           samplingStarted.current = false
+          setRetryingPosition(false)
           if (code !== undefined) {
             canSend.current = false
             queue.current?.setRunning(false)
@@ -184,6 +191,7 @@ function DriverGps({ token }: { token: string | null }) {
   const retryPosition = useCallback(() => {
     setPositionError(null)
     setWarning(null)
+    setRetryingPosition(false)
     setAttempt({ allowPrompt: true })
   }, [])
 
@@ -201,8 +209,16 @@ function DriverGps({ token }: { token: string | null }) {
   const hasActive = typeof activeSession === 'number'
   let status = 'Chưa chia sẻ vị trí'
   if (activeSession === null && !lookupError) status = 'Đang kiểm tra đơn đang giao…'
-  else if (hasActive && positionError) status = 'Đã tạm dừng chia sẻ vị trí'
-  else if (hasActive) status = hasSample ? 'Đang chia sẻ vị trí' : 'Đang lấy vị trí…'
+  else if (hasActive) {
+    if (positionError) status = 'Đã tạm dừng chia sẻ vị trí'
+    else if (!delivery.online) status = 'Đang mất mạng. Mẫu vị trí được giữ tạm để gửi lại.'
+    else if (retryingPosition) status = 'Đang thử lại định vị…'
+    else if (delivery.error) status = 'Chưa gửi được vị trí mới'
+    else if (delivery.lastAccepted) status = 'Đang chia sẻ vị trí'
+    else if (delivery.sending) status = 'Đang gửi vị trí…'
+    else if (delivery.queuedCount > 0) status = 'Đang chờ gửi vị trí…'
+    else status = 'Đang lấy vị trí…'
+  }
 
   const gpsPanel = (
     <section className="driver-panel driver-gps" aria-labelledby="driver-gps-title">
@@ -221,7 +237,6 @@ function DriverGps({ token }: { token: string | null }) {
         <button type="button" className="btn btn-outline" onClick={retryPosition}>Thử lại định vị</button>
       </div>}
       {hasActive && warning && !positionError && <p className="driver-note" role="status">{warning}</p>}
-      {hasActive && !delivery.online && <p role="status">Đang mất mạng. Mẫu vị trí được giữ tạm để gửi lại.</p>}
       {hasActive && delivery.error && <p className="driver-send-error" role="alert">{delivery.error}</p>}
     </section>
   )

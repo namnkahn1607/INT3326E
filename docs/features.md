@@ -104,6 +104,11 @@ bỏ qua 137 ca cần môi trường riêng. Thay đổi này chưa được tri
 kiểm trên Cloud.
 [Hành vi và cách kiểm](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
+AC04/UI02 ngày 02/12/2026: cổng Driver tự thử lại tối đa ba lần khi định vị lỗi
+tạm thời và chỉ báo đang chia sẻ sau khi API xác nhận mẫu. Trạng thái gửi lỗi
+và mất mạng hiển thị riêng. Đạt local 138/138 ca Driver/GPS và 52/52 kịch bản
+Edge với Auth/API và tọa độ giả lập. Chưa kiểm bản sửa trên thiết bị thật hoặc Cloud.
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |
