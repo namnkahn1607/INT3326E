@@ -66,7 +66,11 @@ Giữ nguyên event khi retry publish. Pub/Sub gán `messageId` riêng; `message
 
 ## Ánh xạ và bàn giao
 
-Emitter độc lập tạo bốn trường request và có thể chỉ xem payload. Dashboard `/driver` hiện nối callback gửi REST bằng phiên Driver, hiển thị trạng thái HTTP 202 theo `AsyncAcceptedResponse`; API ingest đã được nối vào module gốc và kiểm chứng HTTP local. Xem [bàn giao Driver/GPS](../features/driver-dashboard-gps.md) để kiểm chứng và phân biệt mock/local/cloud. API bổ sung ba trường server trước publish. Worker của Na đọc được event canonical từ API trong kiểm thử tích hợp. Prisma đã được Na bổ sung nhưng vẫn là bản tham khảo, chưa phải migration cho database nhóm; schema GPS và khả năng ghi SQL phải được đối chiếu riêng trước triển khai.
+Cổng Driver gửi bốn trường request qua REST bằng phiên Driver khi tài xế có
+đơn `PICKED_UP`. Xem [bàn giao Driver/GPS](../features/driver-dashboard-gps.md)
+để biết thời điểm lấy mẫu, gửi bù và kết quả kiểm thử. API bổ sung ba trường
+server trước publish. Worker đã đọc được event canonical từ API trong kiểm
+thử tích hợp.
 
 Các mục cần review độc lập: định danh nội bộ từ Auth, ánh xạ timestamp vào schema lưu trữ, constraint dedupe và việc áp dụng chính sách clock skew đã chốt. Người phụ trách GPS pipeline xác nhận review qua quy trình nhóm; tài liệu này không ghi nhận thay cho người đó.
 

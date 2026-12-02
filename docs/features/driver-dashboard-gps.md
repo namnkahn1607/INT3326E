@@ -1,4 +1,27 @@
-# Bàn giao Driver dashboard và gửi GPS thử
+# Bàn giao GPS cổng Driver
+
+## Chia sẻ vị trí tự động (02/12/2026)
+
+- GPS thật bắt đầu sau khi API xác nhận lấy hàng (`PICKED_UP`). Trình duyệt
+  có thể hỏi quyền ở bước này. Cổng Driver gửi mẫu hợp lệ đầu tiên ngay khi có
+  vị trí và lấy mẫu tiếp theo theo nhịp 8 giây khi trình duyệt cho phép.
+- Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản và tự tiếp
+  tục nếu trình duyệt xác nhận quyền đã cấp. Khi chưa có quyền, bị từ chối hoặc
+  trình duyệt không báo được trạng thái quyền, tài xế có thể dùng **Thử lại định vị**.
+- Phiên gửi GPS dùng chung cho trang tổng quan và chi tiết. Cổng Driver tự dừng
+  sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
+  Khi đang giao, app đối chiếu trạng thái mỗi 30 giây, khi lấy lại focus hoặc
+  khi có mạng trở lại để phát hiện cập nhật từ phiên khác.
+- Hàng đợi giữ mẫu trong RAM. Sau khi kết nối lại, app kiểm tra còn đơn đang
+  giao trước khi gửi bù. Kết thúc lượt giao, đăng xuất hoặc rời cổng Driver xóa
+  mẫu đang chờ. Khi tab chạy nền hoặc bị trình duyệt tạm dừng, nhịp lấy mẫu có
+  thể chậm lại. Mô phỏng vị trí chạy trong bộ kiểm thử local.
+
+Kiểm local bằng `npm test --workspace=@parcelflow/web -- DriverGpsSession GpsEmitter DriverPlaceholderPage DriverShipments gps-delivery`
+và `node apps/web/scripts/verify-driver-dashboard.mjs` với Edge, API giả lập
+và tọa độ do trình duyệt kiểm thử truyền vào.
+
+## Bằng chứng gửi GPS thử trước khi tự động hóa
 
 Hành vi buffer/retry hiện tại được bổ sung ở
 [bàn giao emitter tuần 8](gps-emitter-reliability-handoff.md). Các mốc dưới đây
