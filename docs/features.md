@@ -4,6 +4,11 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+UI02 ngày 03/12/2026: Driver tìm đơn theo mã vận đơn đầy đủ, kết hợp với bộ
+lọc trạng thái. Đạt local với 18/18 ca web Nest/PGlite và 3/3 kịch bản Edge
+với Auth/API giả lập ở 320, 390 và 1440 px. Còn nghiệm thu trên Hosting.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-theo-mã-vận-đơn).
+
 TV4 tuần 11 (30/11/2026) đã xác minh trên Cloud đủ 500 Driver test có claim
 `DRIVER` và liên kết với `parcelflow.users`. Hai Driver thử đăng nhập và gọi
 API đọc đơn thành công trên `backend-service-00043-tjb`. Ngày 01/12, chạy thử

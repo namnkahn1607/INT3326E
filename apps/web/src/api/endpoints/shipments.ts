@@ -7,6 +7,7 @@ export type { CreateShipmentPayload } from '../../types/shipment-api'
 const ulid = '[0-7][0-9A-HJKMNP-TV-Z]{25}'
 export const isShipmentId = (value: unknown): value is string => typeof value === 'string' && new RegExp('^sh_' + ulid + '$').test(value)
 export const isUserId = (value: unknown): value is string => typeof value === 'string' && new RegExp('^usr_' + ulid + '$').test(value)
+export const isTrackingNumber = (value: unknown): value is string => typeof value === 'string' && /^PF\d{8}[0-9A-HJKMNP-TV-Z]{6}$/.test(value)
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const nullableText = (value: unknown) => value === null || typeof value === 'string'
 const date = (value: unknown) => typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(value) && Number.isFinite(Date.parse(value))
@@ -27,7 +28,7 @@ const shipmentKeys = ['id', 'trackingNumber', 'customerId', 'driverId', 'status'
 
 function shipment(value: unknown, detail = false): ShipmentResponse {
   if (!object(value) || !exact(value, detail ? [...shipmentKeys, 'statusHistory'] : shipmentKeys) ||
-    !isShipmentId(value.id) || typeof value.trackingNumber !== 'string' || !/^PF\d{8}[0-9A-HJKMNP-TV-Z]{6}$/.test(value.trackingNumber) ||
+    !isShipmentId(value.id) || !isTrackingNumber(value.trackingNumber) ||
     !isUserId(value.customerId) || !status(value.status) || !(value.driverId === null || isUserId(value.driverId)) ||
     !['pickupAddress', 'dropoffAddress', 'recipientName', 'recipientPhone'].every(key => typeof value[key] === 'string') ||
     !isCoordinates(value.pickupLocation) || !isCoordinates(value.dropoffLocation) ||

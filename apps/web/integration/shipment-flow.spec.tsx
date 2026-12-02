@@ -271,6 +271,32 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
 })
 
 describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixture)', () => {
+  it('finds a shipment outside the first page by exact code only for the assigned Driver', async () => {
+    const target = await create()
+    const newerOrders = []
+    for (let index = 0; index < 20; index++) newerOrders.push(await create())
+    session.actor = 'admin'
+    for (const order of [target, ...newerOrders]) await assignShipment(order.id, userId(3))
+
+    await mount('/driver', 'driver1')
+    await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
+    expect(node.textContent).not.toContain(target.trackingNumber)
+    await fill('trackingNumber', '  ' + target.trackingNumber.toLowerCase() + '  ')
+    await click('Tìm đơn')
+    await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
+    expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
+    const lookup = '/v1/shipments?limit=20&trackingNumber=' + target.trackingNumber
+    expect(requests.at(-1)).toMatchObject({ method: 'GET', path: lookup, status: 200 })
+    await follow('Xem đơn')
+    await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
+
+    await mount('/driver', 'driver2')
+    await fill('trackingNumber', target.trackingNumber); await click('Tìm đơn')
+    await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với mã vận đơn'))
+    expect(requests.at(-1)).toMatchObject({ method: 'GET', path: lookup, status: 200 })
+    expect(node.querySelector('.driver-shipment-list')).toBeNull()
+  })
+
   it('shows delivered orders in Customer history and the same lifecycle to Customer and Admin', async () => {
     const shipment = await create(), active = await create()
     session.actor = 'admin'; await assignShipment(shipment.id, userId(3))
