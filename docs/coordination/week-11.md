@@ -55,3 +55,14 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   11.251/11.251 request và p95 là 714,02 ms. Hai timeout xảy ra trong 2 phút
   khởi động. Lượt baseline 10 phút đo và kết luận NF05 còn mở.
   [Báo cáo và revision](../evidence/gps-ingest-load/week-11-rehearsal.md).
+
+## GPS tự động cổng Driver ngày 02/12/2026
+
+- Bắt đầu gửi vị trí thật khi xác nhận lấy hàng, tự tiếp tục khi mở lại app
+  với quyền đã cấp và dừng sau đơn đang giao cuối cùng. Cổng Driver kiểm tra
+  còn đơn đang giao trước khi gửi bù sau mất mạng.
+- Đạt local 135/135 ca Driver/GPS và 52/52 kịch bản Edge với Auth/API và tọa
+  độ giả lập. `npm run check` đạt (201 Worker/shared/load, 2 health, 503 API,
+  646 web, 137 ca môi trường riêng bỏ qua). Tích hợp web Nest/PGlite đạt 17/17.
+  Chưa kiểm GPS trên thiết bị thật hoặc Cloud.
+  [Bàn giao](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).

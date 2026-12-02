@@ -95,6 +95,15 @@ layout 320/390/1440 px. Xem [bàn giao emitter tuần 8](features/gps-emitter-re
 và [báo cáo browser](evidence/gps-emitter-reliability/report.json). Không nâng
 trạng thái Cloud của AC04 hoặc checkpoint tuần 8 từ các kiểm tra này.
 
+AC04/UI02 ngày 02/12/2026: cổng Driver tự gửi vị trí thật sau khi API xác nhận
+lấy hàng, giữ phiên khi chuyển trang và dừng khi kết thúc đơn đang giao cuối
+cùng. Mở lại app tiếp tục nếu còn đơn đang giao và đã có quyền định vị. Đạt
+local 135/135 ca Driver/GPS và 52/52 kịch bản Edge với Auth/API và tọa độ giả
+lập. `npm run check` và 17/17 ca tích hợp web Nest/PGlite đạt local. Bộ check
+bỏ qua 137 ca cần môi trường riêng. Thay đổi này chưa được triển khai hoặc
+kiểm trên Cloud.
+[Hành vi và cách kiểm](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |

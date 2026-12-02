@@ -343,7 +343,7 @@
 .driver-shipment-review .driver-shipment-actions { justify-content: flex-start; }
 
 @media (min-width: 900px) {
-  .driver-overview { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); }
+  .driver-overview:has(> .driver-gps) { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); }
   .driver-welcome { grid-column: 1 / -1; }
 }
 

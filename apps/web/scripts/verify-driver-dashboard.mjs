@@ -46,6 +46,8 @@ import { setTokenReader } from '../../src/features/auth/session'
 import { ProtectedRoute } from '../../src/features/auth/ProtectedRoute'
 import { DriverLayout } from '../../src/layouts/DriverLayout'
 import { DriverPlaceholderPage } from '../../src/features/driver/DriverPlaceholderPage'
+import { DriverGpsPreview } from '../../src/features/driver/DriverGpsPreview'
+import { DriverGpsSession } from '../../src/features/driver/DriverGpsSession'
 import { DriverShipmentDetailPage } from '../../src/features/driver/DriverShipmentDetailPage'
 import '../../src/index.css'
 import '../../src/components/ui/ui.css'
@@ -68,8 +70,15 @@ export function Review() {
         <Route path="/login" element={<h1>Đăng nhập thử</h1>} />
         <Route path="/other" element={<h1>Đã rời trang Driver</h1>} />
         <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverLayout /></ProtectedRoute>}>
-          <Route index element={<DriverPlaceholderPage />} />
-          <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          {params.has('automatic') ? <Route element={<DriverGpsSession />}>
+            <Route index element={<DriverPlaceholderPage />} />
+            <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          </Route> : <>
+            <Route index element={<><DriverPlaceholderPage />
+              {user && <DriverGpsPreview key={user.id} accountId={user.id} token="local-review-token" />}
+            </>} />
+            <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          </>}
         </Route>
       </Routes></div>
       <aside style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -110,8 +119,11 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       let body
       if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
-        else if (url.pathname === '/v1/shipments') body = { data: shipmentMode === 'empty' ? [] : [currentShipment],
-          pagination: { limit: 20, hasMore: false, nextCursor: null } }
+        else if (url.pathname === '/v1/shipments') {
+          const statusFilter = url.searchParams.get('status')
+          body = { data: shipmentMode === 'empty' || (statusFilter && statusFilter !== currentShipment.status) ? [] : [currentShipment],
+            pagination: { limit: Number(url.searchParams.get('limit') || 20), hasMore: false, nextCursor: null } }
+        }
         else body = { ...currentShipment, statusHistory: [] }
       } else {
         assert.equal(request.method(), 'POST')
@@ -527,6 +539,46 @@ try {
       assert.equal(await page.getByRole('button', { name: 'Giao thành công', exact: true }).count(), 0)
     } finally { await context.close() }
   })
+  await check('Driver automatically shares browser GPS only during an active delivery', async () => {
+    const { page, context, sent } = await reviewPage({ query: '?automatic=1',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
+    try {
+      await contains(page, 'Chưa chia sẻ vị trí')
+      await noOverflow(page)
+      await page.clock.runFor(16000)
+      assert.equal(sent.length, 0)
+      await page.getByRole('link', { name: 'Mở hành trình', exact: true }).click()
+      await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
+      await contains(page, 'App sẽ chia sẻ vị trí')
+      assert.equal(sent.length, 0)
+      await page.getByRole('button', { name: 'Xác nhận đã lấy hàng', exact: true }).click()
+      await contains(page, 'Đang chia sẻ vị trí')
+      await eventually(() => assert.equal(sent.length, 1))
+      assert.equal(sent[0].lat, 10.762622)
+      assert.equal(sent[0].lng, 106.660172)
+      await page.getByRole('link', { name: 'Về đơn được phân công' }).click()
+      await contains(page, 'Đang chia sẻ vị trí')
+      await page.getByRole('link', { name: 'Mở hành trình', exact: true }).click()
+      await page.getByRole('button', { name: 'Giao thành công', exact: true }).click()
+      await page.getByRole('button', { name: 'Xác nhận giao thành công', exact: true }).click()
+      await contains(page, 'Chưa chia sẻ vị trí')
+      await page.clock.runFor(16000)
+      assert.equal(sent.length, 1)
+    } finally { await context.close() }
+  })
+  for (const width of [320, 1440]) {
+    await check(`Driver resumes browser GPS when reopened with an active delivery at ${width}px`, async () => {
+      const { page, context, sent } = await reviewPage({ width, query: '?automatic=1', shipmentMode: 'picked',
+        geolocation: { latitude: 21.0378, longitude: 105.7829, accuracy: 10 }, permissions: ['geolocation'] })
+      try {
+        await contains(page, 'Đang chia sẻ vị trí')
+        await eventually(() => assert.equal(sent.length, 1))
+        assert.equal(sent[0].lat, 21.0378)
+        assert.equal(sent[0].lng, 105.7829)
+        await noOverflow(page)
+      } finally { await context.close() }
+    })
+  }
   for (const shipmentMode of ['unsupported', 'conflict', 'invalid', 'confirmed-read-error']) {
     await check(`Driver action recovery ${shipmentMode} without automatic POST retry`, async () => {
       const { page, context, shipmentRequests } = await reviewPage({ query: '?detail=1', shipmentMode })
@@ -557,6 +609,8 @@ try {
   assert.deepEqual(externalRequests, [], 'unexpected external requests')
   const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim()
   const sourceFiles = ['apps/web/src/features/driver/DriverPlaceholderPage.tsx', 'apps/web/src/features/driver/GpsEmitter.tsx',
+    'apps/web/src/features/driver/DriverGpsPreview.tsx', 'apps/web/src/features/driver/DriverGpsSession.tsx',
+    'apps/web/src/features/driver/gps-sampling.ts',
     'apps/web/src/features/driver/gps-delivery.ts', 'apps/web/src/features/driver/gps-sample.ts',
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/scripts/verify-driver-dashboard.mjs',

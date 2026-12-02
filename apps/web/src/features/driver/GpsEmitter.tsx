@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { assertGpsLocationRequest, MAX_GPS_SEQUENCE } from '@parcelflow/types'
+import { MAX_GPS_SEQUENCE } from '@parcelflow/types'
 import type { GpsLocationRequest } from '@parcelflow/types'
-import { isGpsTimestampInWindow, MAX_GPS_ACCURACY_METERS, MAX_GPS_SAMPLE_AGE_MS } from './gps-sample'
+import { startGpsSampling } from './gps-sampling'
 
 export type GpsEmitterDraftEvent = GpsLocationRequest
 
@@ -12,8 +12,6 @@ interface GpsEmitterProps {
   description?: string
 }
 
-const EMIT_INTERVAL_MS = 8000
-const POSITION_TIMEOUT_MS = 7000
 const SIMULATED_ROUTE = [
   { lat: 21.028511, lng: 105.804817 },
   { lat: 21.028811, lng: 105.805117 },
@@ -35,8 +33,7 @@ export function GpsEmitter({ driverId, onEmit, onRunningChange, description }: G
   const [error, setError] = useState<string | null>(null)
   const [lastEvent, setLastEvent] = useState<GpsEmitterDraftEvent | null>(null)
   const [eventCount, setEventCount] = useState(0)
-  const sequence = useRef(0)
-  const lastTimestamp = useRef(-Infinity)
+  const progress = useRef({ sequence: 0, lastTimestamp: -Infinity })
   const emitCallback = useRef(onEmit)
   const runningCallback = useRef(onRunningChange)
 
@@ -50,85 +47,21 @@ export function GpsEmitter({ driverId, onEmit, onRunningChange, description }: G
   useEffect(() => {
     if (!running || !driverId.trim()) return
 
-    let active = true
-    let pendingPosition = false
-    let positionTimeout: number | undefined
-
-    function fail(message: string) {
-      if (!active) return
-      active = false
-      pendingPosition = false
-      window.clearInterval(intervalId)
-      window.clearTimeout(positionTimeout)
-      setAcquiring(false)
-      setError(message)
-      setRunning(false)
-    }
-
-    function emit(lat: number, lng: number, timestamp: number) {
-      if (!active) return
-      let event: GpsEmitterDraftEvent
-      try {
-        event = { lat, lng, clientTimestamp: new Date(timestamp).toISOString(), seq: sequence.current + 1 }
-        assertGpsLocationRequest(event)
-      } catch {
-        setError('Đã bỏ qua dữ liệu vị trí không hợp lệ. Đang chờ mẫu tiếp theo.')
-        return
-      }
-
-      if (!isGpsTimestampInWindow(timestamp, MAX_GPS_SAMPLE_AGE_MS) || timestamp <= lastTimestamp.current) {
-        setError('Đã bỏ qua mẫu vị trí cũ, trùng hoặc sai thời gian. Đang chờ mẫu tiếp theo.')
-        return
-      }
-
-      sequence.current++
-      lastTimestamp.current = timestamp
-      setError(null)
-      setLastEvent(event)
-      setEventCount(sequence.current)
-      if (sequence.current === MAX_GPS_SEQUENCE) {
-        window.clearInterval(intervalId)
+    return startGpsSampling({
+      progress: progress.current,
+      simulate: source === 'simulator' ? sequence => SIMULATED_ROUTE[sequence % SIMULATED_ROUTE.length] : undefined,
+      onAcquiring: setAcquiring,
+      onWarning: setError,
+      onStop(code) {
+        if (code !== undefined) setError(positionError(code))
         setRunning(false)
-      }
-      emitCallback.current?.(event)
-    }
-
-    const intervalId = window.setInterval(() => {
-      if (source === 'simulator') {
-        const point = SIMULATED_ROUTE[sequence.current % SIMULATED_ROUTE.length]
-        emit(point.lat, point.lng, Date.now())
-        return
-      }
-      if (pendingPosition) return
-      pendingPosition = true
-      setAcquiring(true)
-      // Native timeout may exclude the permission prompt, so bound the whole acquisition.
-      positionTimeout = window.setTimeout(() => fail(positionError(3)), POSITION_TIMEOUT_MS)
-      try {
-        navigator.geolocation.getCurrentPosition(position => {
-          if (!active || !pendingPosition) return
-          pendingPosition = false
-          window.clearTimeout(positionTimeout)
-          setAcquiring(false)
-          if (!Number.isFinite(position.coords.accuracy) || position.coords.accuracy < 0 || position.coords.accuracy > MAX_GPS_ACCURACY_METERS) {
-            setError('Đã bỏ qua mẫu có độ chính xác không đạt (cần sai số tối đa 100 m). Đang chờ mẫu tiếp theo.')
-            return
-          }
-          emit(position.coords.latitude, position.coords.longitude, position.timestamp)
-        }, cause => {
-          if (pendingPosition) fail(positionError(cause.code))
-        }, { maximumAge: 0, enableHighAccuracy: true, timeout: POSITION_TIMEOUT_MS })
-      } catch {
-        fail(positionError(0))
-      }
-    }, EMIT_INTERVAL_MS)
-
-    return () => {
-      // One-shot geolocation cannot be cancelled; invalidate callbacks from this run.
-      active = false
-      window.clearInterval(intervalId)
-      window.clearTimeout(positionTimeout)
-    }
+      },
+      onSample(sample) {
+        setLastEvent(sample)
+        setEventCount(sample.seq)
+        emitCallback.current?.(sample)
+      },
+    })
   }, [running, driverId, source])
 
   function start() {

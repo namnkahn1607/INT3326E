@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useOutletContext, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { deliverShipment, failShipment, getShipmentById, normalizeDeliveryNotes, normalizeFailureReason, pickupShipment } from '../../api/endpoints/shipments'
 import { ShipmentLifecycleDetails } from '../../components/shipment/ShipmentLifecycleDetails'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import type { ShipmentDetail, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
+import type { DriverGpsOutlet } from './DriverGpsSession'
 import { driverShipmentError } from './driver-shipment-error'
 import './driver.css'
 
@@ -20,6 +21,7 @@ export function DriverShipmentDetailPage() {
 }
 
 function DriverShipmentDetail({ id }: { id: string }) {
+  const { observeShipment, gpsPanel } = useOutletContext<DriverGpsOutlet | null>() ?? {}
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [notes, setNotes] = useState('')
@@ -42,12 +44,15 @@ function DriverShipmentDetail({ id }: { id: string }) {
     const controller = new AbortController()
     reading.current = controller
     getShipmentById(id, controller.signal).then(value => {
-      if (!controller.signal.aborted) { setShipment(value); setPhase('ready') }
+      if (!controller.signal.aborted) {
+        observeShipment?.(value)
+        setShipment(value); setPhase('ready')
+      }
     }).catch(cause => {
       if (!controller.signal.aborted) { setError(driverShipmentError(cause)); setPhase('blocked') }
     })
     return () => { reading.current?.abort(); writing.current?.abort() }
-  }, [id])
+  }, [id, observeShipment])
   useEffect(() => {
     if (phase === 'review') reviewPanel.current?.focus()
     else if (phase === 'blocked') refreshButton.current?.focus()
@@ -56,7 +61,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   }, [phase])
   useEffect(() => { if (failure) notesInput.current?.focus() }, [failure])
 
-  async function readLatest(message = '') {
+  async function readLatest(message = '', attemptedPickup = false) {
     reading.current?.abort()
     const controller = new AbortController()
     reading.current = controller
@@ -70,6 +75,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
     try {
       const value = await getShipmentById(id, controller.signal)
       if (!controller.signal.aborted) {
+        observeShipment?.(value, attemptedPickup)
         setShipment(value); setPhase('ready')
         setNotice(confirmedMessage || 'Đã đọc lại trạng thái hiện tại. Hãy kiểm tra trước khi xác nhận thao tác mới.')
       }
@@ -92,16 +98,18 @@ function DriverShipmentDetail({ id }: { id: string }) {
     writing.current = controller
     confirmed.current = null
     setPhase('submitting'); setError(''); setNotice('')
+    const attemptedPickup = shipment.status === 'ASSIGNED'
     try {
-      const result = shipment.status === 'ASSIGNED'
+      const result = attemptedPickup
         ? await pickupShipment(id, controller.signal) : failure
           ? await failShipment(id, reason, controller.signal) : await deliverShipment(id, notes, controller.signal)
       if (controller.signal.aborted) return
       confirmed.current = result
+      observeShipment?.(result, attemptedPickup)
       setShipment(result)
       await readLatest()
     } catch (cause) {
-      if (!controller.signal.aborted) await readLatest(driverShipmentError(cause))
+      if (!controller.signal.aborted) await readLatest(driverShipmentError(cause), attemptedPickup)
     } finally { posting.current = false }
   }
 
@@ -111,6 +119,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const label = pickup ? 'Xác nhận đã lấy hàng' : failure ? 'Xác nhận giao thất bại' : 'Xác nhận giao thành công'
   return <div className="driver-dashboard driver-detail-layout">
     <Link className="driver-back" to="/driver">← Về đơn được phân công</Link>
+    {gpsPanel}
     <section className="driver-panel driver-shipment-detail" aria-busy={busy} aria-labelledby="driver-detail-title">
       <h1 id="driver-detail-title">Chi tiết đơn tài xế</h1>
       {phase === 'loading' && <p role="status">Đang tải chi tiết đơn…</p>}
@@ -167,6 +176,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
         <h2 id="driver-confirm-title">{label}</h2>
         <p>Đơn: <strong>{shipment?.trackingNumber}</strong></p>
         {!failure && <p>{pickup ? 'Chỉ xác nhận khi bạn đã nhận kiện hàng.' : 'Chỉ xác nhận sau khi hàng đã được giao cho người nhận.'}</p>}
+        {pickup && <p>App sẽ chia sẻ vị trí của bạn trong lúc giao hàng.</p>}
         {failure ? <p>Lý do: {reason}</p> : notes && <p>Ghi chú: {notes}</p>}
         <div className="driver-shipment-actions">
           <button type="button" className="btn btn-primary" disabled={phase === 'submitting'} onClick={() => void submit()}>{label}</button>
