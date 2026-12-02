@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import type { TrackingPin } from '../../components/map/TrackingMap'
 import type { ShipmentDetail } from '../../types/shipment-api'
 import { AuthContext, type UserProfile } from '../auth/context'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
@@ -16,6 +17,10 @@ import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 vi.mock('../../api/endpoints/locations', () => ({ sendLocation: vi.fn() }))
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn(),
+}))
+vi.mock('../../components/map/TrackingMap', () => ({
+  default: ({ pins, route }: { pins: TrackingPin[]; route: [number, number][] }) =>
+    <div data-testid="route-map" data-pins={JSON.stringify(pins)} data-route={JSON.stringify(route)} />,
 }))
 
 const driver: UserProfile = { id: 'driver-uid', email: 'an@example.test', displayName: 'An', role: 'DRIVER' }
@@ -64,6 +69,7 @@ afterEach(async () => {
   await act(async () => root.unmount())
   node.remove()
   vi.useRealTimers()
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
 })
 
@@ -262,5 +268,159 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(signal.aborted).toBe(true)
     await position(late)
     expect(sendLocation).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('in-page Driver directions during GPS sharing', () => {
+  const pickupLabel = 'Chỉ đường đến điểm lấy hàng'
+  const dropoffLabel = 'Chỉ đường đến điểm giao'
+  const road = [[105.78, 21.03], [105.79, 21.06], [105.80, 21.04]]
+  const roadResponse = () => Response.json({ code: 'OK', paths: [{
+    distance: 2400, time: 360_000, points: { type: 'LineString', coordinates: road },
+  }] })
+  const routeMap = () => node.querySelector<HTMLElement>('[data-testid="route-map"]')
+  let routeFetch: ReturnType<typeof vi.fn<typeof fetch>>
+
+  beforeEach(() => {
+    vi.stubEnv('VITE_VIETMAP_API_KEY', 'browser-test-key')
+    routeFetch = vi.fn().mockImplementation(async () => roadResponse())
+    vi.stubGlobal('fetch', routeFetch)
+  })
+
+  async function resolveRouteLocation(latitude = 21.03) {
+    await position(undefined, latitude)
+    await act(async () => vi.dynamicImportSettled())
+  }
+
+  function expectDestination(call: number, destination: ShipmentDetail['pickupLocation'], latitude = 21.03) {
+    const [request, options] = routeFetch.mock.calls[call]
+    const url = new URL(String(request))
+    expect(url.origin + url.pathname).toBe('https://maps.vietmap.vn/api/route/v4')
+    expect(url.searchParams.getAll('point')).toEqual([`${latitude},106.66`, `${destination.lat},${destination.lng}`])
+    expect(url.searchParams.get('points_encoded')).toBe('false')
+    expect(url.searchParams.get('vehicle')).toBe('motorcycle')
+    expect(options?.credentials).toBe('omit')
+    expect(new Headers(options?.headers).has('Authorization')).toBe(false)
+  }
+
+  it('switches destinations as soon as pickup is confirmed and keeps sending GPS through opening, recalculating and closing', async () => {
+    await render('/driver/shipments/' + assigned.id)
+    expect(locate).not.toHaveBeenCalled()
+    expect(routeFetch).not.toHaveBeenCalled()
+
+    await click(pickupLabel)
+    await resolveRouteLocation()
+    expectDestination(0, assigned.pickupLocation)
+    expect(JSON.parse(routeMap()!.dataset.route!)).toEqual(road.map(([lng, lat]) => [lat, lng]))
+    expect(JSON.parse(routeMap()!.dataset.pins!)).toMatchObject([
+      { label: 'Vị trí xuất phát', position: { lat: 21.03, lng: 106.66 } },
+      { label: 'Điểm lấy hàng', position: assigned.pickupLocation },
+    ])
+    expect(node.textContent).toContain('Quãng đường 2,4 km')
+    expect(node.textContent).toContain('Di chuyển khoảng 6 phút')
+    expect(sendLocation).not.toHaveBeenCalled()
+
+    let finishRead!: (value: ShipmentDetail) => void
+    vi.mocked(getShipmentById).mockReturnValueOnce(new Promise(resolve => { finishRead = resolve }))
+    await click('Đã lấy hàng')
+    expect(routeMap()).not.toBeNull()
+    await click('Xác nhận đã lấy hàng')
+    expect(routeMap()).toBeNull()
+    expect(button(dropoffLabel)).toBeDefined()
+    expect(routeFetch).toHaveBeenCalledTimes(1)
+    await act(async () => finishRead(picked))
+    await position()
+
+    await click(dropoffLabel)
+    await resolveRouteLocation()
+    expectDestination(1, picked.dropoffLocation)
+    expect(JSON.parse(routeMap()!.dataset.pins!)).toMatchObject([
+      { id: 'origin' }, { label: 'Điểm giao', position: picked.dropoffLocation },
+    ])
+    await tick(8000)
+    await position(undefined, 21.04)
+    expect(routeMap()).not.toBeNull()
+    expect(routeFetch).toHaveBeenCalledTimes(2)
+
+    await click('Tính lại tuyến')
+    await resolveRouteLocation(21.05)
+    expectDestination(2, picked.dropoffLocation, 21.05)
+    await click('Đóng chỉ đường')
+    expect(routeMap()).toBeNull()
+    await tick(8000)
+    await position(undefined, 21.06)
+    expect(vi.mocked(sendLocation).mock.calls.map(([sample]) => sample.seq)).toEqual([1, 2, 3])
+
+    await click(dropoffLabel)
+    await resolveRouteLocation()
+    await click('Giao thành công')
+    await click('Xác nhận giao thành công')
+    expect(routeMap()).toBeNull()
+    expect(node.textContent).not.toContain(dropoffLabel)
+  })
+
+  it('aborts a pickup route request after confirmed pickup and ignores a late response', async () => {
+    let complete!: (value: Response) => void
+    routeFetch.mockReturnValueOnce(new Promise(resolve => { complete = resolve }))
+    await render('/driver/shipments/' + assigned.id)
+    await click(pickupLabel)
+    await position()
+    const signal = routeFetch.mock.calls[0][1]?.signal
+    await click('Đã lấy hàng')
+    await click('Xác nhận đã lấy hàng')
+    expect(signal?.aborted).toBe(true)
+    await act(async () => complete(roadResponse()))
+    expect(routeMap()).toBeNull()
+    expect(button(dropoffLabel)).toBeDefined()
+  })
+
+  it('keeps the address when destination coordinates are missing and skips geolocation', async () => {
+    vi.mocked(getShipmentById).mockResolvedValue({ ...assigned, pickupLocation: null })
+    await render('/driver/shipments/' + assigned.id)
+    await click(pickupLabel)
+    expect(node.textContent).toContain('Đơn chưa có tọa độ hợp lệ cho điểm lấy hàng.')
+    expect(node.textContent).toContain(assigned.pickupAddress)
+    expect(locate).not.toHaveBeenCalled()
+    expect(routeFetch).not.toHaveBeenCalled()
+  })
+
+  it('keeps the addresses on denied permission, provider failure and invalid geometry, then retries', async () => {
+    await render('/driver/shipments/' + assigned.id)
+    await click(pickupLabel)
+    await act(async () => locate.mock.calls[0][1]!({ code: 1 } as GeolocationPositionError))
+    expect(node.textContent).toContain('Chưa được cấp quyền định vị')
+    expect(routeFetch).not.toHaveBeenCalled()
+
+    routeFetch.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    await click('Tính lại tuyến')
+    await position()
+    expect(node.textContent).toContain('Chưa tính được tuyến đường')
+    expect(node.textContent).toContain(assigned.pickupAddress)
+    expect(node.textContent).toContain(assigned.dropoffAddress)
+
+    routeFetch.mockResolvedValueOnce(Response.json({ code: 'OK', paths: [{
+      points: { type: 'LineString', coordinates: [[105.78, 21.03], [105.79, 99]] },
+    }] }))
+    await click('Tính lại tuyến')
+    await position()
+    expect(node.textContent).toContain('Dữ liệu tuyến đường không hợp lệ')
+    expect(routeMap()).toBeNull()
+
+    await click('Tính lại tuyến')
+    await resolveRouteLocation()
+    expect(routeMap()).not.toBeNull()
+    expect(sendLocation).not.toHaveBeenCalled()
+  })
+
+  it('clears the open route when the API confirms failed delivery', async () => {
+    setShipment(picked)
+    await render('/driver/shipments/' + picked.id)
+    await position()
+    await click(dropoffLabel)
+    await resolveRouteLocation()
+    expect(routeMap()).not.toBeNull()
+    await finishWithFailure()
+    expect(routeMap()).toBeNull()
+    expect(node.textContent).not.toContain(dropoffLabel)
   })
 })

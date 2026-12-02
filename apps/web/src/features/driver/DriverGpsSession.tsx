@@ -13,7 +13,7 @@ const ACTIVE_ORDERS_REFRESH_MS = 30_000
 const PERMISSION_REQUIRED = 'Chưa được cấp quyền vị trí. Hãy cho phép định vị trong trình duyệt rồi thử lại.'
 const RESUME_AUTOMATICALLY = { allowPrompt: false }
 
-type DriverShipmentObserver = (shipment: ShipmentResponse, confirmedPickup?: boolean) => void
+type DriverShipmentObserver = (shipment: Pick<ShipmentResponse, 'id' | 'status'>, confirmedPickup?: boolean) => void
 
 export interface DriverGpsOutlet {
   observeShipment: DriverShipmentObserver

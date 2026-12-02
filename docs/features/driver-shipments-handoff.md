@@ -68,6 +68,31 @@ Trong implement, test hồi quy từng FAIL vì còn giữ liên hệ sau GET 40
 đã thành công; đã sửa xóa snapshot khi mất quyền và suite frontend đạt như trên.
 W713 và W707 còn mở; không dùng checklist yêu cầu để thay bằng chứng thực thi.
 
+## Chỉ đường trong chi tiết đơn (02/12/2026)
+
+- Đơn `ASSIGNED` dùng tọa độ lấy hàng. Khi API xác nhận `PICKED_UP`, trang xóa
+  tuyến lấy hàng và cho phép tính tuyến đến tọa độ giao. Hai trạng thái
+  `DELIVERED` và `DELIVERY_FAILED` đóng bản đồ và ẩn thao tác.
+- Mỗi lần bấm **Chỉ đường** hoặc **Tính lại tuyến**, web lấy vị trí thiết bị một
+  lần và gửi hai tọa độ đến VIETMAP Route v4 với hồ sơ xe máy. Leaflet vẽ
+  đường từ GeoJSON, đánh dấu vị trí xuất phát và điểm đến, kèm quãng đường
+  và thời gian di chuyển nếu có. [Tài liệu VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/).
+- Mẫu định vị dùng để tính tuyến nằm trong trang. Phiên gửi GPS của đơn đang
+  giao tiếp tục khi mở, đóng hoặc tính lại tuyến. Nếu thiếu tọa độ, trình duyệt
+  từ chối định vị hoặc dịch vụ báo lỗi, trang vẫn hiện cả hai địa chỉ.
+- Để thử với dịch vụ thật trên local, cấu hình `VITE_VIETMAP_API_KEY` trong
+  `apps/web/.env.local`. Key phải có quyền Route v4 và cho phép origin thử.
+  Trình duyệt cần quyền vị trí trong ngữ cảnh HTTPS hoặc localhost.
+  [Cấu hình Hosting](deploy.md#web-firebase-hosting).
+- Đạt local 198/198 ca web chọn lọc. Bộ Edge đạt 54/54 kịch bản, gồm vẽ tuyến,
+  đổi đích và gửi GPS khi xem bản đồ ở 320 và 1440 px với Auth/API, tọa độ,
+  tuyến và tile giả lập. Chưa gọi Route v4 với key thật hoặc kiểm trên Hosting.
+
+```powershell
+npm.cmd test --workspace=@parcelflow/web -- Driver useDriverLocation gps-delivery gps-freshness TrackingMap endpoints/shipments
+npm.cmd run check
+```
+
 ## Còn phụ thuộc
 
 - TV1 cung cấp handler pickup/deliver đúng OpenAPI, quyền Driver được gán,

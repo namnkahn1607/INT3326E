@@ -9,7 +9,10 @@ const actions: Record<StatusEventResponse['action'], string> = {
   PICKED_UP: 'Đã lấy hàng', DELIVERED: 'Giao thành công', DELIVERY_FAILED: 'Giao thất bại',
 }
 
-export function ShipmentLifecycleDetails({ shipment }: { shipment: ShipmentResponse | ShipmentDetail }) {
+type Lifecycle = Pick<ShipmentResponse, 'status' | 'failureReason' | 'failedByRole' | 'failedByUserId' | 'proofOfDeliveryNotes'>
+  & Partial<Pick<ShipmentDetail, 'statusHistory'>>
+
+export function ShipmentLifecycleDetails({ shipment }: { shipment: Lifecycle }) {
   return <section className="shipment-lifecycle" aria-label="Diễn biến đơn hàng">
     {shipment.status === 'DELIVERY_FAILED' && <dl className="shipment-outcome">
       <div><dt>Lý do giao thất bại</dt><dd>{shipment.failureReason}</dd></div>
@@ -17,7 +20,7 @@ export function ShipmentLifecycleDetails({ shipment }: { shipment: ShipmentRespo
     </dl>}
     {shipment.status === 'DELIVERED' && shipment.proofOfDeliveryNotes &&
       <p className="shipment-proof"><strong>Ghi chú giao hàng:</strong> {shipment.proofOfDeliveryNotes}</p>}
-    {'statusHistory' in shipment && <>
+    {shipment.statusHistory && <>
       <h3>Lịch sử trạng thái</h3>
       {shipment.statusHistory.length === 0 ? <p className="shipment-history-empty">Chưa có lịch sử trong phản hồi.</p> :
         <ol className="shipment-history">{shipment.statusHistory.map(event => <li key={event.id}>
