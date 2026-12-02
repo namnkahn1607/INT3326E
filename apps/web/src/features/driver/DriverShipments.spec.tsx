@@ -150,7 +150,18 @@ describe('Driver pickup/delivery UI (mock API)', () => {
     expect(failShipment).not.toHaveBeenCalled()
   })
   it('requires confirmation, supports cancel, and reads server state/history after pickup', async () => {
-    await mount(); await click('Đã lấy hàng')
+    await mount()
+    const link = node.querySelector<HTMLAnchorElement>('a[href^="https://www.google.com/maps/dir/"]')!
+    const url = new URL(link.href)
+    expect(link.textContent).toBe('Chỉ đường đến điểm lấy')
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      api: '1',
+      destination: `${assigned.pickupLocation.lat},${assigned.pickupLocation.lng}`,
+      dir_action: 'navigate',
+    })
+    expect(link.target).toBe('_blank')
+    expect(link.relList.contains('noreferrer')).toBe(true)
+    await click('Đã lấy hàng')
     expect(pickupShipment).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(node.querySelector('.driver-shipment-review'))
     await click('Hủy xác nhận'); expect(document.activeElement).toBe(button('Đã lấy hàng'))
@@ -158,6 +169,7 @@ describe('Driver pickup/delivery UI (mock API)', () => {
     await click('Xác nhận đã lấy hàng')
     expect(pickupShipment).toHaveBeenCalledExactlyOnceWith(assigned.id, expect.any(AbortSignal))
     expect(node.textContent).toContain('Máy chủ đã xác nhận lấy hàng')
+    expect(node.textContent).not.toContain('Chỉ đường đến điểm lấy')
     expect(node.querySelector('textarea')).not.toBeNull()
     expect(node.textContent).toContain('Lịch sử trạng thái')
   })

@@ -112,6 +112,14 @@ local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa ki
 Maps Embed thật, trên điện thoại thật hoặc trên Hosting.
 [Hành vi](features/driver-shipments-handoff.md#xem-đường-đến-điểm-giao).
 
+UI02 ngày 03/12/2026: chi tiết đơn vừa được phân công có nút mở Google Maps
+đến tọa độ điểm lấy. Đạt local 54/54 kịch bản Edge với Auth, API và Google
+Maps giả lập. Ca mới ở 320 px kiểm đúng tọa độ và xác nhận ParcelFlow không
+gửi GPS hoặc xác nhận lấy hàng khi mở tuyến. `npm run check` đạt local
+(1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Còn kiểm trên điện thoại
+thật và Firebase Hosting.
+[Hành vi](features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |

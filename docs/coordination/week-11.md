@@ -77,3 +77,13 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
 - Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
   [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).
+
+## Tuyến đến điểm lấy trên cổng Driver ngày 03/12/2026
+
+- Khi đơn vừa được phân công, nút **Chỉ đường đến điểm lấy** mở riêng Google
+  Maps với tọa độ lấy hàng, không cần khóa Maps Embed.
+- Đạt local 54/54 kịch bản Edge (Auth, API và Google Maps giả lập). Ca 320 px
+  kiểm đúng điểm đến và không gửi GPS hoặc xác nhận lấy hàng khi mở tuyến.
+  `npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ
+  qua). Còn kiểm trên điện thoại thật và Firebase Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
