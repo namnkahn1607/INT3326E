@@ -10,6 +10,7 @@ import { GpsDeliveryQueue, INITIAL_GPS_DELIVERY } from './gps-delivery'
 import { startGpsSampling } from './gps-sampling'
 
 const ACTIVE_ORDERS_REFRESH_MS = 30_000
+const ACTIVE_ORDERS_CONFIRMATION_MS = 2 * ACTIVE_ORDERS_REFRESH_MS
 const PERMISSION_REQUIRED = 'Chưa được cấp quyền vị trí. Hãy cho phép định vị trong trình duyệt rồi thử lại.'
 const RESUME_AUTOMATICALLY = { allowPrompt: false }
 
@@ -27,6 +28,7 @@ export function DriverGpsSession() {
 
 function DriverGps({ token }: { token: string | null }) {
   const [activeSession, setActiveSession] = useState<number | false | null>(null)
+  const [confirmationExpired, setConfirmationExpired] = useState(false)
   const [lookupError, setLookupError] = useState(false)
   const [attempt, setAttempt] = useState(RESUME_AUTOMATICALLY)
   const [positionError, setPositionError] = useState<string | null>(null)
@@ -34,6 +36,8 @@ function DriverGps({ token }: { token: string | null }) {
   const [retryingPosition, setRetryingPosition] = useState(false)
   const [delivery, setDelivery] = useState(INITIAL_GPS_DELIVERY)
   const activeIds = useRef(new Set<string>())
+  const confirmedUntil = useRef(0)
+  const confirmationTimer = useRef<number | undefined>(undefined)
   const sessionNumber = useRef(0)
   const reading = useRef<AbortController | null>(null)
   const queue = useRef<GpsDeliveryQueue | null>(null)
@@ -46,6 +50,19 @@ function DriverGps({ token }: { token: string | null }) {
 
   useEffect(() => { accountToken.current = token }, [token])
 
+  const hasFreshConfirmation = useCallback(() => Date.now() < confirmedUntil.current, [])
+
+  const confirmActive = useCallback(() => {
+    window.clearTimeout(confirmationTimer.current)
+    confirmedUntil.current = Date.now() + ACTIVE_ORDERS_CONFIRMATION_MS
+    setConfirmationExpired(false)
+    confirmationTimer.current = window.setTimeout(() => {
+      confirmedUntil.current = 0
+      queue.current?.suspend()
+      setConfirmationExpired(true)
+    }, ACTIVE_ORDERS_CONFIRMATION_MS)
+  }, [])
+
   const updateActive = useCallback((ids: Set<string>) => {
     const wasActive = activeIds.current.size > 0
     activeIds.current = ids
@@ -53,6 +70,9 @@ function DriverGps({ token }: { token: string | null }) {
       if (!wasActive) setActiveSession(++sessionNumber.current)
       return
     }
+    confirmedUntil.current = 0
+    window.clearTimeout(confirmationTimer.current)
+    setConfirmationExpired(false)
     if (wasActive) {
       stopSampling.current?.()
       queue.current?.dispose()
@@ -81,6 +101,7 @@ function DriverGps({ token }: { token: string | null }) {
         }
         cursor = page.pagination.nextCursor ?? undefined
       } while (cursor)
+      if (ids.size > 0) confirmActive()
       updateActive(ids)
       setLookupError(false)
       if (navigator.onLine !== false) {
@@ -94,7 +115,7 @@ function DriverGps({ token }: { token: string | null }) {
       }
       setLookupError(true)
     }
-  }, [updateActive])
+  }, [confirmActive, updateActive])
 
   useEffect(() => {
     const refresh = () => { void refreshActive() }
@@ -108,6 +129,7 @@ function DriverGps({ token }: { token: string | null }) {
     refresh()
     return () => {
       reading.current?.abort()
+      window.clearTimeout(confirmationTimer.current)
       window.removeEventListener('focus', refresh)
       window.removeEventListener('online', refresh)
       window.removeEventListener('offline', pauseSending)
@@ -124,13 +146,14 @@ function DriverGps({ token }: { token: string | null }) {
     if (!activeSession) return
     if (navigator.onLine === false) waitingForOnlineCheck.current = true
     // The queue is tied to this account even if the global auth reader changes.
-    const deliveryQueue = new GpsDeliveryQueue(setDelivery, (sample, signal) => sendLocation(sample, signal, accountToken.current))
+    const deliveryQueue = new GpsDeliveryQueue(setDelivery,
+      (sample, signal) => sendLocation(sample, signal, accountToken.current), hasFreshConfirmation)
     queue.current = deliveryQueue
     return () => { deliveryQueue.dispose(); queue.current = null }
-  }, [activeSession])
+  }, [activeSession, hasFreshConfirmation])
 
   useEffect(() => {
-    if (!activeSession) return
+    if (!activeSession || confirmationExpired) return
     let live = true
     let stop: (() => void) | undefined
     const cancel = () => {
@@ -155,10 +178,14 @@ function DriverGps({ token }: { token: string | null }) {
           return
         }
       }
+      setPositionError(null)
+      setWarning(null)
+      setRetryingPosition(false)
       samplingStarted.current = true
       stop = startGpsSampling({
         immediate: true, progress: progress.current,
         onSample(sample) {
+          if (!hasFreshConfirmation()) return
           canSend.current = true
           if (!waitingForOnlineCheck.current) queue.current?.setRunning(true)
           queue.current?.enqueue(sample)
@@ -186,7 +213,7 @@ function DriverGps({ token }: { token: string | null }) {
     }
     void start()
     return () => { cancel(); stopSampling.current = null }
-  }, [activeSession, attempt])
+  }, [activeSession, attempt, confirmationExpired, hasFreshConfirmation])
 
   const retryPosition = useCallback(() => {
     setPositionError(null)
@@ -197,6 +224,7 @@ function DriverGps({ token }: { token: string | null }) {
 
   const observeShipment = useCallback<DriverShipmentObserver>((shipment, confirmedPickup) => {
     const isActive = shipment.status === 'PICKED_UP'
+    if (isActive) confirmActive()
     if (isActive && confirmedPickup && !samplingStarted.current) retryPosition()
     if (activeIds.current.has(shipment.id) === isActive) return
     const ids = new Set(activeIds.current)
@@ -204,13 +232,14 @@ function DriverGps({ token }: { token: string | null }) {
     else ids.delete(shipment.id)
     updateActive(ids)
     void refreshActive()
-  }, [refreshActive, retryPosition, updateActive])
+  }, [confirmActive, refreshActive, retryPosition, updateActive])
 
   const hasActive = typeof activeSession === 'number'
   let status = 'Chưa chia sẻ vị trí'
   if (activeSession === null && !lookupError) status = 'Đang kiểm tra đơn đang giao…'
   else if (hasActive) {
-    if (positionError) status = 'Đã tạm dừng chia sẻ vị trí'
+    if (confirmationExpired) status = 'Đã tạm dừng chia sẻ vị trí vì chưa xác nhận được đơn đang giao.'
+    else if (positionError) status = 'Đã tạm dừng chia sẻ vị trí'
     else if (!delivery.online) status = 'Đang mất mạng. Mẫu vị trí được giữ tạm để gửi lại.'
     else if (retryingPosition) status = 'Đang thử lại định vị…'
     else if (delivery.error) status = 'Chưa gửi được vị trí mới'
