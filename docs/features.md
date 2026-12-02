@@ -88,6 +88,13 @@ health e2e 2); 116 ca PostgreSQL/Firebase emulator bỏ qua do thiếu cấu hì
 | AC09 | ETA Haversine 20 km/h khi đơn đang giao và vị trí còn mới; không sửa hạn giao | ETA01, API09 | API: `npm test --workspace=@parcelflow/api -- assignments.postgres`; web: `npm test --workspace=@parcelflow/web -- ShipmentEta`, `npm run test:integration --workspace=@parcelflow/web` | local; Cloud 01/12 đạt (GPS mới, cũ, thiếu, đơn kết thúc; hạn giao giữ nguyên), xem [tuần 11](tv6/week-11.md) |
 | AC10 | Phân quyền 3 role; sai quyền 403, chưa liên kết user 409, không token 401 | AUTH01 | `npm test --workspace=@parcelflow/api -- auth shipment-flow` (TC10.x) | local; Cloud 01/12 đạt (Customer khác, Driver chưa gán, Driver cũ và mới sau gán lại, không token 401), xem [tuần 11](tv6/week-11.md) |
 
+UI02 ngày 03/12/2026: Driver có nút **Gọi người nhận** cạnh số điện thoại
+trong chi tiết đơn đang giao. Kiểm local 53/53 kịch bản Edge với Auth/API
+giả lập, gồm ca 320 px kiểm đúng liên kết `tel:` và nút ẩn sau khi giao.
+`npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ
+qua). Còn kiểm mở trình gọi trên điện thoại thật và Firebase Hosting.
+[Hành vi](features/driver-shipments-handoff.md#gọi-người-nhận).
+
 Phần client AC04/UI02: emitter lọc mẫu sai/cũ/accuracy, buffer RAM có giới hạn,
 gửi bù có backoff, tách buffer/token theo tài khoản và dọn khi rời trang. Đạt
 local: bộ emitter/dashboard/queue/adapter 113/113; Edge 47/47 với Auth/API mock,

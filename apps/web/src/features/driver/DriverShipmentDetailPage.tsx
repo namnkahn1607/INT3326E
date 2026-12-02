@@ -136,7 +136,15 @@ function DriverShipmentDetail({ id }: { id: string }) {
           <DriverDeliveryDirections destination={shipment.dropoffLocation} getOrigin={() => getDirectionsOrigin(shipment.id)} />}
         <dl className="driver-detail-fields">
           <div><dt>Người nhận</dt><dd>{shipment.recipientName}</dd></div>
-          <div><dt>Điện thoại</dt><dd>{shipment.recipientPhone}</dd></div>
+          <div>
+            <dt>Điện thoại</dt>
+            <dd className="driver-recipient-phone">
+              <span>{shipment.recipientPhone}</span>
+              {shipment.status === 'PICKED_UP' && (
+                <a className="btn btn-outline" href={`tel:${shipment.recipientPhone}`}>Gọi người nhận</a>
+              )}
+            </dd>
+          </div>
           {shipment.notes && <div><dt>Ghi chú đơn hàng</dt><dd>{shipment.notes}</dd></div>}
           {shipment.packageDescription && <div><dt>Kiện hàng</dt><dd>{shipment.packageDescription}</dd></div>}
         </dl>

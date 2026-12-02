@@ -144,9 +144,10 @@ describe('Driver pickup/delivery UI (mock API)', () => {
     expect(node.textContent).toContain(failed.failureReason)
     expect(node.querySelector('form')).toBeNull()
   })
-  it.each(['ASSIGNED', 'DELIVERED', 'DELIVERY_FAILED'] as const)('does not offer failure for %s', async status => {
+  it.each(['ASSIGNED', 'DELIVERED', 'DELIVERY_FAILED'] as const)('does not offer failure or calling for %s', async status => {
     vi.mocked(getShipmentById).mockResolvedValue({ ...assigned, status }); await mount()
     expect(node.querySelector('.driver-failure-toggle')).toBeNull()
+    expect(node.querySelector('a[href^="tel:"]')).toBeNull()
     expect(failShipment).not.toHaveBeenCalled()
   })
   it('requires confirmation, supports cancel, and reads server state/history after pickup', async () => {
@@ -161,8 +162,12 @@ describe('Driver pickup/delivery UI (mock API)', () => {
     expect(node.querySelector('textarea')).not.toBeNull()
     expect(node.textContent).toContain('Lịch sử trạng thái')
   })
-  it('validates notes, confirms delivery and keeps the server notes on a no-op', async () => {
-    vi.mocked(getShipmentById).mockResolvedValue(picked); await mount()
+  it('offers a call while delivering, validates notes and keeps the server notes on a no-op', async () => {
+    const recipientPhone = '+84901234567'
+    vi.mocked(getShipmentById).mockResolvedValue({ ...picked, recipientPhone }); await mount()
+    const callLink = node.querySelector('a[href^="tel:"]')
+    expect(callLink?.textContent).toBe('Gọi người nhận')
+    expect(callLink?.getAttribute('href')).toBe(`tel:${recipientPhone}`)
     await notes('🚚'.repeat(256)); await click('Giao thành công')
     expect(node.querySelector('[role="alert"]')?.textContent).toContain('255')
     expect(deliverShipment).not.toHaveBeenCalled()
@@ -172,6 +177,7 @@ describe('Driver pickup/delivery UI (mock API)', () => {
     expect(deliverShipment).toHaveBeenCalledExactlyOnceWith(picked.id, 'Giao cho người nhận', expect.any(AbortSignal))
     expect(node.textContent).toContain('Máy chủ đã xác nhận giao thành công')
     expect(node.textContent).toContain('Gửi lễ tân'); expect(node.querySelector('textarea')).toBeNull()
+    expect(node.querySelector('a[href^="tel:"]')).toBeNull()
   })
   it.each(['CREATED', 'DELIVERED', 'DELIVERY_FAILED'] as const)('does not offer pickup/deliver for %s', async status => {
     vi.mocked(getShipmentById).mockResolvedValue({ ...assigned, status }); await mount()
