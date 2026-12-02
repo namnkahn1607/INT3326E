@@ -38,6 +38,16 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 - Rời route/đổi tài khoản/đăng xuất hủy request và bỏ response muộn. GPS/Auth
   hiện có được giữ; không sửa backend, schema, dependency hoặc contract.
 
+## Chọn lý do giao thất bại
+
+Trong chi tiết đơn **Đang giao**, bấm **Báo giao thất bại** rồi chọn
+**Không liên lạc được**, **Sai địa chỉ** hoặc **Người nhận từ chối**. Chọn
+**Lý do khác** để nhập nội dung từ 5 đến 500 ký tự. Bấm **Xem lại báo cáo**
+để kiểm tra lý do, sau đó bấm **Xác nhận giao thất bại** để gửi.
+
+**Hủy xác nhận** quay lại form với lý do đã chọn. **Hủy báo cáo** bỏ lựa chọn
+và nội dung đã nhập.
+
 ## Xem đường đến điểm giao
 
 - Khi đơn đang giao (`PICKED_UP`), tài xế bấm **Xem đường đến điểm giao** để

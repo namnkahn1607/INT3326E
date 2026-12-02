@@ -4,6 +4,12 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+AC07/UI02 ngày 03/12/2026: Driver có thể chọn nhanh lý do giao thất bại hoặc
+nhập lý do khác. Kiểm tra local đạt 38/38 ca Driver UI và adapter với API giả lập.
+Edge local đạt 54/54 kịch bản với Auth/API giả lập, gồm ca chọn bằng bàn phím
+và xác nhận ở 320 px. Còn kiểm trên Hosting.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md#chọn-lý-do-giao-thất-bại).
+
 TV4 tuần 11 (30/11/2026) đã xác minh trên Cloud đủ 500 Driver test có claim
 `DRIVER` và liên kết với `parcelflow.users`. Hai Driver thử đăng nhập và gọi
 API đọc đơn thành công trên `backend-service-00043-tjb`. Ngày 01/12, chạy thử

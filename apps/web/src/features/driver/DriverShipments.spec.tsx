@@ -45,6 +45,12 @@ function button(label: string) {
   return result
 }
 async function click(label: string) { await act(async () => button(label).click()) }
+function failureOption(label: string) {
+  const option = [...node.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find(input => input.value === label)
+  if (!option) throw new Error('Missing failure reason: ' + label)
+  return option
+}
+async function chooseFailureReason(label: string) { await act(async () => failureOption(label).click()) }
 async function notes(value: string) {
   await act(async () => {
     const input = node.querySelector('textarea')!
@@ -100,17 +106,44 @@ describe('Driver assigned shipments (mock API)', () => {
 })
 
 describe('Driver pickup/delivery UI (mock API)', () => {
+  it('requires a choice and sends the selected preset as the failure reason', async () => {
+    vi.mocked(getShipmentById).mockResolvedValue(picked); await mount()
+    await click('Báo giao thất bại')
+    expect(document.activeElement).toBe(failureOption('Không liên lạc được'))
+    await click('Xem lại báo cáo')
+    expect(node.querySelector('[role=alert]')?.textContent).toBe('Chọn lý do giao thất bại.')
+    expect(document.activeElement).toBe(failureOption('Không liên lạc được'))
+
+    await chooseFailureReason('Sai địa chỉ')
+    expect(node.querySelector('#driver-failure-reason')).toBeNull()
+    expect(node.querySelector('[role=alert]')).toBeNull()
+    await click('Xem lại báo cáo')
+    expect(node.querySelector('.driver-shipment-review')?.textContent).toContain('Lý do: Sai địa chỉ')
+    expect(failShipment).not.toHaveBeenCalled()
+    await click('Hủy xác nhận')
+    expect(failureOption('Sai địa chỉ').checked).toBe(true)
+    await click('Hủy báo cáo'); await click('Báo giao thất bại')
+    expect(node.querySelector('input[type="radio"]:checked')).toBeNull()
+
+    await chooseFailureReason('Không liên lạc được'); await click('Xem lại báo cáo')
+    vi.mocked(getShipmentById).mockResolvedValue({ ...failed, failureReason: 'Không liên lạc được' })
+    await click('Xác nhận giao thất bại')
+    expect(failShipment).toHaveBeenCalledExactlyOnceWith(picked.id, 'Không liên lạc được', expect.any(AbortSignal))
+  })
   it('reviews failure reasons, submits once and retains the server outcome after a no-op', async () => {
     vi.mocked(getShipmentById).mockResolvedValue(picked); await mount()
     await click('Báo giao thất bại')
-    expect(document.activeElement).toBe(node.querySelector('#driver-failure-reason'))
+    await chooseFailureReason('Lý do khác')
     await notes('   '); await click('Xem lại báo cáo')
     expect(node.querySelector('[role=alert]')?.textContent).toContain('5 đến 500')
+    expect(document.activeElement).toBe(node.querySelector('#driver-failure-reason'))
     expect(failShipment).not.toHaveBeenCalled()
     await notes('  Người nhận từ chối  '); await click('Xem lại báo cáo')
     expect(document.activeElement).toBe(node.querySelector('.driver-shipment-review'))
     await click('Hủy xác nhận')
     expect(document.activeElement).toBe(button('Xem lại báo cáo'))
+    expect(failureOption('Lý do khác').checked).toBe(true)
+    expect(node.querySelector('textarea')?.value).toBe('Người nhận từ chối')
     await click('Xem lại báo cáo')
     const pending = deferred<ShipmentResponse>(); vi.mocked(failShipment).mockReturnValue(pending.promise)
     await act(async () => { button('Xác nhận giao thất bại').click(); button('Xác nhận giao thất bại').click() })
@@ -124,7 +157,7 @@ describe('Driver pickup/delivery UI (mock API)', () => {
   })
   it('never retries an uncertain failure and clears the old intent before reading again', async () => {
     vi.mocked(getShipmentById).mockResolvedValue(picked); await mount()
-    await click('Báo giao thất bại'); await notes('Không liên hệ được'); await click('Xem lại báo cáo')
+    await click('Báo giao thất bại'); await chooseFailureReason('Không liên lạc được'); await click('Xem lại báo cáo')
     vi.mocked(failShipment).mockRejectedValue(new ApiError(0, 'REQUEST_TIMEOUT'))
     vi.mocked(getShipmentById).mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
     await click('Xác nhận giao thất bại')
@@ -132,12 +165,13 @@ describe('Driver pickup/delivery UI (mock API)', () => {
     expect(node.querySelector('form')).toBeNull()
     expect(node.textContent).not.toContain('Máy chủ đã xác nhận giao thất bại.')
     vi.mocked(getShipmentById).mockResolvedValue(picked); await click('Đọc lại thông tin đơn')
-    expect(node.querySelector('#driver-failure-reason')).toBeNull()
+    await click('Báo giao thất bại')
+    expect(node.querySelector('input[type="radio"]:checked')).toBeNull()
     expect(failShipment).toHaveBeenCalledTimes(1)
   })
   it('keeps a confirmed failure when the follow-up detail cannot be read', async () => {
     vi.mocked(getShipmentById).mockResolvedValue(picked); await mount()
-    await click('Báo giao thất bại'); await notes('Người nhận từ chối'); await click('Xem lại báo cáo')
+    await click('Báo giao thất bại'); await chooseFailureReason('Người nhận từ chối'); await click('Xem lại báo cáo')
     vi.mocked(getShipmentById).mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
     await click('Xác nhận giao thất bại')
     expect(node.textContent).toContain('Máy chủ đã xác nhận giao thất bại.')

@@ -31,6 +31,19 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - CI xanh xác nhận code qua bộ kiểm tra. CD và rollback cần lượt chạy thực kèm bằng chứng.
 - Mẫu dry-run 12 request của tuần 10 dùng để kiểm đường gửi GPS. Kết luận NF05 cần lượt tải đúng profile.
 
+## Chọn nhanh lý do giao thất bại ngày 03/12/2026
+
+- Chi tiết đơn đang giao có ba lý do chọn nhanh và mục **Lý do khác** để
+  nhập nội dung từ 5 đến 500 ký tự. Driver xem lại lý do trước khi gửi qua API07.
+- Kiểm tra local đạt 38/38 ca Driver UI và adapter với API giả lập, bao gồm
+  chọn lý do, kiểm tra nội dung nhập, hủy và xác nhận.
+- Edge local đạt 54/54 kịch bản với Auth/API giả lập. Ca mới ở 320 px kiểm
+  chọn bằng bàn phím, mở ô Lý do khác và gửi đúng lý do sau xác nhận. Còn kiểm
+  trên Hosting.
+  [Hướng dẫn Driver](../features/driver-shipments-handoff.md#chọn-lý-do-giao-thất-bại).
+- `npm run check` đạt local với 1.356 ca đạt và 137 ca cần môi trường riêng
+  được bỏ qua.
+
 ## Kết quả TV4 ngày 30/11/2026
 
 - Firebase Auth dự án `int3326e` xác minh 500/500 UID test có claim `DRIVER`.
