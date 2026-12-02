@@ -148,16 +148,3 @@ describe('Customer shipment contract', () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 })
-
-describe('Driver shipment detail with missing stop coordinates', () => {
-  it('preserves the addresses and accepts missing or invalid coordinates only in Driver detail', async () => {
-    const response = { ...shipmentFixture, status: 'ASSIGNED', driverId: shipmentFixture.customerId,
-      pickupLocation: undefined, dropoffLocation: { lat: 91, lng: 105 }, statusHistory: [] }
-    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => Response.json(response)))
-    await expect(getShipmentById(shipmentFixture.id, new AbortController().signal, 'driver')).resolves.toMatchObject({
-      pickupLocation: null, pickupAddress: shipmentFixture.pickupAddress,
-      dropoffLocation: null, dropoffAddress: shipmentFixture.dropoffAddress,
-    })
-    await expect(getShipmentById(shipmentFixture.id)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
-  })
-})

@@ -133,11 +133,6 @@ npm run build && npx --yes firebase-tools deploy --only hosting --project int332
 
 Firebase CLI phải đăng nhập tài khoản có quyền vào `int3326e`. Kiểm tra: mở https://int3326e.web.app, xem nguồn trang, tên file `assets/index-*.js` phải khác bản trước.
 
-Chỉ đường trong trang Driver dùng `VITE_VIETMAP_API_KEY` lúc build. Cấp quyền
-Route v4 và giới hạn key trình duyệt theo domain Hosting. GitHub Actions lấy
-giá trị từ secret cùng tên. Khi thiếu key, trang báo thiếu cấu hình và vẫn
-hiện địa chỉ đơn. [Tài liệu VIETMAP Route v4](https://maps.vietmap.vn/docs/map-api/route-version/route-v4/).
-
 Chi tiết biến môi trường frontend: [frontend-config-handoff](frontend-config-handoff.md).
 
 ## Pub/Sub local

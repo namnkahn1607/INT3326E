@@ -1,6 +1,6 @@
 import { ApiError, apiClient } from '../client'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
-import type { Coordinates, CreateShipmentPayload, DriverShipmentDetail, ShipmentDetail, ShipmentPage, ShipmentResponse, StatusEventResponse } from '../../types/shipment-api'
+import type { Coordinates, CreateShipmentPayload, ShipmentDetail, ShipmentPage, ShipmentResponse, StatusEventResponse } from '../../types/shipment-api'
 import { characterCount } from '../../utils'
 
 export type { CreateShipmentPayload } from '../../types/shipment-api'
@@ -25,15 +25,12 @@ const shipmentKeys = ['id', 'trackingNumber', 'customerId', 'driverId', 'status'
   'packageWeightKg', 'expectedDeliveryAt', 'isLate', 'failureReason', 'failedByRole', 'failedByUserId',
   'proofOfDeliveryNotes', 'createdAt', 'updatedAt']
 
-function shipment(value: unknown, detail?: boolean): ShipmentResponse
-function shipment(value: unknown, detail: true, allowMissingLocations: boolean): Omit<DriverShipmentDetail, 'statusHistory'>
-function shipment(value: unknown, detail = false, allowMissingLocations = false): Omit<DriverShipmentDetail, 'statusHistory'> {
+function shipment(value: unknown, detail = false): ShipmentResponse {
   if (!object(value) || !exact(value, detail ? [...shipmentKeys, 'statusHistory'] : shipmentKeys) ||
     !isShipmentId(value.id) || typeof value.trackingNumber !== 'string' || !/^PF\d{8}[0-9A-HJKMNP-TV-Z]{6}$/.test(value.trackingNumber) ||
     !isUserId(value.customerId) || !status(value.status) || !(value.driverId === null || isUserId(value.driverId)) ||
     !['pickupAddress', 'dropoffAddress', 'recipientName', 'recipientPhone'].every(key => typeof value[key] === 'string') ||
-    !(isCoordinates(value.pickupLocation) || (allowMissingLocations && value.pickupLocation === null)) ||
-    !(isCoordinates(value.dropoffLocation) || (allowMissingLocations && value.dropoffLocation === null)) ||
+    !isCoordinates(value.pickupLocation) || !isCoordinates(value.dropoffLocation) ||
     !['notes', 'packageDescription', 'failureReason', 'proofOfDeliveryNotes'].every(key => nullableText(value[key])) ||
     !(value.packageWeightKg === null || (typeof value.packageWeightKg === 'number' && Number.isFinite(value.packageWeightKg) && value.packageWeightKg > 0)) ||
     !(value.expectedDeliveryAt === null || date(value.expectedDeliveryAt)) ||
@@ -46,7 +43,7 @@ function shipment(value: unknown, detail = false, allowMissingLocations = false)
   if (value.status !== 'DELIVERY_FAILED' && [value.failureReason, value.failedByRole, value.failedByUserId].some(field => field !== null)) throw invalid()
   if (value.status === 'DELIVERY_FAILED' && [value.failureReason, value.failedByRole, value.failedByUserId].some(field => field === null)) throw invalid()
   if (value.status !== 'DELIVERED' && value.proofOfDeliveryNotes !== null) throw invalid()
-  return value as unknown as Omit<DriverShipmentDetail, 'statusHistory'>
+  return value as unknown as ShipmentResponse
 }
 
 function history(value: unknown, shipmentId: string): StatusEventResponse {
@@ -78,17 +75,11 @@ export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSign
   return { data: value.data.map(item => shipment(item)), pagination: p as unknown as ShipmentPage['pagination'] }
 }
 
-export function getShipmentById(id: string, signal?: AbortSignal): Promise<ShipmentDetail>
-export function getShipmentById(id: string, signal: AbortSignal, mode: 'driver'): Promise<DriverShipmentDetail>
-export async function getShipmentById(id: string, signal?: AbortSignal, mode?: 'driver'): Promise<DriverShipmentDetail> {
+export async function getShipmentById(id: string, signal?: AbortSignal): Promise<ShipmentDetail> {
   if (!isShipmentId(id)) throw new ApiError(400, 'INVALID_SHIPMENT_ID')
   const value = await apiClient<unknown>('/shipments/' + encodeURIComponent(id), { signal, expectedStatus: 200 })
-  if (!object(value) || value.id !== id || !Array.isArray(value.statusHistory)) throw invalid()
-  const parsed = mode === 'driver' ? shipment({
-    ...value,
-    pickupLocation: isCoordinates(value.pickupLocation) ? value.pickupLocation : null,
-    dropoffLocation: isCoordinates(value.dropoffLocation) ? value.dropoffLocation : null,
-  }, true, true) : shipment(value, true)
+  const parsed = shipment(value, true)
+  if (!object(value) || parsed.id !== id || !Array.isArray(value.statusHistory)) throw invalid()
   return { ...parsed, statusHistory: value.statusHistory.map(event => history(event, id)) }
 }
 

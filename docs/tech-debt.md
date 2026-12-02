@@ -4,7 +4,6 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 
 | Ngày | Khu vực | Nợ | Lý do để sau | Rủi ro | Xem lại khi |
 | --- | --- | --- | --- | --- | --- |
-| 02/12/2026 | Chỉ đường Driver | Chưa smoke test VIETMAP Route v4 với key và thiết bị thật | Local chưa có key Route v4, đã kiểm trình duyệt với định vị và tuyến giả lập | Quyền API, giới hạn domain và phản hồi nhà cung cấp trên Hosting chưa được xác nhận | Khi có key Route v4 cho môi trường triển khai. [Cấu hình](features/deploy.md#web-firebase-hosting) |
 | 01/12/2026 | GPS/LT01 | Lượt baseline Cloud còn mở | Đã chạy thử 5 phút với 500 Driver test, NTP lệch tối đa 21,23 ms | p95 714,02 ms trong 3 phút đo, vượt ngưỡng 150 ms. Chưa đủ 10 phút đo để kết luận NF05 | TV4/TV5 chạy baseline chuẩn và ghi số liệu theo [điều phối tuần 11](coordination/week-11.md) |
 | 29/11/2026 | ETA/triển khai | Chưa nghiệm thu panel ETA mới trên Hosting/Cloud | API/UI đã tích hợp và QA local đạt. Hosting có bundle ETA mới ngày 30/11, còn kiểm với tài khoản và xác minh revision API | Chưa có bằng chứng cho checkpoint ETA Cloud | Tuần 11: TV5 triển khai và ghi nguồn, TV6 kiểm GPS mới/cũ/thiếu, trạng thái kết thúc và quyền chéo. [Kết quả QA](tv6/week-10.md) |
 | 23/11/2026 | Phân quyền | Chưa chạy trên Cloud ca Customer khác và tài xế khác sau gán lại mở đơn (AC10, 403) | Tài khoản thứ hai đăng nhập được mới có ngày 23/11 | Chưa có bằng chứng Cloud cho ranh giới quyền giữa hai Customer, hai Driver | Tuần 11 (TV6), cùng QA phân quyền chéo |

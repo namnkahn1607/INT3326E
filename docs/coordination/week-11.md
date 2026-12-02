@@ -66,15 +66,3 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   646 web, 137 ca môi trường riêng bỏ qua). Tích hợp web Nest/PGlite đạt 17/17.
   Chưa kiểm GPS trên thiết bị thật hoặc Cloud.
   [Bàn giao](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
-
-## Chỉ đường trong chi tiết đơn Driver ngày 02/12/2026
-
-- Leaflet hiển thị tuyến VIETMAP từ vị trí thiết bị đến điểm lấy/giao tương
-  ứng với trạng thái API. Tính theo yêu cầu, giữ địa chỉ khi lỗi và giữ phiên
-  gửi GPS khi tài xế mở, tính lại hoặc đóng tuyến.
-- Local đạt 198/198 ca Driver/GPS, bản đồ và adapter, 17/17 ca tích hợp web
-  Nest/PGlite và 54/54 kịch bản Edge với Auth/API, tọa độ, tuyến và tile giả lập.
-  `npm run check` đạt (201 Worker/shared/load, 2 health, 503 API, 653 web và
-  137 ca môi trường riêng bỏ qua). Chưa nghiệm thu Route v4 với key thật,
-  GPS thiết bị thật hoặc Hosting.
-  [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-trong-chi-tiết-đơn-02122026).

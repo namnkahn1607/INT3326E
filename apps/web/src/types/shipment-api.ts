@@ -46,10 +46,6 @@ export interface StatusEventResponse {
   reason: string | null; occurredAt: string
 }
 export interface ShipmentDetail extends ShipmentResponse { statusHistory: StatusEventResponse[] }
-export type DriverShipmentDetail = Omit<ShipmentDetail, 'pickupLocation' | 'dropoffLocation'> & {
-  pickupLocation: Coordinates | null
-  dropoffLocation: Coordinates | null
-}
 export interface ShipmentPage {
   data: ShipmentResponse[]
   pagination: { limit: number; hasMore: boolean; nextCursor: string | null }

@@ -104,15 +104,6 @@ bỏ qua 137 ca cần môi trường riêng. Thay đổi này chưa được tri
 kiểm trên Cloud.
 [Hành vi và cách kiểm](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
-UI02 ngày 02/12/2026: Chi tiết đơn Driver vẽ tuyến xe máy trong Leaflet đến
-điểm lấy hàng khi `ASSIGNED`, chuyển sang điểm giao khi `PICKED_UP` và ẩn
-chỉ đường khi đơn kết thúc. Đạt local 198/198 ca Driver/GPS, bản đồ và adapter,
-gồm ca xóa tuyến cũ, lỗi định vị/tính tuyến và GPS gửi tiếp khi xem bản đồ.
-Edge đạt 54/54 kịch bản với Auth/API, tọa độ, tuyến và tile giả lập. Hai kịch
-bản chỉ đường chạy ở 320 và 1440 px. `npm run check` đạt với 137 ca cần môi
-trường riêng bỏ qua. Chưa kiểm Route v4 thật, thiết bị thật hoặc Cloud.
-[Hành vi và cấu hình](features/driver-shipments-handoff.md#chỉ-đường-trong-chi-tiết-đơn-02122026).
-
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |

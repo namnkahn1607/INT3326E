@@ -3,11 +3,10 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TrackingMap, type TrackingPin } from './TrackingMap'
 
-const map = vi.hoisted(() => ({ fitBounds: vi.fn(), setView: vi.fn(), polyline: vi.fn() }))
+const map = vi.hoisted(() => ({ fitBounds: vi.fn(), setView: vi.fn() }))
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Marker: () => null, ZoomControl: () => null, Popup: () => null, useMap: () => map,
-  Polyline: (props: unknown) => { map.polyline(props); return null },
 }))
 vi.mock('./OsmBaseLayer', () => ({ OsmBaseLayer: () => null }))
 vi.mock('../../features/auth/motion', () => ({ useReducedMotion: () => true }))
@@ -48,13 +47,5 @@ describe('Tracking viewport', () => {
     expect(map.setView).toHaveBeenCalledWith([21.05, 105.05], 14, { animate: false })
     await render([...fixed, driver('driver-a', 21.06)], 'fleet', 'driver-a')
     expect(map.setView).toHaveBeenCalledTimes(1)
-  })
-  it('renders the road geometry and fits the full route, including bends beyond the pins', async () => {
-    const route: [number, number][] = [[21, 105], [21.3, 104.8], [21.1, 105.1]]
-    await act(async () => root.render(<TrackingMap pins={fixed} scope="driver" route={route} />))
-    expect(map.polyline).toHaveBeenCalledWith(expect.objectContaining({ positions: route }))
-    const [bounds] = map.fitBounds.mock.calls[0]
-    expect(bounds.getNorth()).toBe(21.3)
-    expect(bounds.getWest()).toBe(104.8)
   })
 })
