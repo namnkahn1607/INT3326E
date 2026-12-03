@@ -399,3 +399,12 @@ Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Drive
   từ chối, hết hạn, phân quyền, lấy hàng và đối chiếu sau mất phản hồi.
 - Áp dụng `005-manual-dispatch-offers.sql` trước khi deploy API/web. Còn nghiệm
   thu Cloud và PostgreSQL native. [Bàn giao](../features/auto-dispatch.md#gán-thủ-công-và-phản-hồi-trong-cổng-driver).
+
+## Menu tài khoản Driver — 04/12/2026
+
+- Ảnh đại diện trên thanh đầu trang mở menu đổi giao diện và Đăng xuất.
+  Nút dùng ảnh hồ sơ Firebase hoặc chữ cái và màu theo tài khoản.
+- Kiểm local đạt `npm run check`, 12 ca AuthContext và 59 kịch bản Edge với
+  Auth/API giả lập, gồm thao tác bàn phím, ảnh lỗi và chuyển tài khoản.
+  PR vào `develop1` theo yêu cầu. Chưa nghiệm thu Cloud.
+  [Hướng dẫn Driver](../features/driver-shipments-handoff.md).

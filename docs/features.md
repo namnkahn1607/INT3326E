@@ -12,6 +12,14 @@ qua. Tích hợp web qua Nest/PGlite đạt 23/23 với Firebase giả lập.
 Chưa áp dụng migration 005 hoặc nghiệm thu trên Cloud.
 [Bàn giao Driver](features/driver-shipments-handoff.md#phản-hồi-đề-nghị-phân-công).
 
+## Menu tài khoản Driver — 04/12/2026
+
+Nút ảnh đại diện mở các lựa chọn giao diện và Đăng xuất. Driver dùng ảnh
+hồ sơ Firebase của mình, với chữ cái và màu theo tài khoản khi ảnh chưa có
+hoặc tải lỗi. Đạt local: `npm run check`, 12 ca AuthContext và 59 kịch bản
+Edge với Auth/API giả lập ở 320–1440 px. Chưa nghiệm thu Cloud.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md).
+
 ## Tích hợp Customer vào develop1 — 04/12/2026
 
 Merge `tuan-frontend` cùng API Customer và tự động phân công đã có trên

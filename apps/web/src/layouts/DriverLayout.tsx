@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useOutletContext } from 'react-router'
 import { Icon } from '../components/ui/Icon'
+import type { UserProfile } from '../features/auth/context'
 import { SessionControls } from '../features/auth/SessionControls'
 import { useAuth } from '../features/auth/useAuth'
 import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
@@ -26,21 +27,36 @@ function readTheme(): DriverTheme {
   return 'system'
 }
 
+function DriverAvatar({ user }: { user: UserProfile }) {
+  const [imageFailed, setImageFailed] = useState(false)
+  if (user.photoURL && /^https:\/\//i.test(user.photoURL) && !imageFailed) {
+    return <img src={user.photoURL} alt="" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
+  }
+  const initials = user.fullName
+    ? user.fullName.split(/\s+/).map(part => part[0]).slice(0, 2).join('')
+    : Array.from(user.email.split('@')[0]).slice(0, 2).join('')
+  const hash = Array.from(user.id).reduce((value, character) => Math.imul(31, value) + character.charCodeAt(0), 0)
+  return <span aria-hidden="true" style={{ backgroundColor: `hsl(${Math.abs(hash) % 360} 55% 32%)` }}>
+    {initials.toLocaleUpperCase('vi') || 'TX'}
+  </span>
+}
+
 export function DriverLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
   const gps = useOutletContext<DriverGpsOutlet | null>()
   const [theme, setTheme] = useState(readTheme)
-  const themeOptions = useRef<HTMLDivElement>(null)
+  const accountMenu = useRef<HTMLDivElement>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
   const gpsTitle = gps?.gpsChecking ? 'Đang kiểm tra đơn đang giao…'
     : gps?.gpsLocked ? 'GPS bắt buộc khi đang giao hàng'
       : gps?.gpsEnabled ? 'Tắt chia sẻ GPS' : 'Bật chia sẻ GPS'
+  const accountName = user?.fullName || user?.email || 'Tài xế'
 
   function changeTheme(value: DriverTheme) {
     setTheme(value)
     try { localStorage.setItem(themeKey, value) } catch { /* Keep the choice for this visit. */ }
-    themeOptions.current?.hidePopover()
+    accountMenu.current?.hidePopover()
   }
 
   return (
@@ -65,22 +81,28 @@ export function DriverLayout() {
               <Icon name="pin" />
               {gps.gpsLocked && <Icon name="lock" className="driver-gps-lock" />}
             </button>}
-            <button type="button" className="driver-icon-control driver-theme-trigger"
-              popoverTarget="driver-theme-options" aria-label="Giao diện tài xế" title="Giao diện tài xế">
-              <Icon name="palette" />
-            </button>
-            <div id="driver-theme-options" ref={themeOptions} className="driver-theme-options"
-              popover="auto" role="group" aria-label="Chế độ giao diện">
-              {themes.map(value => {
-                const { label, icon } = themeChoices[value]
-                return <button key={value} type="button" className="driver-icon-control"
-                  aria-label={label} title={label} aria-pressed={theme === value} onClick={() => changeTheme(value)}>
-                  <Icon name={icon} />
-                  {theme === value && <Icon name="check" className="driver-theme-check" />}
-                </button>
-              })}
-            </div>
-            <SessionControls iconOnly />
+            {user && <div className="driver-topbar-controls" key={user.id}>
+              <button type="button" className="driver-icon-control driver-account-trigger"
+                popoverTarget="driver-account-menu" aria-label="Tài khoản tài xế" title={accountName}>
+                <DriverAvatar key={user.photoURL} user={user} />
+              </button>
+              <div id="driver-account-menu" ref={accountMenu} className="driver-account-menu"
+                popover="auto" role="group" aria-label="Tài khoản tài xế">
+                <strong className="driver-account-name">{accountName}</strong>
+                <div className="driver-theme-options" role="group" aria-label="Chế độ giao diện">
+                  <span>Giao diện</span>
+                  {themes.map(value => {
+                    const { label, icon } = themeChoices[value]
+                    return <button key={value} type="button" aria-pressed={theme === value} onClick={() => changeTheme(value)}>
+                      <Icon name={icon} />
+                      {label}
+                      {theme === value && <Icon name="check" className="driver-theme-check" />}
+                    </button>
+                  })}
+                </div>
+                <SessionControls showName={false} />
+              </div>
+            </div>}
           </div>
         </div>
         {gps?.gpsFeedback}
