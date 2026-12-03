@@ -96,7 +96,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(button('Trang trước').disabled).toBe(true)
   })
   it('searches by a normalized exact code from the first page and clears only the code filter', async () => {
-    vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: true, nextCursor: 'next-page' } })
+    vi.mocked(getShipments).mockImplementation(async ({ limit = 20 } = {}) => ({
+      data: [assigned], pagination: { limit, hasMore: limit === 20, nextCursor: limit === 20 ? 'next-page' : null },
+    }))
     await mount('/driver')
     await act(async () => {
       const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
