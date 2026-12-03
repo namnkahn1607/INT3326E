@@ -46,6 +46,20 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 - Nút dùng liên kết Maps URLs và không cần khóa Maps Embed. Bấm nút không xác
   nhận lấy hàng hoặc bật chia sẻ GPS trong ParcelFlow.
 
+## Đơn mới được phân công
+
+- Lần đọc thành công đầu tiên lấy danh sách đơn chờ lấy làm mốc cho tài xế hiện
+  tại. Khi tài xế quay lại tab hoặc có mạng trở lại, danh sách trên tổng quan
+  tải lại với bộ lọc và trang đang xem. Cổng Driver kiểm tra mọi trang đơn chờ
+  lấy qua API hiện có, nên có thể báo cả đơn ngoài trang đang xem.
+- Thông báo **Bạn có … đơn mới được phân công** có liên kết mở từng đơn. Bấm
+  liên kết để bỏ dấu mới của đơn đó, hoặc chọn **Đã xem thông báo** để bỏ hết.
+  Đơn đã được chuyển sang tài xế khác hoặc rời trạng thái chờ lấy sẽ biến mất
+  khỏi thông báo sau lần đọc thành công tiếp theo.
+- Mốc so sánh và trạng thái đã xem được giữ trong bộ nhớ của cổng Driver qua
+  điều hướng giữa tổng quan và chi tiết. Tải lại toàn bộ trang hoặc đổi tài
+  khoản bắt đầu một mốc mới.
+
 ## Xem đường đến điểm giao
 
 - Khi đơn đang giao (`PICKED_UP`), tài xế bấm **Xem đường đến điểm giao** để

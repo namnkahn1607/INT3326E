@@ -4,6 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail, ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
 import { AuthContext, type AuthContextType, type UserProfile } from '../auth/context'
 import { shipmentFixture } from '../customer/shipment-fixture'
@@ -28,13 +29,15 @@ beforeEach(() => {
   vi.mocked(failShipment).mockResolvedValue(failed)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
 })
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })
-async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfile | null = driver) {
+afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
+async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfile | null = driver, withLayout = false) {
   const auth: AuthContextType = { user, token: 'test-token', loading: false, error: null, login: vi.fn(), logout: vi.fn(), refresh: vi.fn() }
   await act(async () => root.render(<StrictMode><AuthContext.Provider value={auth}>
     <MemoryRouter initialEntries={[path]}><Routes>
-      <Route path="/driver" element={<DriverPlaceholderPage />} />
-      <Route path="/driver/shipments/:id" element={<DriverShipmentDetailPage />} />
+      <Route element={withLayout ? <DriverLayout /> : undefined}>
+        <Route path="/driver" element={<DriverPlaceholderPage />} />
+        <Route path="/driver/shipments/:id" element={<DriverShipmentDetailPage />} />
+      </Route>
       <Route path="/other" element={<p>Trang khác</p>} />
     </Routes><Link to="/other">Rời trang</Link></MemoryRouter>
   </AuthContext.Provider></StrictMode>))
@@ -96,6 +99,73 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(signal.aborted).toBe(true)
     await act(async () => pending.resolve({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } }))
     expect(node.textContent).not.toContain(assigned.trackingNumber)
+  })
+
+  it('refreshes the visible list and marks newly assigned orders from any page once per assignment', async () => {
+    const newOrder = { ...assigned, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261203NEW001' }
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    const notice = () => node.querySelector('[aria-label="Đơn mới được phân công"]')
+    let latest: ShipmentResponse[] = []
+    vi.mocked(getShipments).mockImplementation(async query => {
+      if (query?.status === 'ASSIGNED' && !query.cursor) {
+        return { data: [assigned], pagination: { limit: 100, hasMore: true, nextCursor: 'next-assigned' } }
+      }
+      return { data: query?.cursor ? latest : [assigned, ...latest],
+        pagination: { limit: query?.limit ?? 20, hasMore: false, nextCursor: null } }
+    })
+    await mount('/driver', driver, true)
+    expect(notice()).toBeNull()
+    latest = [newOrder]
+    const readsBefore = vi.mocked(getShipments).mock.calls.length
+    visibility.mockReturnValue('hidden')
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+    expect(getShipments).toHaveBeenCalledTimes(readsBefore)
+
+    visibility.mockReturnValue('visible')
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    expect(getShipments).toHaveBeenCalledTimes(readsBefore + 3)
+    expect(node.textContent).toContain('Bạn có 1 đơn mới được phân công.')
+    expect(notice()?.querySelector('a')?.getAttribute('href')).toBe('/driver/shipments/' + newOrder.id)
+    expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(newOrder.trackingNumber)
+    await click('Đã xem thông báo')
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    expect(notice()).toBeNull()
+
+    latest = [{ ...newOrder, updatedAt: '2026-12-03T09:05:00.000Z' }]
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    expect(notice()?.textContent).toContain(newOrder.trackingNumber)
+    latest = []
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    expect(notice()).toBeNull()
+    expect(node.textContent).not.toContain(newOrder.trackingNumber)
+  })
+
+  it('keeps the assignment baseline through a failed refresh and discards an old account response', async () => {
+    const notice = () => node.querySelector('[aria-label="Đơn mới được phân công"]')
+    const newOrder = { ...assigned, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261203NEW002' }
+    const page = (...data: ShipmentResponse[]): ShipmentPage => ({ data, pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await mount('/driver', driver, true)
+    vi.mocked(getShipments).mockRejectedValue(new ApiError(503, 'UNAVAILABLE'))
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    expect(notice()).toBeNull()
+
+    vi.mocked(getShipments).mockResolvedValue(page(assigned, newOrder))
+    await act(async () => window.dispatchEvent(new Event('online')))
+    expect(notice()?.textContent).toContain(newOrder.trackingNumber)
+
+    const pending = deferred<ShipmentPage>()
+    vi.mocked(getShipments).mockReturnValue(pending.promise)
+    await act(async () => window.dispatchEvent(new Event('focus')))
+    const oldLookup = vi.mocked(getShipments).mock.calls.filter(([query]) => query?.status === 'ASSIGNED').at(-1)
+    vi.mocked(getShipments).mockResolvedValue(page())
+    await mount('/driver', { ...driver, id: 'other-firebase-uid' }, true)
+    expect(oldLookup?.[1]?.aborted).toBe(true)
+    await act(async () => pending.resolve(page(newOrder)))
+    expect(notice()).toBeNull()
+    expect(node.textContent).not.toContain(newOrder.trackingNumber)
   })
 })
 

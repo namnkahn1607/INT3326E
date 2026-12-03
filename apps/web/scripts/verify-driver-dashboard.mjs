@@ -102,6 +102,7 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   const shipmentAborted = []
   let currentShipment = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',
     status: shipmentMode === 'picked' || shipmentMode === 'deliver-pending' ? 'PICKED_UP' : 'ASSIGNED' }
+  let extraAssignment = null
   let failReads = false
   page.on('pageerror', error => errors.push(error.message))
   page.on('requestfailed', request => {
@@ -121,10 +122,14 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
         else if (url.pathname === '/v1/shipments') {
           const statusFilter = url.searchParams.get('status')
-          body = { data: shipmentMode === 'empty' || (statusFilter && statusFilter !== currentShipment.status) ? [] : [currentShipment],
+          const shipments = extraAssignment ? [extraAssignment, currentShipment] : [currentShipment]
+          body = { data: shipmentMode === 'empty' ? [] : shipments.filter(item => !statusFilter || item.status === statusFilter),
             pagination: { limit: Number(url.searchParams.get('limit') || 20), hasMore: false, nextCursor: null } }
         }
-        else body = { ...currentShipment, statusHistory: [] }
+        else {
+          const shipment = extraAssignment && url.pathname.endsWith('/' + extraAssignment.id) ? extraAssignment : currentShipment
+          body = { ...shipment, statusHistory: [] }
+        }
       } else {
         assert.equal(request.method(), 'POST')
         assert.ok(/\/(pickup|deliver)$/.test(url.pathname))
@@ -166,7 +171,8 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
   await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html${query}`)
   await page.locator('h1').first().waitFor()
-  return { page, sent, context, aborted, shipmentRequests, shipmentAborted }
+  return { page, sent, context, aborted, shipmentRequests, shipmentAborted,
+    setExtraAssignment: value => { extraAssignment = value } }
 }
 
 async function start(page) { await page.getByRole('button', { name: 'Bắt đầu phát mẫu', exact: true }).click() }
@@ -245,6 +251,29 @@ try {
       assert.equal(await page.locator(':focus').textContent(), 'Đến nội dung chính')
       await page.keyboard.press('Enter')
       assert.equal(await page.locator(':focus').getAttribute('id'), 'driver-main')
+    } finally { await context.close() }
+  })
+  await check('returning to the Driver app refreshes the list and announces a new assignment at 320px', async () => {
+    const { page, context, setExtraAssignment } = await reviewPage({ width: 320 })
+    try {
+      const newOrder = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261203NEW001',
+        driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED' }
+      const notice = page.getByRole('list', { name: 'Đơn mới được phân công' })
+      await page.waitForLoadState('networkidle')
+      assert.equal(await notice.count(), 0)
+      setExtraAssignment(newOrder)
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await contains(page, 'Bạn có 1 đơn mới được phân công.')
+      assert.equal(await notice.getByRole('link', { name: newOrder.trackingNumber }).getAttribute('href'), '/driver/shipments/' + newOrder.id)
+      await eventually(async () => assert.ok((await page.locator('.driver-shipment-list').innerText()).includes(newOrder.trackingNumber)))
+      await noOverflow(page)
+      await page.screenshot({ path: path.join(output, 'new-driver-assignment-320.png'), fullPage: true })
+      await page.getByRole('button', { name: 'Đã xem thông báo' }).click()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await page.waitForLoadState('networkidle')
+      assert.equal(await notice.count(), 0)
+      await page.locator('.driver-shipment-list li').filter({ hasText: newOrder.trackingNumber }).getByRole('link').click()
+      await page.getByRole('heading', { name: newOrder.trackingNumber }).waitFor()
     } finally { await context.close() }
   })
   await check('eight-second cadence, acceptance, Stop and restart sequence', async () => {
@@ -459,6 +488,7 @@ try {
         await page.clock.runFor(16000)
         await contains(page, 'Số mẫu chờ gửi: 2')
         await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
         await context.setOffline(false)
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
