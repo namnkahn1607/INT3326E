@@ -10,6 +10,7 @@ import './customer-home.css'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { CustomerBackdrop } from './CustomerBackdrop'
 import './customer-overview.css'
+import { customerSearch } from './customer-search'
 
 interface OverviewOrders {
   shipments: ShipmentResponse[]
@@ -41,7 +42,8 @@ function CustomerOverviewContent({ name }: { name: string }) {
   function track(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = trackingNumber.trim()
-    navigate('/customer/shipments' + (query ? '?' + new URLSearchParams({ trackingNumber: query }) : ''))
+    const filters = customerSearch(query)
+    navigate('/customer/shipments' + (query ? '?' + new URLSearchParams(Object.entries(filters).filter(([, value]) => value)) : ''))
   }
 
   return <div className="pf-home pf-home-container">

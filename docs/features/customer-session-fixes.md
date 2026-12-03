@@ -1,0 +1,21 @@
+# Sửa tính nhất quán Customer và phiên Driver
+
+Nhánh `tuan-customer-session-fixes`, từ develop1 `27156b9`, ngày 04/12/2026.
+Không cần Cloud SQL; dùng SQL/PGlite local. Không triển khai Cloud hoặc chụp ảnh.
+
+## Phạm vi và phối hợp
+
+Nhánh này xử lý tìm kiếm, tổng quan, địa chỉ mặc định, read receipts, khôi phục
+tên/ảnh Customer và một phiên đăng nhập Driver. Agent khác phụ trách duyệt
+avatar, ảnh minh chứng, báo cáo/khóa Driver; không đổi các luồng đó ở đây.
+Phiên Driver được tách module riêng, giữ Firebase disabled/role checks hiện có.
+
+## Tìm kiếm Customer
+
+Từ Tổng quan hoặc danh sách, mã vận đơn đầy đủ được chuẩn hóa và dùng
+trackingNumber; tên/SĐT dùng search. Đổi từ khóa xóa cursor, giữ trạng thái,
+chip cho phép bỏ riêng. Customer dùng GET /shipments?search=... theo backend
+đang có. Driver giữ POST /shipments/search để không thay đổi luồng của agent kia.
+
+Kiểm local: 124 test liên quan đạt, gồm hợp đồng GET Customer, tìm kiếm, điều
+hướng và hồi quy các API vận đơn. Các phần tiếp theo được cập nhật sau khi xong.

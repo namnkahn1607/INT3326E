@@ -8,7 +8,7 @@ import { CustomerLayout } from '../../layouts/CustomerLayout'
 import { shipmentFixture } from './shipment-fixture'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), copy: vi.fn(), userId: 'customer-a', fullName: 'Minh Anh' as string | undefined }))
-vi.mock('../../api/endpoints/shipments', () => ({ getShipments: api.list }))
+vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(), getShipments: api.list }))
 vi.mock('../../api/endpoints/notifications', () => ({ getNotifications: async () => ({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } }) }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: api.userId, displayName: 'parcelflow.customer', fullName: api.fullName }, logout: vi.fn() }) }))
 let node: HTMLDivElement

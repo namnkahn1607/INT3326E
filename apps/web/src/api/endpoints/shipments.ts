@@ -61,7 +61,7 @@ function history(value: unknown, shipmentId: string): StatusEventResponse {
 }
 
 export interface ShipmentQuery {
-  status?: ShipmentStatus; cursor?: string; limit?: number; trackingNumber?: string; search?: string; driverView?: 'active' | 'history'
+  status?: ShipmentStatus; cursor?: string; limit?: number; trackingNumber?: string; search?: string; driverView?: 'active' | 'history'; searchMode?: 'query'
 }
 
 export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSignal): Promise<ShipmentPage> {
@@ -70,7 +70,8 @@ export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSign
   if (query.cursor) params.set('cursor', query.cursor)
   if (query.trackingNumber) params.set('trackingNumber', query.trackingNumber)
   if (query.driverView) params.set('driverView', query.driverView)
-  const value = query.search
+  if (query.search && query.searchMode === 'query') params.set('search', query.search)
+  const value = query.search && query.searchMode !== 'query'
     ? await apiClient<unknown>('/shipments/search?' + params, { method: 'POST', body: JSON.stringify({ search: query.search }), signal, expectedStatus: 200 })
     : await apiClient<unknown>('/shipments?' + params, { signal, expectedStatus: 200 })
   if (!object(value) || !exact(value, ['data', 'pagination']) || !Array.isArray(value.data) || !object(value.pagination)) throw invalid()
