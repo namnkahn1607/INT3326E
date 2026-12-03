@@ -16,10 +16,10 @@ function trackingReadError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401) return 'Phiên đăng nhập đã hết hạn.'
     if (error.status === 403) return 'Bạn không có quyền xem vị trí của đơn này.'
-    if (error.status === 404) return 'Không tìm thấy đơn hoặc API tracking chưa được triển khai.'
-    if (error.code === 'INVALID_RESPONSE') return 'Phản hồi vị trí chưa đúng hợp đồng dữ liệu.'
+    if (error.status === 404) return 'Không tìm thấy đơn hoặc chưa thể theo dõi đơn này.'
+    if (error.code === 'INVALID_RESPONSE') return 'Chưa tải được vị trí. Vui lòng thử lại sau.'
   }
-  return 'Chưa tải được vị trí. Dữ liệu GPS trước đó đã được ẩn.'
+  return 'Chưa tải được vị trí. Vui lòng kiểm tra kết nối và thử lại.'
 }
 
 export default function ShipmentTrackingPanel({ id, pickupLocation, dropoffLocation, onStateChange }: Omit<ShipmentTrackingProps, 'status'>) {
@@ -57,11 +57,10 @@ export default function ShipmentTrackingPanel({ id, pickupLocation, dropoffLocat
         <StatusBadge status={data.status} />
         <span role="status">
         <span className="tracking-gps-state" data-gps={terminal ? 'hidden' : freshness}>{terminal ? 'Đã kết thúc · Ẩn vị trí tài xế'
-          : data.status === 'CREATED' ? 'Chưa phân công tài xế' : freshness === 'missing' ? 'Chưa có GPS'
-            : freshness === 'stale' ? 'GPS cũ · Vị trí ghi nhận gần nhất' : 'GPS mới'}</span>
+          : data.status === 'CREATED' ? 'Chưa phân công tài xế' : freshness === 'missing' ? 'Chưa có vị trí tài xế'
+            : freshness === 'stale' ? 'Vị trí chưa được cập nhật gần đây' : 'Vị trí vừa được cập nhật'}</span>
         </span>
-        {data.locationClientTimestamp && <span>Thời điểm mẫu: <time dateTime={data.locationClientTimestamp}>{formatDateTime(data.locationClientTimestamp)}</time></span>}
-        {tracking.updatedAt && <span>Đọc lúc {formatDateTime(new Date(tracking.updatedAt).toISOString())}</span>}
+        {data.locationClientTimestamp && <span>Vị trí ghi nhận lúc <time dateTime={data.locationClientTimestamp}>{formatDateTime(data.locationClientTimestamp)}</time></span>}
       </div>}
     </div>
     {data && <ShipmentEta data={data} freshness={freshness} />}

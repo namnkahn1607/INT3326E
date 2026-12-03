@@ -241,3 +241,60 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 ## Tự động phân công — Tuấn, 04/12/2026
 
 Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Driver cho agent khác. Một luồng đề nghị và quyết định chung cho AUTO/CONFIRM; PAUSED và tắt chia sẻ loại khỏi tự gán. Admin chỉ có một nút tự gán trên toolbar. `npm run check` đạt local (1.593 test đạt, 137 ca môi trường riêng bỏ qua); tích hợp Nest/PGlite 22/22; Chrome fixture 390/768/1440px sáng/tối, bàn phím và reduced-motion đạt. [Bàn giao](../features/auto-dispatch.md) gồm API, migration 003 và runtime. Chưa triển khai Cloud; cần agent Driver nối và TV5 cấu hình rồi nghiệm thu thật.
+
+## Layout Customer thống nhất — 04/12/2026
+
+- TV3 chỉnh riêng cổng Customer: navbar ba tab, dropdown hồ sơ/địa chỉ/đăng xuất,
+  redirect Lịch sử giữ bộ lọc và design system sáng, CTA `#18181B`.
+- Theo yêu cầu bổ sung, dấu thông báo đã đọc và địa chỉ lấy hàng mặc định lưu
+  riêng từng tài khoản trên trình duyệt; chờ API để đồng bộ nhiều thiết bị.
+  Giữ guard, payload tạo đơn và luồng xác nhận; không thay backend hoặc Cloud.
+- Nội dung chuyển sang tiếng Việt tự nhiên; lịch sử Customer ẩn ID nội bộ,
+  Admin giữ dữ liệu đối soát. Giữ các commit đăng ký đã có trên `develop1`.
+- Làm trên nhánh `tuan-frontend`; chỉ merge `develop1` khi người dùng yêu cầu.
+  [Bàn giao và giới hạn kiểm chứng](../evidence/customer-layout-20261204/report.md).
+- Yêu cầu Tổng quan theo ảnh: đổi nội dung hero, lời chào dùng `fullName` hoặc
+  “bạn”, giữ API và truy vấn cũ. Thêm copy mã vận đơn với phản hồi rõ ràng,
+  kiểm local 1366/390px và giữ bốn bước ngang. Không làm Customer API đang
+  được giao cho agent BE; chờ nối tìm kiếm tên/SĐT sau khi có hợp đồng.
+- Kiểm local: `npm run check` đạt (201/2/531/727, 137 skipped), Chrome fixture
+  390/768/1366px không tràn ngang; copy đúng mã và badge 3 → ẩn sau khi đọc.
+  Integration Nest HTTP/PGlite 19/19, Firebase và địa chỉ fixture; chưa Cloud.
+
+## Customer API tự phục vụ — 04/12/2026
+
+- Theo yêu cầu bổ sung, triển khai module riêng cho hồ sơ Customer, địa chỉ
+  mặc định, unread count và receipt; mở rộng filter đọc đơn theo tên/SĐT/mã.
+- Thêm SQL 003; giữ nguyên schema 001/002, Worker, tạo đơn và luồng phân công.
+  Không can thiệp phần tự động gán đơn do agent khác làm.
+- Frontend chưa chuyển localStorage sang các endpoint mới; không tự upload
+  dữ liệu local. Chưa chạy migration/deploy trên Cloud.
+  [Bàn giao backend và kết quả kiểm](../features/customer-api.md).
+- `npm run check` đạt local (201/2/608/727, 137 skipped), gồm 77 Customer API
+  và hồi quy quyền/phân công hiện có. SQL là PGlite, Firebase fixture;
+  OpenAPI đạt 12 mẫu kiểm JSON Schema. Chưa nghiệm thu PostgreSQL server/Cloud.
+- Hồi quy web → Nest HTTP/PGlite đạt 19/19, Firebase fixture; chưa nối adapter
+  frontend mới hoặc chạy SQL 003 trên database dùng chung.
+
+## Hồ sơ Customer và backend — 04/12/2026
+
+- Giao diện hồ sơ hai tab, địa chỉ mặc định nằm trong thông tin cá nhân;
+  sửa hồ sơ/tên cửa hàng, ảnh đại diện và địa chỉ/tọa độ đều nối API.
+- Thêm SQL 004, xử lý ảnh WebP riêng tư bằng sharp; đổi mật khẩu qua Firebase
+  xác thực lại. Không đổi module phân công hoặc can thiệp agent gán đơn.
+- Kiểm local: 95 API Customer qua Nest HTTP/PGlite/Firebase fixture và 103 web;
+  typecheck API/web, lint web đạt. DOM desktop không cuộn, mobile 390px không tràn.
+  Không chụp ảnh; chỉ chạy kiểm tra liên quan theo yêu cầu người dùng.
+- Chưa áp dụng SQL 004 hoặc nghiệm thu Auth/Cloud thật. Chưa chạy lại
+  `npm run check` tổng thể; giữ làm lượt kiểm cuối khi người dùng yêu cầu.
+  [Phạm vi và triển khai](../features/customer-profile.md).
+
+## Merge tuan-frontend → develop1 — 04/12/2026
+
+- Theo yêu cầu người dùng, tích hợp Customer vào develop1; giữ API Customer
+  và tự động phân công đã có, không sửa logic tự gán hoặc màn hình Admin.
+- Giải quyết xung đột đăng ký module, diagnostic và tài liệu/OpenAPI bằng
+  cách giữ đủ chức năng của cả hai nhánh. README SQL liệt kê rõ hai file 003.
+- Kiểm local 221 test API liên quan đạt qua Nest HTTP/PGlite/Firebase fixture;
+  typecheck API/web đạt. Năm file SQL chạy chung và OpenAPI đủ route/schema.
+  Không chạy toàn bộ test hoặc chụp ảnh; không triển khai Cloud.

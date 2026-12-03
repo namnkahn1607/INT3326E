@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { lazy, Suspense } from 'react'
 import { AdminLayout } from './layouts/AdminLayout'
 import { CustomerLayout } from './layouts/CustomerLayout'
@@ -13,12 +13,13 @@ import { StartupExperience } from './features/auth/StartupExperience'
 // Feature Customer
 import {
   CustomerCreatePage,
-  CustomerHistoryPage,
   CustomerNotificationsPage,
   CustomerOverviewPage,
   CustomerShipmentsPage,
   CustomerShipmentDetailPage,
 } from './features/customer'
+import { CustomerProfilePage } from './features/customer/CustomerProfilePage'
+import { CustomerAddressesPage } from './features/customer/CustomerAddressesPage'
 
 // Feature Admin
 import { AdminAccountsPage } from './features/admin/AdminAccountsPage'
@@ -34,6 +35,11 @@ import { DriverPlaceholderPage } from './features/driver'
 import { DriverGpsSession } from './features/driver/DriverGpsSession'
 import { DriverShipmentDetailPage } from './features/driver/DriverShipmentDetailPage'
 
+function CustomerHistoryRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={'/customer/shipments' + search} replace />
+}
+
 export default function App() {
   return (
     <StartupExperience><Routes>
@@ -47,8 +53,10 @@ export default function App() {
         <Route path="create" element={<CustomerCreatePage />} />
         <Route path="shipments" element={<CustomerShipmentsPage />} />
         <Route path="shipments/:id" element={<CustomerShipmentDetailPage />} />
-        <Route path="history" element={<CustomerHistoryPage />} />
+        <Route path="history" element={<CustomerHistoryRedirect />} />
         <Route path="notifications" element={<CustomerNotificationsPage />} />
+        <Route path="profile" element={<CustomerProfilePage />} />
+        <Route path="addresses" element={<CustomerAddressesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

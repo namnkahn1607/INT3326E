@@ -1,13 +1,15 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { getShipments } from '../../api/endpoints/shipments'
 import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
+import { useCustomerIdentity } from './customer-identity'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
 import deliveryArtwork from '../../assets/delivery-parcels.webp'
 import './customer-home.css'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { CustomerBackdrop } from './CustomerBackdrop'
+import './customer-overview.css'
 
 interface OverviewOrders {
   shipments: ShipmentResponse[]
@@ -17,7 +19,8 @@ interface OverviewOrders {
 
 export function CustomerOverviewPage() {
   const { user } = useAuth()
-  const name = user?.displayName.split(/[\s@]+/)[0] || 'bạn'
+  const identity = useCustomerIdentity()
+  const name = identity.fullName?.trim() || user?.fullName?.trim() || 'bạn'
   return <CustomerOverviewContent key={user?.id ?? 'signed-out'} name={name} />
 }
 
@@ -53,7 +56,7 @@ function CustomerOverviewContent({ name }: { name: string }) {
           <label htmlFor="pf-tracking-number" className="sr-only">Mã vận đơn</label>
           <input id="pf-tracking-number" name="trackingNumber" autoComplete="off"
             spellCheck={false} value={trackingNumber} onChange={event => setTrackingNumber(event.target.value)}
-            placeholder="Nhập mã vận đơn…" />
+            placeholder="Nhập mã vận đơn, tên hoặc SĐT người nhận..." />
         </div>
         <button type="submit" className="pf-primary-button">Tìm đơn</button>
       </form>
@@ -68,13 +71,13 @@ function CustomerOverviewContent({ name }: { name: string }) {
 }
 
 const promoSlides = [
-  { eyebrow: 'FAST. SAFE. RELIABLE.', title: ['Delivering', 'what matters.'],
-    copy: 'To your door. Across the city. Or around the world.', cta: 'Send now', to: '/customer/create',
-    image: { src: deliveryArtwork, alt: 'Cardboard delivery boxes with orange tape and a location pin' } },
-  { eyebrow: 'YOUR PARCELS. ONE PLACE.', title: ['Your orders.', 'Simply organised.'],
-    copy: 'Find your parcels and check the latest order status in one place.', cta: 'View your orders', to: '/customer/shipments', image: null },
-  { eyebrow: 'EVERY DELIVERY HAS A STORY.', title: ['Every delivery.', 'Within reach.'],
-    copy: 'Open your delivery history and keep the details within reach.', cta: 'Delivery history', to: '/customer/history', image: null },
+  { eyebrow: 'NHANH CHÓNG · AN TOÀN · TIN CẬY', title: ['Giao trọn niềm tin tới', 'tận tay người nhận.'],
+    copy: 'Từ nội thành đến liên tỉnh, theo dõi hành trình minh bạch từng chặng.', cta: 'Tạo đơn ngay', to: '/customer/create',
+    image: { src: deliveryArtwork, alt: 'Những hộp bưu kiện và dấu vị trí giao hàng' } },
+  { eyebrow: 'ĐƠN HÀNG TRONG TẦM TAY.', title: ['Mỗi bưu kiện,', 'một nơi quản lý.'],
+    copy: 'Tra cứu bưu kiện và xem trạng thái mới nhất của đơn hàng.', cta: 'Xem đơn hàng', to: '/customer/shipments', image: null },
+  { eyebrow: 'LUÔN CẬP NHẬT.', title: ['Theo sát đơn hàng,', 'an tâm mỗi ngày.'],
+    copy: 'Nhận thông báo khi đơn hàng của bạn có thay đổi.', cta: 'Xem thông báo', to: '/customer/notifications', image: null },
 ]
 
 function CustomerPromoBanner() {
@@ -92,7 +95,7 @@ function CustomerPromoBanner() {
         aria-hidden={index !== active} inert={index !== active} role="group" aria-roledescription="slide"
         aria-label={`${index + 1} / ${promoSlides.length}`}>
         <p className="pf-eyebrow">{slide.eyebrow}</p>
-        <h2>{slide.title[0]}<br />{slide.title[1]}</h2>
+        <h2>{slide.title.join(' ')}</h2>
         <p>{slide.copy}</p>
         <Link to={slide.to} className="pf-promo-cta">{slide.cta}<CustomerHomeIcon name="arrow" /></Link>
       </div>)}
@@ -100,8 +103,8 @@ function CustomerPromoBanner() {
     <div className="pf-promo-visual">
       {promoSlides[active].image ? <img className="pf-promo-art" src={promoSlides[active].image.src} alt={promoSlides[active].image.alt}
         width="1536" height="1024" fetchPriority="high" />
-      : <div className="pf-promo-placeholder" role="img" aria-label={`Vùng ảnh chờ bổ sung cho slide ${active + 1}`}>
-        <CustomerHomeIcon name={active === 1 ? 'box' : 'clock'} /><span>Ảnh minh họa slide {active + 1}</span>
+      : <div className="pf-promo-placeholder" role="img" aria-label={active === 1 ? 'Quản lý bưu kiện' : 'Cập nhật giao hàng'}>
+        <CustomerHomeIcon name={active === 1 ? 'box' : 'bell'} />
       </div>}
     </div>
     <div className="pf-promo-controls" role="group" aria-label="Chuyển nội dung giới thiệu">
@@ -138,7 +141,8 @@ function ActiveShipment({ orders }: { orders: OverviewOrders }) {
       <div className="pf-shipment-skeleton" aria-hidden="true"><span /><span /><span /></div></div>
     : shipment ? <>
       <div className="pf-shipment-package"><span className="pf-package-symbol"><CustomerHomeIcon name="box" /></span>
-        <div><p className="pf-shipment-id" translate="no"># {shipment.trackingNumber}</p>
+        <div className="pf-shipment-info"><div className="pf-shipment-code-row"><p className="pf-shipment-id" translate="no">#{shipment.trackingNumber}</p>
+          <CopyTrackingNumber key={shipment.trackingNumber} value={shipment.trackingNumber} /></div>
           <p className="pf-package-name">{shipment.packageDescription || 'Bưu kiện của bạn'}</p></div></div>
       <div className="pf-active-status"><StatusBadge status={shipment.status} /></div>
       <ol className="pf-shipment-progress" aria-label="Tiến trình giao hàng">
@@ -148,8 +152,10 @@ function ActiveShipment({ orders }: { orders: OverviewOrders }) {
           <span>{step.label}{index === currentStep && <small>Hiện tại</small>}</span>
         </li>)}
       </ol>
-      <Link className="pf-shipment-detail" to={'/customer/shipments/' + shipment.id}>Chi tiết đơn hàng<CustomerHomeIcon name="arrow" /></Link>
-      <p className="pf-scope-note">Đơn đang giao trong 20 đơn vừa tải. Chưa hiển thị GPS trực tiếp.</p>
+      <div className="pf-shipment-card-footer">
+        <p className="pf-scope-note">Hiển thị đơn gần nhất · Vị trí tài xế cập nhật khi bắt đầu giao</p>
+        <Link className="pf-shipment-detail" to={'/customer/shipments/' + shipment.id}>Xem chi tiết đơn hàng<CustomerHomeIcon name="arrow" /></Link>
+      </div>
     </> : <div className="pf-shipment-state" role={error ? 'alert' : 'status'}>
       <span className="pf-empty-package"><CustomerHomeIcon name="box" /></span>
       <h3>{error ? 'Chưa tải được đơn hàng' : 'Chưa có đơn đang giao'}</h3>
@@ -158,4 +164,34 @@ function ActiveShipment({ orders }: { orders: OverviewOrders }) {
         {error ? 'Xem đơn hàng' : 'Gửi bưu kiện'}<CustomerHomeIcon name="arrow" /></Link>
     </div>}
   </section>
+}
+
+function CopyTrackingNumber({ value }: { value: string }) {
+  const [state, setState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle')
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const busy = useRef(false)
+  const active = useRef(true)
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false; clearTimeout(timer.current) }
+  }, [])
+  async function copy() {
+    if (busy.current) return
+    busy.current = true; clearTimeout(timer.current); setState('copying')
+    try {
+      await navigator.clipboard.writeText(value)
+      if (active.current) setState('copied')
+    } catch {
+      if (active.current) setState('error')
+    } finally {
+      busy.current = false
+      if (active.current) timer.current = setTimeout(() => setState('idle'), 3500)
+    }
+  }
+  return <span className="pf-copy-control">
+    <button className="pf-copy-button" type="button" aria-label="Sao chép mã vận đơn" title="Sao chép mã vận đơn"
+      disabled={state === 'copying'} onClick={() => void copy()}><CustomerHomeIcon name={state === 'copied' ? 'check' : 'copy'} /></button>
+    {(state === 'copied' || state === 'error') && <span className={'pf-copy-feedback' + (state === 'error' ? ' is-error' : '')}
+      role={state === 'error' ? 'alert' : 'status'}>{state === 'copied' ? 'Đã sao chép mã vận đơn' : 'Chưa sao chép được. Vui lòng chọn và sao chép mã.'}</span>}
+  </span>
 }

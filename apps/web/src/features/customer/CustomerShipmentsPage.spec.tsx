@@ -41,7 +41,7 @@ describe('Customer reads (mock only)', () => {
       </Route>
     </Routes></MemoryRouter>))
     expect(node.querySelectorAll('a[href="/customer/create"]')).toHaveLength(1)
-    expect(node.querySelector('header .pf-header-send')?.textContent).toBe('Tạo đơn mới')
+    expect(node.querySelector('header .pf-header-send')?.textContent).toBe('+Tạo đơn mới')
     expect(node.querySelector('main a[href="/customer/create"]')).toBeNull()
     if (data.length) expect(node.textContent).toContain(shipmentFixture.trackingNumber)
     else if (!path.includes('?')) expect(node.querySelector('.customer-empty p')?.textContent).toContain('trên thanh điều hướng')
@@ -99,7 +99,8 @@ describe('Customer reads (mock only)', () => {
     expect(node.querySelector('.customer-empty h2')?.textContent).toBe('Không có kết quả phù hợp')
     expect(node.querySelector('.customer-empty a[href="/customer/create"]')).toBeNull()
     expect(node.querySelector('.customer-empty button')?.textContent).toBe('Xóa bộ lọc')
-    expect(node.querySelector('.data-note')?.textContent).toContain('Không phải tổng số')
+    expect(node.querySelector('.ui-result-count')?.textContent).toContain('0 đơn trên trang 1')
+    expect(node.querySelector('.data-note')).toBeNull()
   })
   it('submits exact tracking search while preserving the active status', async () => {
     api.list.mockResolvedValue(page([])); await mount('/customer/shipments?status=ASSIGNED')
@@ -142,6 +143,7 @@ describe('Customer reads (mock only)', () => {
     expect(node.querySelector('.shipment-history li')?.textContent).toContain('Giao thất bại')
     expect(node.textContent).toContain('Người nhận từ chối')
     expect(node.textContent).toContain('Quản trị viên')
+    expect(node.querySelector('.shipment-lifecycle')?.textContent).not.toContain(shipmentFixture.customerId)
     expect(node.querySelector('textarea')).toBeNull()
     expect(node.textContent).not.toContain('Xác nhận giao thất bại')
   })

@@ -14,7 +14,8 @@ export function parseAccount(value: unknown): UserProfile {
     throw new Error('Tài khoản chưa được cấp quyền hợp lệ. Liên hệ người quản trị.')
   }
   return { id: account.uid, email: account.email as string ?? '', role: account.role,
-    displayName: account.email as string ?? account.uid }
+    displayName: account.email as string ?? account.uid,
+    ...(typeof account.fullName === 'string' && account.fullName.trim() ? { fullName: account.fullName.trim() } : {}) }
 }
 
 type TokenReader = () => Promise<string | null>

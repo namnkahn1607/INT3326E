@@ -27,7 +27,7 @@ describe('Shipment tracking UI using server snapshots', () => {
     api.load.mockImplementation(() => new Promise(resolve => { finish = resolve }))
     await mount(); await act(async () => vi.advanceTimersByTimeAsync(500))
     await act(async () => finish(trackingFixture()))
-    expect(node.querySelector('.tracking-gps-state')?.textContent).toBe('GPS mới')
+    expect(node.querySelector('.tracking-gps-state')?.textContent).toBe('Vị trí vừa được cập nhật')
   })
   it('hides GPS and cancels a pending read immediately when the detail confirms a terminal action', async () => {
     let finish!: (value: ReturnType<typeof trackingFixture>) => void
@@ -59,10 +59,10 @@ describe('Shipment tracking UI using server snapshots', () => {
   it('marks a sample old while a poll is still pending and clears markers on permission failure', async () => {
     let reject!: (value: unknown) => void
     api.load.mockResolvedValueOnce(trackingFixture()).mockImplementation(() => new Promise((_, fail) => { reject = fail }))
-    await mount(); expect(node.textContent).toContain('GPS mới')
+    await mount(); expect(node.textContent).toContain('Vị trí vừa được cập nhật')
     await act(async () => vi.advanceTimersByTimeAsync(31_000))
     expect(api.load).toHaveBeenCalledTimes(2)
-    expect(node.textContent).toContain('GPS cũ')
+    expect(node.textContent).toContain('Vị trí chưa được cập nhật gần đây')
     await act(async () => reject(new ApiError(403, 'FORBIDDEN_RESOURCE')))
     expect(node.querySelector('[data-testid="map"]')).toBeNull()
     expect(node.querySelector('[role="alert"]')?.textContent).toContain('không có quyền')
@@ -80,7 +80,7 @@ describe('Shipment tracking UI using server snapshots', () => {
     expect(api.load).toHaveBeenCalledTimes(2)
     await act(async () => finish(trackingFixture({ currentDriverLocation: null, locationClientTimestamp: null,
       lastLocationUpdatedAt: null, isLocationStale: null, etaUnavailableReason: 'LOCATION_MISSING' })))
-    expect(node.textContent).toContain('Chưa có GPS')
+    expect(node.textContent).toContain('Chưa có vị trí tài xế')
     expect(node.querySelectorAll('[data-pin]')).toHaveLength(2)
     expect(button.disabled).toBe(false)
     expect(node.querySelector('.shipment-tracking')?.getAttribute('aria-busy')).toBe('false')
@@ -89,7 +89,7 @@ describe('Shipment tracking UI using server snapshots', () => {
     api.load.mockResolvedValue(trackingFixture({ currentDriverLocation: null, lastLocationUpdatedAt: null,
       locationClientTimestamp: null, isLocationStale: null, etaUnavailableReason: 'LOCATION_MISSING' }))
     await mount()
-    expect(node.textContent).toContain('Chưa có GPS')
+    expect(node.textContent).toContain('Chưa có vị trí tài xế')
     expect(node.querySelectorAll('[data-pin]')).toHaveLength(2)
   })
   it('discards pending GPS from a previous account', async () => {

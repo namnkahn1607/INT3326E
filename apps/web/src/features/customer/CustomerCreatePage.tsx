@@ -6,6 +6,7 @@ import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { ShipmentAddressModal, type ShipmentAddressValue } from './ShipmentAddressModal'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
+import { readDefaultAddress } from './customer-address'
 import type { AdministrativeSelection } from './administrative-areas'
 import { canRetryIntent, classifyCreateFailure, emptyShipmentDraft, shipmentErrorMessage, validateShipmentDraft,
   type CreateIntent, type CreateRequestIssue, type FieldErrors, type ShipmentDraft } from './shipment-form'
@@ -35,17 +36,22 @@ const fieldId = (name: keyof ShipmentDraft) => 'shipment-' + (/^(pickup|dropoff)
 
 export function CustomerCreatePage() {
   const { user } = useAuth()
-  return <ShipmentCreateForm key={user?.id ?? 'signed-out'} senderName={user?.displayName ?? ''} />
+  return <ShipmentCreateForm key={user?.id ?? 'signed-out'} senderName={user?.displayName ?? ''} userId={user?.id} />
 }
 
-function ShipmentCreateForm({ senderName }: { senderName: string }) {
-  const [draft, setDraft] = useState<ShipmentDraft>({ ...emptyShipmentDraft, senderName })
+function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId?: string }) {
+  const [savedAddress] = useState(() => readDefaultAddress(userId))
+  const initialDraft = () => ({ ...emptyShipmentDraft, senderName, ...(savedAddress ? {
+    pickupAddress: savedAddress.street, pickupArea: savedAddress.area, pickupDetails: savedAddress.details,
+    pickupLat: String(savedAddress.point!.lat), pickupLng: String(savedAddress.point!.lng),
+  } : {}) })
+  const [draft, setDraft] = useState<ShipmentDraft>(initialDraft)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [locked, setLocked] = useState(false)
   const [editing, setEditing] = useState<'pickup' | 'dropoff' | null>(null)
-  const [divisions, setDivisions] = useState<Record<'pickup' | 'dropoff', AdministrativeSelection | null>>({ pickup: null, dropoff: null })
+  const [divisions, setDivisions] = useState<Record<'pickup' | 'dropoff', AdministrativeSelection | null>>({ pickup: savedAddress?.divisions ?? null, dropoff: null })
   const [intent, setIntent] = useState<CreateIntent | null>(null)
   const [created, setCreated] = useState<ShipmentResponse | null>(null)
   const [focusRequest, setFocusRequest] = useState<{ name: keyof ShipmentDraft } | null>(null)
@@ -106,7 +112,7 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
     } catch (cause) {
       if (!alive.current) return
       setError(cause instanceof ApiError && cause.status === 404
-        ? 'Máy chủ chưa tìm thấy API tạo đơn (POST /v1/shipments, HTTP 404).'
+        ? 'Dịch vụ tạo đơn đang tạm gián đoạn. Vui lòng thử lại sau.'
         : shipmentErrorMessage(cause))
       setRequestIssue(classifyCreateFailure(cause))
       if (cause instanceof ApiError && cause.status === 404) setLocked(false)
@@ -220,7 +226,7 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
       <div className="form-actions">
         <Link className="btn btn-primary" to={'/customer/shipments/' + created.id}>Xem đơn vừa tạo</Link>
         <button type="button" className="btn btn-outline" onClick={() => {
-          setCreated(null); setIntent(null); setLocked(false); setDraft({ ...emptyShipmentDraft, senderName }); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: null, dropoff: null })
+          setCreated(null); setIntent(null); setLocked(false); setDraft(initialDraft()); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: savedAddress?.divisions ?? null, dropoff: null })
         }}>Tạo đơn khác</button>
       </div>
     </section> : <form onSubmit={submit} className="shipment-create-card shipment-create-workspace" noValidate aria-busy={busy}>
@@ -232,14 +238,14 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
           <li key={name}><a href={'#' + fieldId(name)}>{labels[name]}: {errors[name]}</a></li>)}</ul>}
         {error && requestIssue === 'uncertain' && <p>Chưa xác định được kết quả. Nếu thử lại, hệ thống giữ nguyên mã yêu cầu và thông tin đã gửi; không tạo đơn khác trước khi đối chiếu.</p>}
         {error && requestIssue === 'rejected' && <p>Yêu cầu bị từ chối. Kiểm tra thông tin hoặc liên hệ quản trị viên theo thông báo trên.</p>}
-        {error && requestIssue === 'unavailable' && <p>Đơn chưa được tạo. Thông tin đã nhập vẫn được giữ lại. API trên máy chủ cần được cập nhật; sửa địa chỉ không giải quyết lỗi này.</p>}
+        {error && requestIssue === 'unavailable' && <p>Đơn chưa được tạo. Thông tin đã nhập vẫn được giữ lại. Dịch vụ tạo đơn đang tạm gián đoạn; vui lòng thử lại sau.</p>}
         {requestIssue === 'auth' && <Link to="/login">Kiểm tra phiên đăng nhập</Link>}
       </div>}
       <p className="customer-form-intro">Các mục có dấu <span className="shipment-required">*</span> là bắt buộc. Bấm vào địa chỉ để chọn vị trí giao nhận.</p>
       <fieldset className="form-section shipment-party-section"><legend>Bên gửi</legend><div className="shipment-party-grid">
         <div className="shipment-recipient-fields">{field('senderPhone', true)}{field('senderName', true)}</div>
         {addressField('pickup')}
-      </div><p className="customer-helper" id="shipment-sender-notice">Tên/SĐT bên gửi chỉ giữ trong bản nháp, chưa được gửi lên máy chủ; đang chờ API hỗ trợ.</p></fieldset>
+      </div><p className="customer-helper" id="shipment-sender-notice">Tên và số điện thoại bên gửi chỉ được giữ trong bản nháp trên trang này.</p></fieldset>
       <fieldset className="form-section shipment-party-section"><legend>Bên nhận</legend><div className="shipment-party-grid">
         <div className="shipment-recipient-fields">{field('recipientPhone', true)}{field('recipientName', true)}</div>
         {addressField('dropoff')}
@@ -248,7 +254,7 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
       <div className="form-card shipment-extra-card">
       <fieldset className="form-section"><legend>Thông tin bổ sung</legend><div className="form-grid">
         {field('packageDescription')}{field('packageWeightKg')}{field('notes')}{field('expectedDeliveryAt')}
-      </div><p className="customer-helper">Hạn giao dùng giờ trên thiết bị, được gửi dưới dạng UTC. Đây không phải ETA.</p></fieldset>
+      </div><p className="customer-helper">Chọn hạn giao theo giờ trên thiết bị. Thời gian giao thực tế có thể thay đổi theo hành trình.</p></fieldset>
       </div>
       <aside className="shipment-submit-panel" aria-label="Thao tác tạo đơn">
       <div className="shipment-submit-footer">

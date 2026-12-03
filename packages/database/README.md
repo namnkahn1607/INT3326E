@@ -6,6 +6,28 @@ SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migra
 | --- | --- | --- |
 | `sql/001-create-shipment.sql` | `users`, `shipments`, `shipment_status_events`, `notifications`, `idempotency_requests` | DATA01/02/03/06/07 |
 | `sql/002-create-gps-locations.sql` | `location_history`, `current_locations` | DATA04/05 |
+| `sql/003-auto-dispatch.sql` | Policy, availability, offer và audit tự động phân công | Nhánh tự động phân công |
+| `sql/003-customer-account.sql` | `customer_default_addresses`, `notification_read_receipts` | Bổ sung Customer ngày 04/12/2026 |
+| `sql/004-customer-profile-settings.sql` | `customer_profile_settings` | Tên cửa hàng, ảnh đại diện riêng tư của Customer |
+
+## Bổ sung Customer ngày 04/12/2026
+
+Database mới áp dụng 001, 002, `003-auto-dispatch.sql`, `003-customer-account.sql`,
+rồi `004-customer-profile-settings.sql`. Hai file 003 được phát triển độc lập,
+tạo các bảng khác nhau; cần đối chiếu theo tên file đầy đủ khi triển khai.
+Database đã có 001/002 chỉ áp dụng từng file bổ sung chưa chạy một lần theo
+quy trình triển khai SQL hiện có. Không chạy lại 001 trên dữ
+liệu hiện có; ứng dụng không tự chạy migration khi khởi động.
+
+003 tạo hai bảng mới trong transaction, không đổi bảng/luồng phân công, trạng
+thái đơn hoặc GPS. Hồ sơ Customer dùng `users.name` và `users.phone` sẵn có.
+Thông báo có trước migration đều là chưa đọc cho đến khi có receipt tương ứng.
+Chưa áp dụng migration này trên Cloud trong lượt phát triển local.
+
+004 thêm tên cửa hàng và một ảnh WebP đã chuẩn hóa cho mỗi Customer. Giới hạn
+ảnh lưu 512 KiB; xóa ảnh giữ nguyên tên cửa hàng. Không lưu tên file hoặc EXIF.
+Thông tin cá nhân vẫn dùng `users`; địa chỉ/tọa độ vẫn dùng bảng của 003.
+Chưa áp dụng 004 trên Cloud; phải triển khai trước khi bật trang hồ sơ mới.
 
 Chạy theo thứ tự số (002 tham chiếu `users` của 001). Mỗi file chỉ tạo bảng mới và **báo lỗi nếu bảng đã tồn tại**, để không che giấu schema lệch hay ghi đè dữ liệu. Với Cloud SQL đang có dữ liệu, kiểm tra bảng nào đã có trước khi chạy; không chạy lại cả file. Bảng hoặc cột mới thì thêm file đánh số tiếp, không sửa file đã chạy trên Cloud.
 

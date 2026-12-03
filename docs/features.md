@@ -1,5 +1,14 @@
 # Danh sách tính năng và trạng thái
 
+## Tích hợp Customer vào develop1 — 04/12/2026
+
+Merge `tuan-frontend` cùng API Customer và tự động phân công đã có trên
+`develop1`. Giữ cả hai module Customer, mọi route/hợp đồng cũ và nguyên logic
+tự động phân công. Kiểm local 221 test API liên quan qua Nest/PGlite với
+Firebase fixture, typecheck API/web đạt. Năm file SQL 001/002/hai file 003/004
+chạy chung trong PGlite; OpenAPI giữ route/schema của cả hai nhánh.
+Không chạy lại kiểm tổng thể hoặc chụp ảnh theo yêu cầu người dùng. Chưa deploy Cloud.
+
 Nâng cấp sản phẩm ngày 04/12/2026 theo yêu cầu người dùng: backend có
 `GET/PATCH /v1/customer/profile` và `GET /v1/customer/overview`. Hồ sơ đọc tên/điện
 thoại nghiệp vụ, chỉ sửa trường được phép; tổng quan tính toàn bộ đơn đúng chủ,
@@ -10,6 +19,43 @@ Lượt đầu timeout ở test Worker LT06 cũ, chạy riêng 2/2 và gate lạ
 sửa test/timeout. Chưa kết luận Cloud. Không sửa frontend.
 Integration hiện có UI → Nest HTTP → PGlite đạt 19/19 sau bổ sung module Customer.
 [Contract và roadmap mới](features/product-upgrade.md) · [Bàn giao](features/customer-api-handoff.md).
+
+## Hồ sơ Customer và backend — 04/12/2026
+
+Đã triển khai local giao diện hồ sơ theo mẫu với sidebar hai tab, sửa thông
+tin cá nhân/tên cửa hàng, upload/xóa ảnh và địa chỉ lấy hàng kèm tọa độ qua API.
+Đổi mật khẩu dùng Firebase xác thực lại; không giả trạng thái SĐT đã xác thực.
+SQL 004 bổ sung settings/ảnh riêng tư, chưa áp dụng Cloud. Không can thiệp gán đơn.
+[Phạm vi và triển khai](features/customer-profile.md).
+Kiểm liên quan local: 95 test API Customer qua Nest HTTP/PGlite với Firebase
+fixture, 103 test web; typecheck API/web và lint web đạt. DOM desktop gọn
+trong viewport; mobile 390px không tràn ngang. Không chụp ảnh minh chứng.
+Chưa chạy lại kiểm tổng thể theo yêu cầu người dùng; chưa nghiệm thu Cloud.
+
+## Customer API tự phục vụ — 04/12/2026
+
+Đã triển khai API hồ sơ, địa chỉ mặc định, unread count/receipt và tìm đơn theo
+mã, tên hoặc SĐT. Có schema bổ sung 003, quyền theo Customer hiện tại và batch
+receipt atomic. Không đổi luồng tạo/phân công hoặc tự động gán đơn. Chưa deploy
+Cloud hoặc chuyển frontend từ localStorage sang API mới.
+[Phạm vi, hợp đồng và kiểm chứng](features/customer-api.md).
+Kiểm local đạt `npm run check`: 201/2/608/727 test, 137 skipped; có 77 ca
+Customer API qua Nest HTTP/PGlite và kiểm OpenAPI 12 mẫu. Firebase là fixture.
+Hồi quy web → Nest/PGlite đạt 19/19; không nâng trạng thái Cloud.
+
+## Layout Customer thống nhất — 04/12/2026
+
+Đã triển khai local: mọi trang `/customer` dùng layout chung sáng, navbar ba
+tab, CTA than đậm và avatar dropdown. Đường dẫn Lịch sử chuyển về Đơn hàng,
+giữ bộ lọc. Có hồ sơ từ tài khoản hiện có, badge chưa đọc và địa chỉ mặc định
+lưu riêng từng tài khoản trên trình duyệt theo lựa chọn người dùng. Địa chỉ
+điền sẵn vào form tạo đơn; giao diện dùng tiếng Việt và ẩn mã tài khoản nội bộ.
+Tổng quan đã chỉnh theo ảnh: lời chào `fullName`/“bạn”, hero tiếng Việt,
+copy mã vận đơn có phản hồi và giữ bốn bước giao hàng. Các lời gọi API và tìm
+kiếm hiện có giữ nguyên; tìm theo tên/SĐT chờ Customer API.
+Kiểm local đạt `npm run check`: 201/2/531/727 test, 137 skipped; Chrome fixture
+390/768/1366px đạt; integration Nest/PGlite 19/19. Firebase/địa chỉ là fixture.
+Chưa deploy hoặc nâng trạng thái Cloud. [Chi tiết và kiểm tra](features/customer-frontend.md#layout-customer-thống-nhất--04122026).
 
 Đăng ký Customer (yêu cầu bổ sung 03/12/2026): backend có
 `POST /v1/auth/register-customer`, xác minh Firebase, liên kết DATA01 và cấp claim

@@ -1,0 +1,38 @@
+.customer-layout.pf-dark .pf-home-heading { margin-bottom: 32px; }
+.customer-layout.pf-dark .pf-track-form { width: 540px; max-width: 58%; border-color: var(--pf-border); }
+.customer-layout.customer-layout--premium.pf-dark .pf-track-form .pf-primary-button { min-height: 40px; background: #18181b; color: #ffffff; }
+.customer-layout.pf-dark .pf-track-input { padding-inline: 10px; gap: 10px; }
+.customer-layout.pf-dark .pf-track-input input { text-overflow: ellipsis; font-size: 13px; }
+.customer-layout.pf-dark .pf-promo h2 { font-size: clamp(30px, 2.75vw, 38px); font-weight: 650; line-height: 1.2; letter-spacing: -1.2px; text-wrap: balance; }
+.customer-layout.pf-dark .pf-promo-copy > p:not(.pf-eyebrow) { max-width: 32ch; }
+.customer-layout.pf-dark .pf-promo .pf-eyebrow { font-size: 11px; letter-spacing: .04em; }
+.customer-layout.pf-dark .pf-promo-cta { min-height: 44px; }
+.customer-layout.pf-dark .pf-active-shipment { box-shadow: 0 16px 40px rgb(24 24 27 / 7%); }
+.pf-shipment-info { min-width: 0; flex: 1; }
+.pf-shipment-code-row { display: flex; align-items: center; gap: 2px; }
+.pf-shipment-code-row .pf-shipment-id { min-width: 0; }
+.pf-copy-control { position: relative; display: inline-flex; flex: 0 0 auto; }
+.customer-layout.pf-dark .pf-copy-button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 8px; border: 0; border-radius: 8px; background: transparent; color: var(--pf-muted); cursor: pointer; }
+.pf-copy-button svg { width: 16px; height: 16px; }
+.customer-layout.pf-dark .pf-copy-button:hover { background: var(--dashboard-raised); color: var(--pf-ink); }
+.pf-copy-feedback { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; width: max-content; max-width: min(260px, calc(100vw - 80px)); padding: 8px 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #18181b; color: #ffffff; font-size: 12px; box-shadow: 0 4px 12px rgb(24 24 27 / 12%); }
+.pf-copy-feedback.is-error { background: #fef2f2; color: #991b1b; }
+.customer-layout.pf-dark .pf-shipment-card-footer { border-top: 1px solid var(--pf-border); margin-top: 20px; padding-top: 14px; }
+.customer-layout.pf-dark .pf-shipment-card-footer .pf-scope-note { margin: 0; line-height: 1.6; }
+.customer-layout.pf-dark .pf-shipment-card-footer .pf-shipment-detail { border: 0; padding-top: 0; margin-top: 4px; justify-content: flex-start; gap: 12px; min-height: 44px; }
+@media (min-width: 901px) {
+  .customer-layout.pf-dark .pf-home-feature-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; min-height: clamp(430px, 57svh, 580px); }
+  .customer-layout.pf-dark .pf-promo { padding-top: 40px; }
+  .customer-layout.pf-dark .pf-promo-slides { width: 72%; max-width: 460px; }
+  .customer-layout.pf-dark .pf-promo-visual { width: 75%; height: clamp(260px, 34svh, 350px); bottom: 48px; right: -4px; }
+  .customer-layout.pf-dark .pf-backdrop--promo .pf-backdrop-route--top { bottom: 110px; width: 90%; }
+}
+@media (max-width: 700px) {
+  .customer-layout.pf-dark .pf-track-form { width: 100%; max-width: none; }
+}
+@media (max-width: 600px) {
+  .customer-layout.pf-dark .pf-promo { min-height: 440px; padding-bottom: 190px; }
+  .customer-layout.pf-dark .pf-promo h2 { font-size: 32px; }
+  .customer-layout.pf-dark .pf-promo-visual { height: 180px; bottom: 46px; width: 75%; }
+  .customer-layout.pf-dark .pf-shipment-id { font-size: 14px; }
+}

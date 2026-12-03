@@ -45,8 +45,8 @@ it.each([[0, 0, '0 phút', '0 m'], [450, 61, '2 phút', '450 m']] as const)(
   })
 it.each([
   ['NOT_PICKED_UP', 'ASSIGNED', 'Chưa lấy hàng'],
-  ['LOCATION_MISSING', 'PICKED_UP', 'Chưa có GPS'],
-  ['LOCATION_STALE', 'PICKED_UP', 'GPS đã cũ'],
+  ['LOCATION_MISSING', 'PICKED_UP', 'Chưa có vị trí tài xế'],
+  ['LOCATION_STALE', 'PICKED_UP', 'Vị trí chưa được cập nhật gần đây'],
   ['CONFIG_INVALID', 'PICKED_UP', 'Tạm thời chưa có ước tính'],
 ] as const)('explains %s without fake numeric estimates', async (reason, status, text) => {
   api.load.mockResolvedValue(trackingFixture({ status, eta: null, etaUnavailableReason: reason,
@@ -67,7 +67,7 @@ it('hides the old estimate when GPS ages past 30s during a slow poll and restore
   expect(node.querySelector('.eta-minutes')).not.toBeNull()
   await act(async () => vi.advanceTimersByTimeAsync(1000))
   expect(node.querySelector('.eta-minutes')).toBeNull()
-  expect(node.querySelector('.tracking-eta')?.textContent).toContain('GPS đã cũ')
+  expect(node.querySelector('.tracking-eta')?.textContent).toContain('Vị trí chưa được cập nhật gần đây')
   expect(api.load).toHaveBeenCalledTimes(2)
   await act(async () => finish(trackingFixture({ eta: { ...eta, estimatedSeconds: 450 }, etaUnavailableReason: null })))
   expect(node.querySelector('.eta-minutes')?.textContent).toBe('8 phút')
