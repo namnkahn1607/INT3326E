@@ -4,7 +4,6 @@ import { Outlet } from 'react-router'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
 import { getShipments } from '../../api/endpoints/shipments'
-import { Icon } from '../../components/ui/Icon'
 import type { Coordinates, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { GpsDeliveryQueue, INITIAL_GPS_DELIVERY } from './gps-delivery'
@@ -20,7 +19,7 @@ type DriverShipmentObserver = (shipment: ShipmentResponse, confirmedPickup?: boo
 
 export interface DriverGpsOutlet {
   observeShipment: DriverShipmentObserver
-  gpsPanel: ReactNode
+  gpsFeedback: ReactNode
   gpsEnabled: boolean
   gpsLocked: boolean
   gpsChecking: boolean
@@ -294,26 +293,22 @@ function DriverGps({ token }: { token: string | null }) {
     else status = 'Đang lấy vị trí…'
   }
 
-  const gpsPanel = (
-    <section className="driver-panel driver-gps" aria-labelledby="driver-gps-title">
-      <div className="driver-panel-title">
-        <span className="driver-glyph"><Icon name="pin" /></span>
-        <h2 id="driver-gps-title">Chia sẻ vị trí</h2>
-      </div>
-      <p className="driver-gps-state" role="status">{status}</p>
-      {hasActive && <p className="driver-note">GPS bắt buộc khi đang giao hàng.</p>}
-      {lookupError && <div className="driver-send-error">
+  const showStatus = gpsEnabled && (confirmationExpired || !delivery.online || retryingPosition)
+  const gpsFeedback = (
+    <div className="driver-gps-feedback">
+      <p id="driver-gps-status" className={showStatus ? 'driver-gps-message' : 'ui-visually-hidden'} role="status">{status}</p>
+      {lookupError && <div className="driver-gps-message">
         <p role="alert">Chưa kiểm tra được đơn đang giao.</p>
         <button type="button" className="btn btn-outline" onClick={() => void refreshActive()}>Thử lại kiểm tra đơn</button>
       </div>}
-      {gpsEnabled && positionError && <div className="driver-send-error">
+      {gpsEnabled && positionError && <div className="driver-gps-message">
         <p role="alert">{positionError}</p>
         <button type="button" className="btn btn-outline" onClick={retryPosition}>Thử lại định vị</button>
       </div>}
-      {gpsEnabled && warning && !positionError && <p className="driver-note" role="status">{warning}</p>}
-      {gpsEnabled && delivery.error && <p className="driver-send-error" role="alert">{delivery.error}</p>}
-    </section>
+      {gpsEnabled && warning && !positionError && <p className="driver-gps-message" role="status">{warning}</p>}
+      {gpsEnabled && delivery.error && <p className="driver-gps-message" role="alert">{delivery.error}</p>}
+    </div>
   )
-  return <Outlet context={{ observeShipment, gpsPanel, gpsEnabled, gpsLocked: hasActive === true,
+  return <Outlet context={{ observeShipment, gpsFeedback, gpsEnabled, gpsLocked: hasActive === true,
     gpsChecking, toggleGps, getDirectionsOrigin } satisfies DriverGpsOutlet} />
 }

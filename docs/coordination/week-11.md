@@ -103,8 +103,11 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 
 - Bật/tắt GPS trên tổng quan và chi tiết đơn. GPS vẫn tự bật khi xác nhận
   lấy hàng và nút bị khóa cho đến khi đơn đang giao cuối cùng kết thúc.
-- Local đạt 154 ca Driver/GPS và 59 kịch bản Edge với Auth/API và tọa độ
-  giả lập, gồm bật/tắt bằng bàn phím ở 320 px. Còn nghiệm thu trên Hosting.
+- Bỏ thẻ **Chia sẻ vị trí** trên hai trang. Lỗi và thao tác thử lại GPS
+  hiện ở đầu trang khi cần.
+- Local đạt 154 ca Driver/GPS và 60 kịch bản Edge với Auth/API và tọa độ
+  giả lập, gồm bật/tắt bằng bàn phím và cấp lại quyền rồi thử lại ở 320 px.
+  Còn nghiệm thu trên Hosting.
 - `npm run check` đạt local với 1.371 test đạt và 137 ca cần môi trường
   riêng được bỏ qua.
 

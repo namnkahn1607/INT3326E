@@ -6,7 +6,8 @@ Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, Postgr
 
 UI02 ngày 04/12/2026: Driver bật/tắt GPS bằng nút ghim trên thanh đầu trang.
 Nút bị khóa khi còn đơn `PICKED_UP` và mở khóa khi đơn đang giao cuối cùng
-kết thúc. Đạt local với 154 ca Driver/GPS và 59 kịch bản Edge, dùng Auth/API
+kết thúc. Thông báo GPS và nút thử lại chỉ hiện ở đầu trang khi cần.
+Đạt local với 154 ca Driver/GPS và 60 kịch bản Edge, dùng Auth/API
 và tọa độ giả lập. `npm run check` đạt local. Còn nghiệm thu trên Hosting.
 [Hướng dẫn GPS](features/driver-dashboard-gps.md#nút-chia-sẻ-gps-trên-thanh-đầu-trang-04122026).
 

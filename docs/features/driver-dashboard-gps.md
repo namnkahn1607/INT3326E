@@ -8,6 +8,8 @@
 - Khi còn ít nhất một đơn `PICKED_UP`, GPS tự bật và nút ghim hiển thị khóa.
   Sau khi đơn đang giao cuối cùng kết thúc, nút dùng được trở lại. Nếu tài xế
   đã tự bật GPS trước đó, GPS tiếp tục chạy đến khi tài xế tắt hoặc rời cổng Driver.
+- Nút ghim cho biết GPS bật hay tắt. Lỗi, mất mạng và thao tác **Thử lại định vị**
+  hiện ngay dưới thanh đầu trang khi cần, trên cả tổng quan và chi tiết đơn.
 
 ## Chia sẻ vị trí tự động (02/12/2026)
 
@@ -17,9 +19,9 @@
 - Khi trình duyệt tạm thời không xác định được vị trí hoặc hết thời gian chờ,
   app tự thử lại tối đa ba lần liên tiếp theo nhịp lấy mẫu. Hết lượt thử hoặc
   khi quyền định vị bị từ chối, tài xế có thể dùng **Thử lại định vị**.
-- Trạng thái **Đang chia sẻ vị trí** cần một mẫu được API xác nhận. Trong lúc
-  chờ xác nhận mẫu đầu tiên, app báo đang gửi hoặc đang chờ gửi. Khi gửi lỗi
-  hoặc mất mạng, app hiển thị tình trạng tương ứng cho tài xế.
+- Mô tả nút cho trình đọc màn hình báo **Đang chia sẻ vị trí** khi API đã xác
+  nhận một mẫu. Khi gửi lỗi hoặc mất mạng, thanh đầu trang hiển thị tình trạng
+  tương ứng cho tài xế.
 - Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản và tự tiếp
   tục nếu trình duyệt xác nhận quyền đã cấp. Khi chưa có quyền, bị từ chối hoặc
   trình duyệt không báo được trạng thái quyền, tài xế có thể dùng **Thử lại định vị**.

@@ -7,6 +7,7 @@ lưu lựa chọn riêng cho Driver trên trình duyệt.
 Thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn, ghim để bật hoặc tắt
 chia sẻ GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất. Nút ghim
 có trên tổng quan và chi tiết đơn, hiển thị khóa khi còn đơn đang giao.
+Thông báo lỗi GPS và nút thử lại hiện bên dưới thanh đầu trang khi cần.
 Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và
 mặt trăng cho **Midnight · Tối**, có dấu tích ở lựa chọn hiện tại. Các nút có
 nhãn khi rê chuột và khi dùng trình đọc màn hình. Có thể mở bộ chọn bằng

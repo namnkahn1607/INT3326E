@@ -56,7 +56,7 @@ export function DriverLayout() {
             </nav>}
             <div className="driver-topbar-controls">
               {gps && <button type="button" className="driver-icon-control driver-gps-toggle"
-                aria-label="Chia sẻ GPS" aria-pressed={gps.gpsEnabled} title={gpsTitle}
+                aria-label="Chia sẻ GPS" aria-pressed={gps.gpsEnabled} aria-describedby="driver-gps-status" title={gpsTitle}
                 disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
                 <Icon name="pin" />
                 {gps.gpsLocked && <Icon name="lock" className="driver-gps-lock" />}
@@ -80,6 +80,7 @@ export function DriverLayout() {
             </div>
           </div>
         </div>
+        {gps?.gpsFeedback}
       </header>
 
       <main id="driver-main" className="driver-main" tabIndex={-1}>

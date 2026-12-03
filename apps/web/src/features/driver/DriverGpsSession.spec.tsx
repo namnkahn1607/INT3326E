@@ -116,11 +116,13 @@ async function finishWithFailure() {
 describe('automatic Driver GPS across the shipment lifecycle', () => {
   it('does not acquire or request permissions with assigned orders only', async () => {
     await render()
+    expect(node.querySelector('main .driver-gps')).toBeNull()
     expect(node.textContent).toContain('Chưa chia sẻ vị trí')
     expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
     expect(gpsButton().disabled).toBe(false)
     expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: undefined }, expect.any(AbortSignal))
     await navigate('Mở chi tiết')
+    expect(node.querySelector('main .driver-gps')).toBeNull()
     await tick(32_000)
     expect(locate).not.toHaveBeenCalled()
     expect(queryPermission).not.toHaveBeenCalled()
@@ -296,6 +298,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     queryPermission.mockResolvedValue({ state: 'prompt' })
     await render()
     expect(locate).not.toHaveBeenCalled()
+    expect(button('Thử lại định vị').closest('header')).not.toBeNull()
     await click('Thử lại định vị')
     await act(async () => locate.mock.calls[0][1]!({ code: 1 } as GeolocationPositionError))
     expect(node.textContent).toContain('Chưa được cấp quyền')
