@@ -3,6 +3,7 @@ import type { Logger } from '@nestjs/common';
 export type DependencyStage =
   | 'dispatch.run'
   | 'customer.account' | 'customer.profile.read' | 'customer.profile.update' | 'customer.overview.read'
+  | 'driver.avatar.read' | 'driver.avatar.save'
   | 'auth.verify-token' | 'auth.lookup-user' | 'database.idle' | 'users.lookup' | 'users.registration' | 'notifications.list' | 'locations.publish'
   | 'shipments.connect' | 'shipments.begin' | 'shipments.idempotency.claim' | 'shipments.clock'
   | 'shipments.idempotency.read' | 'shipments.idempotency.refresh' | 'shipments.build'

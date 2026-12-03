@@ -9,6 +9,14 @@ SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migra
 | `sql/003-auto-dispatch.sql` | Policy, availability, offer và audit tự động phân công | Nhánh tự động phân công |
 | `sql/003-customer-account.sql` | `customer_default_addresses`, `notification_read_receipts` | Bổ sung Customer ngày 04/12/2026 |
 | `sql/004-customer-profile-settings.sql` | `customer_profile_settings` | Tên cửa hàng, ảnh đại diện riêng tư của Customer |
+| `sql/005-driver-avatars.sql` | `driver_avatars` | Ảnh đại diện riêng tư của Driver |
+
+## 005 — Ảnh đại diện Driver
+
+Áp dụng `sql/005-driver-avatars.sql` một lần trước khi triển khai API đổi ảnh.
+Bảng tham chiếu `users` của 001, lưu một ảnh WebP tối đa 512 KiB cho mỗi tài xế.
+Cấp cho tài khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE`
+trên bảng `driver_avatars`.
 
 ## Bổ sung Customer ngày 04/12/2026
 

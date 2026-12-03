@@ -2,10 +2,12 @@
 
 ## Menu tài khoản Driver — 04/12/2026
 
-Nút ảnh đại diện mở các lựa chọn giao diện và Đăng xuất. Driver dùng ảnh
-hồ sơ Firebase của mình, với chữ cái và màu theo tài khoản khi ảnh chưa có
-hoặc tải lỗi. Đạt local: `npm run check`, 12 ca AuthContext và 59 kịch bản
-Edge với Auth/API giả lập ở 320–1440 px. Chưa nghiệm thu Cloud.
+Bấm ảnh đại diện → **Profile** → **Đổi ảnh đại diện** để chọn ảnh JPG, PNG
+hoặc WebP tối đa 2 MiB. Ảnh lưu riêng theo tài xế, hiển thị ngay sau khi lưu
+và sau khi tải lại. Khi chưa tải ảnh lên, menu dùng ảnh hồ sơ Firebase hoặc
+chữ cái theo tài khoản. Đạt local `npm run check`, 3 ca API ảnh qua Nest/PGlite
+với Firebase giả lập và 60 kịch bản Edge với Auth/API giả lập ở 320–1440 px.
+Cloud cần áp dụng SQL 005 trước khi triển khai API và nghiệm thu.
 [Hướng dẫn Driver](features/driver-shipments-handoff.md).
 
 ## Tích hợp Customer vào develop1 — 04/12/2026

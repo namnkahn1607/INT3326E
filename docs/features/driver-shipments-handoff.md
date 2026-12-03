@@ -1,9 +1,15 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
 Trên thanh đầu trang Driver, biểu tượng hộp dẫn đến danh sách đơn và biểu tượng
-ghim dẫn đến phần GPS. Bấm ảnh đại diện để mở menu tài khoản với lựa chọn
-giao diện và nút **Đăng xuất**. Ảnh lấy từ hồ sơ Firebase của tài xế. Khi chưa
-có ảnh HTTPS hoặc ảnh tải lỗi, nút hiển thị chữ cái và màu theo tài khoản.
+ghim dẫn đến phần GPS. Bấm ảnh đại diện → **Profile** → **Đổi ảnh đại diện**
+để chọn ảnh JPG, PNG hoặc WebP tối đa 2 MiB. Ảnh cập nhật ngay khi lưu thành
+công và hiển thị lại sau khi đăng nhập. Khi chưa tải ảnh lên, nút ưu tiên ảnh
+HTTPS từ hồ sơ Firebase, sau đó dùng chữ cái và màu theo tài khoản.
+Menu cũng có lựa chọn giao diện và nút **Đăng xuất**.
+
+Khi triển khai, áp dụng một lần SQL `005-driver-avatars.sql` và cấp cho tài
+khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE` trên bảng
+`driver_avatars`. [Hướng dẫn SQL](../../packages/database/README.md).
 
 Giao diện mặc định theo **Hệ thống**. Tài xế có thể chọn **Express · Sáng**
 hoặc **Midnight · Tối**. Trình duyệt lưu lựa chọn và menu đánh dấu chế độ hiện

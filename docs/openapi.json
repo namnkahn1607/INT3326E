@@ -50,6 +50,55 @@
     }
   ],
   "paths": {
+    "/drivers/me/avatar": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Read the signed-in Driver's avatar",
+        "operationId": "getDriverAvatar",
+        "security": [{ "BearerAuth": [] }],
+        "description": "DRIVER only. Scoped to the authenticated business user. Requires SQL 005. Query parameters are rejected.",
+        "responses": {
+          "200": { "$ref": "#/components/responses/DriverAvatar" },
+          "400": { "description": "Unexpected query parameters" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "DRIVER role required" },
+          "404": { "description": "Avatar absent" },
+          "409": { "description": "Business linkage required" },
+          "503": { "description": "Database unavailable" }
+        }
+      },
+      "put": {
+        "tags": ["Auth"],
+        "summary": "Replace the signed-in Driver's avatar",
+        "operationId": "putDriverAvatar",
+        "security": [{ "BearerAuth": [] }],
+        "description": "DRIVER only. Accepts JPEG, PNG or WebP up to 2 MiB and stores a sanitized 256×256 WebP. Requires SQL 005. Query parameters are rejected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file"],
+                "properties": { "file": { "type": "string", "format": "binary" } }
+              },
+              "encoding": { "file": { "contentType": "image/jpeg, image/png, image/webp" } }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/DriverAvatar" },
+          "400": { "description": "Invalid file, fields or query parameters" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "DRIVER role required" },
+          "409": { "description": "Business linkage required" },
+          "413": { "description": "Upload exceeds 2 MiB" },
+          "415": { "description": "Unsupported MIME type" },
+          "503": { "description": "Database unavailable" }
+        }
+      }
+    },
     "/customers/me/settings": {
       "get": {
         "tags": [
@@ -2662,6 +2711,16 @@
       }
     },
     "responses": {
+      "DriverAvatar": {
+        "description": "The Driver's private avatar",
+        "headers": {
+          "Cache-Control": { "schema": { "type": "string", "enum": ["no-store"] } },
+          "X-Content-Type-Options": { "schema": { "type": "string", "enum": ["nosniff"] } }
+        },
+        "content": {
+          "image/webp": { "schema": { "type": "string", "format": "binary" } }
+        }
+      },
       "400BadRequest": {
         "description": "Bad Request / Malformed Syntax / Validation Error",
         "content": {

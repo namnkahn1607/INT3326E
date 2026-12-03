@@ -307,3 +307,8 @@ Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Drive
   Auth/API giả lập, gồm thao tác bàn phím, ảnh lỗi và chuyển tài khoản.
   PR vào `develop1` theo yêu cầu. Chưa nghiệm thu Cloud.
   [Hướng dẫn Driver](../features/driver-shipments-handoff.md).
+- Bổ sung **Profile** để tài xế đổi ảnh riêng trong menu. Đạt local
+  `npm run check`, 3 ca API ảnh với Nest/PGlite và Firebase giả lập, áp dụng
+  chung sáu file SQL trong PGlite và 60 kịch bản Edge với Auth/API giả lập,
+  gồm đổi ảnh và tải lại ở 320 px.
+  Cập nhật PR #105 vào `develop1`. Cloud cần SQL `005-driver-avatars.sql`.
