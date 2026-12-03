@@ -186,3 +186,14 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   320/375/390/1440 px và thao tác bàn phím. `npm run check` đạt local
   (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa kiểm trên Hosting.
   [Bàn giao](../features/driver-shipments-handoff.md).
+
+
+## Review và tích hợp PR ngày 03/12/2026 (TV6)
+
+- Đối chiếu PR #79, #81, #82, #86, #87, #88, #90, #91, #92, #94, #95, #96 trên nhánh thử riêng từ `develop` `dddc4c8`; giữ code tác giả, chỉ ghép các phần bị xung đột và sửa dữ liệu kiểm thử bị ảnh hưởng.
+- Giữ đồng thời tìm kiếm mã vận đơn, thông báo đơn mới và mục Việc hôm nay. Tìm kiếm kiểm trên danh sách có phân trang; Việc hôm nay vẫn đọc toàn bộ đơn đang hoạt động. Kiểm riêng Driver khác không đọc được đơn.
+- Giữ mẫu GPS phục vụ chỉ đường, đồng thời áp dụng phục hồi định vị và dừng gửi khi xác nhận đơn hết hạn.
+- Sửa các dòng nợ kỹ thuật bị lặp trong PR #94; bảng NFR ghi rollback API mới có bằng chứng chuyển traffic, còn smoke nghiệp vụ sau rollback và restore SQL.
+- Kiểm local: `npm run check` đạt (Worker 201, e2e 2, API 503, web 663; tổng 1.369 test đạt). Có 137 test cần PostgreSQL/Firebase emulator bị bỏ qua vì chưa cấu hình môi trường này.
+- `npm run test:integration --workspace=@parcelflow/web` đạt 18/18 với Nest HTTP và SQL cô lập, Firebase fixture. Không dùng kết quả này thay nghiệm thu Cloud hay điện thoại thật.
+- NF05 vẫn không đạt ngưỡng p95 150 ms; tải đỉnh NF02 và các mục chưa đo vẫn giữ kết luận trong bảng NFR.
