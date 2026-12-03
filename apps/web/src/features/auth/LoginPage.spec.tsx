@@ -74,7 +74,8 @@ describe('ParcelFlow login', () => {
     expect(node.querySelector('h1')?.textContent).toBe('Chào mừng trở lại')
     expect(node.querySelector('label[for="auth-email"]')).not.toBeNull()
     expect(node.querySelector('label[for="auth-password"]')).not.toBeNull()
-    expect(node.textContent).not.toMatch(/Quên mật khẩu|Ghi nhớ đăng nhập|Google|Đăng ký/)
+    expect(node.textContent).not.toMatch(/Quên mật khẩu|Ghi nhớ đăng nhập|Google/)
+    expect(node.querySelector('a[href="/register"]')?.textContent).toBe('Đăng ký Customer')
     expect(node.querySelector<HTMLImageElement>('.auth-story .delivery-photo img')?.src).toContain('offline.webp')
   })
   it('validates missing fields, focuses the first invalid input, and does not call auth', async () => {

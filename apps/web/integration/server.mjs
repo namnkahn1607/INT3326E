@@ -21,6 +21,8 @@ export async function startServer() {
   const database = new PGlite()
   let app
   let failAssignment = false
+  let registrationClaims = {}
+  const registrationUid = 'register-customer', registrationEmail = 'register@customer.test'
   let tail = Promise.resolve()
   async function acquire() {
     const previous = tail
@@ -59,13 +61,18 @@ export async function startServer() {
         [userId(n), uid, `${uid}@example.com`, uid, role])
     }
     const claims = token => {
+      if (token === 'register-unassigned') return { uid: registrationUid, email: registrationEmail }
+      if (token === registrationUid) return { uid: registrationUid, email: registrationEmail, ...registrationClaims }
       if (!Object.hasOwn(users, token)) throw new Error('Invalid test identity')
       return { uid: token, role: users[token][1] }
     }
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(FIREBASE_AUTH).useValue({
         verifyIdToken: async token => claims(token),
-        getUser: async uid => ({ disabled: false, customClaims: { role: claims(uid).role } }),
+        getUser: async uid => uid === registrationUid
+          ? { disabled: false, email: registrationEmail, customClaims: registrationClaims }
+          : { disabled: false, customClaims: { role: claims(uid).role } },
+        setCustomUserClaims: async (uid, value) => { if (uid !== registrationUid) throw new Error('Unexpected registration identity'); registrationClaims = value },
       }).overrideProvider(USER_DATABASE).useValue(adapter).compile()
     app = module.createNestApplication({ logger: false })
     configureApp(app)
@@ -74,9 +81,11 @@ export async function startServer() {
       base: `${await app.getUrl()}/v1`,
       query,
       failNextAssignment: () => { failAssignment = true },
-      reset: () => {
+      reset: async () => {
         failAssignment = false
-        return query('TRUNCATE idempotency_requests, notifications, shipment_status_events, shipments')
+        await query('TRUNCATE idempotency_requests, notifications, shipment_status_events, shipments')
+        await query('DELETE FROM users WHERE "firebaseUid" = $1', [registrationUid])
+        registrationClaims = {}
       },
       close: async () => { try { await app.close() } finally { await database.close() } },
     }

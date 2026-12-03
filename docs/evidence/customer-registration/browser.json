@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "environment": "Chrome; Firebase SDK/session fixture; real Nest HTTP and PGlite on loopback; no Cloud writes",
+  "viewports": [390, 1440],
+  "themes": ["dark", "light"],
+  "horizontalOverflow": false,
+  "submitButtonHeightAt390": 44,
+  "emptyForm": { "invalidFields": 5, "focus": "register-name" },
+  "keyboardTabFromName": "register-phone",
+  "passwordVisibility": "text after checkbox toggle",
+  "fieldsRetainedAfterThemeToggle": 5,
+  "registrationResponses": [503, 200],
+  "errorFocus": "alert",
+  "finalRoute": "/login",
+  "successMessage": "Đã tạo tài khoản. Bạn có thể đăng nhập ngay.",
+  "screenshots": ["register-390-dark.webp", "register-390-light.webp", "register-1440-dark.webp", "register-1440-light.webp"]
+}

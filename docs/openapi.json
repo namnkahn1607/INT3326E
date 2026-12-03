@@ -42,6 +42,38 @@
     }
   ],
   "paths": {
+    "/auth/register-customer": {
+      "post": {
+        "tags": ["Auth"],
+        "operationId": "registerCustomer",
+        "summary": "Complete customer self-registration",
+        "description": "Requires a verified Firebase ID token for the caller. Only this handler accepts a token with no role yet; existing CUSTOMER tokens may retry. ADMIN, DRIVER, invalid claims, disabled users and conflicting business records are rejected. The server derives UID/email from Firebase, commits one CUSTOMER business record, then sets the CUSTOMER claim. Retry the same identity after transient failure; existing profile fields are not overwritten. Passwords go only to Firebase. Refresh the ID token before normal API use.",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": {
+            "type": "object", "additionalProperties": false, "required": ["name", "phone"],
+            "properties": {
+              "name": { "type": "string", "minLength": 2, "maxLength": 100, "description": "Trimmed full name" },
+              "phone": { "type": "string", "pattern": "^\\+?[0-9]{9,15}$" }
+            }
+          } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Customer registration completed, including an idempotent retry",
+            "content": { "application/json": { "schema": {
+              "type": "object", "required": ["uid", "email", "role"],
+              "properties": { "uid": { "type": "string" }, "email": { "type": "string", "format": "email" }, "role": { "type": "string", "enum": ["CUSTOMER"] } }
+            } } }
+          },
+          "400": { "description": "Invalid body, unexpected fields or query parameters" },
+          "401": { "description": "Missing/invalid Firebase token, disabled identity or role not eligible for customer registration" },
+          "409": { "description": "REGISTRATION_CONFLICT: business UID, email or role conflicts; no existing account is reassigned" },
+          "503": { "description": "Dependency temporarily unavailable; preserve the Firebase identity and retry registration" }
+        }
+      }
+    },
     "/geocoding/search": {
       "post": {
         "tags": [
@@ -2212,7 +2244,8 @@
               "SERVICE_UNAVAILABLE",
               "GEOCODING_UNAVAILABLE",
               "INTERNAL_SERVER_ERROR",
-              "USER_NOT_PROVISIONED"
+              "USER_NOT_PROVISIONED",
+              "REGISTRATION_CONFLICT"
             ],
             "example": "INVALID_STATE_TRANSITION"
           },
