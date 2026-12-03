@@ -258,6 +258,62 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(sendLocation).toHaveBeenCalledTimes(1)
   })
 
+  it('retries a position timeout and ignores the timed-out request when the next request is pending', async () => {
+    setShipment(picked)
+    await render()
+    await position()
+    await tick(8000)
+    const [latePosition, lateError] = locate.mock.calls[1]
+    await tick(7000)
+    expect(node.textContent).toContain('Đang thử lại định vị')
+    await tick(1000)
+    expect(locate).toHaveBeenCalledTimes(3)
+    await position(latePosition, 10.75)
+    await act(async () => lateError!({ code: 3 } as GeolocationPositionError))
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+    await position(undefined, 10.77)
+    expect(vi.mocked(sendLocation).mock.calls[1][0]).toMatchObject({ seq: 2, lat: 10.77 })
+    expect(node.textContent).toContain('Đang chia sẻ vị trí')
+  })
+
+  it('stops automatic retries after three temporary failures following the first attempt', async () => {
+    setShipment(picked)
+    await render()
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      expect(locate).toHaveBeenCalledTimes(attempt)
+      await act(async () => locate.mock.calls[attempt - 1][1]!({ code: 2 } as GeolocationPositionError))
+      await tick(8000)
+    }
+    expect(locate).toHaveBeenCalledTimes(4)
+    expect(sendLocation).not.toHaveBeenCalled()
+    expect(node.textContent).toContain('Đã tạm dừng chia sẻ vị trí')
+    await click('Thử lại định vị')
+    await position()
+    expect(node.textContent).toContain('Đang chia sẻ vị trí')
+  })
+
+  it('waits for server acceptance to show sharing and reports failed sends', async () => {
+    setShipment(picked)
+    let acceptFirstSample!: (response: typeof accepted) => void
+    vi.mocked(sendLocation)
+      .mockImplementationOnce(() => new Promise(resolve => { acceptFirstSample = resolve }))
+      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await render()
+    await position()
+    expect(node.textContent).toContain('Đang gửi vị trí')
+    expect(node.textContent).not.toContain('Đang chia sẻ vị trí')
+    await act(async () => acceptFirstSample(accepted))
+    expect(node.textContent).toContain('Đang chia sẻ vị trí')
+    await tick(8000)
+    await position()
+    expect(node.textContent).toContain('Chưa gửi được vị trí mới')
+    expect(node.textContent).not.toContain('Đang chia sẻ vị trí')
+    await tick(3000)
+    expect(sendLocation).toHaveBeenCalledTimes(4)
+    expect(node.textContent).toContain('Đang chia sẻ vị trí')
+  })
+
   it('keeps sharing with another active order and stops after the final failed delivery', async () => {
     setShipment(picked)
     setShipment(second)
@@ -288,6 +344,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await position()
     expect(sendLocation).not.toHaveBeenCalled()
     expect(node.textContent).toContain('Đang mất mạng')
+    expect(node.textContent).not.toContain('Đang chia sẻ vị trí')
     await setOnline(true)
     expect(vi.mocked(sendLocation).mock.calls.map(([sample]) => sample.clientTimestamp)).toEqual([
       '2026-10-26T03:00:00.000Z', '2026-10-26T03:00:08.000Z',

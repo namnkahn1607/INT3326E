@@ -5,6 +5,12 @@
 - GPS thật bắt đầu sau khi API xác nhận lấy hàng (`PICKED_UP`). Trình duyệt
   có thể hỏi quyền ở bước này. Cổng Driver gửi mẫu hợp lệ đầu tiên ngay khi có
   vị trí và lấy mẫu tiếp theo theo nhịp 8 giây khi trình duyệt cho phép.
+- Khi trình duyệt tạm thời không xác định được vị trí hoặc hết thời gian chờ,
+  app tự thử lại tối đa ba lần liên tiếp theo nhịp lấy mẫu. Hết lượt thử hoặc
+  khi quyền định vị bị từ chối, tài xế có thể dùng **Thử lại định vị**.
+- Trạng thái **Đang chia sẻ vị trí** cần một mẫu được API xác nhận. Trong lúc
+  chờ xác nhận mẫu đầu tiên, app báo đang gửi hoặc đang chờ gửi. Khi gửi lỗi
+  hoặc mất mạng, app hiển thị tình trạng tương ứng cho tài xế.
 - Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản và tự tiếp
   tục nếu trình duyệt xác nhận quyền đã cấp. Khi chưa có quyền, bị từ chối hoặc
   trình duyệt không báo được trạng thái quyền, tài xế có thể dùng **Thử lại định vị**.
