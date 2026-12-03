@@ -181,6 +181,12 @@ gồm bố cục 320/375/390/1440 px, chuyển chế độ và điều khiển b
 `npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua).
 Chưa kiểm trên Cloud. [Bàn giao](features/driver-shipments-handoff.md).
 
+UI02 ngày 03/12/2026: cổng Driver dùng logo chữ ParcelFlow cỡ lớn theo chế độ
+sáng và tối, với nhãn CỔNG TÀI XẾ nhỏ bên phải. Đạt local với `npm run check`
+và bộ Edge giả lập Auth/API, gồm chọn logo theo hệ thống hoặc theo lựa chọn
+đã lưu và kiểm bố cục ở 320/375/390/1440 px. Chưa kiểm trên Hosting.
+[Bàn giao](features/driver-shipments-handoff.md).
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |

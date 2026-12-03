@@ -187,6 +187,13 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa kiểm trên Hosting.
   [Bàn giao](../features/driver-shipments-handoff.md).
 
+## Logo chữ trên cổng Driver ngày 03/12/2026
+
+- Tăng kích thước logo chữ ParcelFlow ở cả giao diện sáng và tối. Nhãn
+  **CỔNG TÀI XẾ** nhỏ nằm bên phải. Trên màn hình hẹp, các nút xuống hàng.
+- `npm run check` đạt local. Edge local với Auth/API giả lập kiểm bố cục
+  320/375/390/1440 px, chuyển logo theo chế độ hệ thống và giữ lựa chọn
+  khi tải lại. Chưa kiểm trên Firebase Hosting.
 
 ## Review và tích hợp PR ngày 03/12/2026 (TV6)
 

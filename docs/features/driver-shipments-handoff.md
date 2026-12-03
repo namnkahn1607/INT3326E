@@ -4,6 +4,10 @@ Giao diện Driver từ ngày 21/11/2026 có hai chế độ: **Express · Sáng
 **Midnight · Tối**. Bộ chọn trên thanh đầu trang mặc định theo hệ thống và
 lưu lựa chọn riêng cho Driver trên trình duyệt.
 
+Logo chữ **ParcelFlow** trên thanh đầu trang đổi màu theo chế độ sáng hoặc tối.
+Nhãn **CỔNG TÀI XẾ** nhỏ nằm bên phải logo. Trên màn hình hẹp, các nút trên
+thanh công cụ xuống hàng để giữ đủ chỗ cho logo và nhãn.
+
 Từ 03/12/2026, thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn,
 ghim để đến phần GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất.
 Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và

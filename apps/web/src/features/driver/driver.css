@@ -55,14 +55,13 @@
   text-decoration: none;
 }
 
-.driver-wordmark strong { display: block; font-size: 1.25rem; letter-spacing: -.04em; line-height: 1.1; }
+.driver-wordmark img { display: block; width: clamp(9.75rem, 19vw, 14rem); height: auto; }
 .driver-wordmark small {
-  display: block;
-  margin-top: 4px;
   color: var(--driver-muted);
-  font-size: .69rem;
+  font-size: .625rem;
   font-weight: 700;
-  letter-spacing: .09em;
+  letter-spacing: .07em;
+  white-space: nowrap;
 }
 
 .driver-brand-icon, .driver-glyph {
@@ -482,7 +481,6 @@
   .driver-topbar-inner { column-gap: 8px; padding-inline: 12px; }
   .driver-wordmark { gap: 8px; }
   .driver-brand-icon { width: 36px; height: 36px; }
-  .driver-wordmark strong { font-size: 1.125rem; }
 }
 
 @media (max-width: 365px) {
