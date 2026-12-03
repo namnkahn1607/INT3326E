@@ -13,8 +13,8 @@ import { startGpsSampling } from './gps-sampling'
 
 const ACTIVE_ORDERS_REFRESH_MS = 30_000
 const ACTIVE_ORDERS_CONFIRMATION_MS = 2 * ACTIVE_ORDERS_REFRESH_MS
-const PERMISSION_REQUIRED = 'Chưa được cấp quyền vị trí. Hãy cho phép định vị trong trình duyệt rồi thử lại.'
-const RESUME_AUTOMATICALLY = { allowPrompt: false }
+const PERMISSION_REQUIRED = 'Chưa được cấp quyền vị trí. Hãy cho phép ParcelFlow dùng vị trí trong cài đặt trình duyệt rồi thử lại.'
+const RESUME_AUTOMATICALLY = { skipPermissionCheck: false }
 
 type DriverShipmentObserver = (shipment: ShipmentResponse, confirmedPickup?: boolean) => void
 
@@ -175,10 +175,10 @@ function DriverGps({ token }: { token: string | null }) {
         setPositionError('Không thể dùng định vị trên trình duyệt này. Hãy mở app qua HTTPS hoặc localhost.')
         return
       }
-      if (!attempt.allowPrompt) {
+      if (!attempt.skipPermissionCheck) {
         const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => undefined)
         if (!live) return
-        if (permission?.state !== 'granted') {
+        if (permission?.state === 'denied') {
           setPositionError(PERMISSION_REQUIRED)
           return
         }
@@ -225,7 +225,7 @@ function DriverGps({ token }: { token: string | null }) {
     setPositionError(null)
     setWarning(null)
     setRetryingPosition(false)
-    setAttempt({ allowPrompt: true })
+    setAttempt({ skipPermissionCheck: true })
   }, [])
 
   const observeShipment = useCallback<DriverShipmentObserver>((shipment, confirmedPickup) => {
@@ -266,15 +266,16 @@ function DriverGps({ token }: { token: string | null }) {
     <section className="driver-panel driver-gps" aria-labelledby="driver-gps-title">
       <div className="driver-panel-title">
         <span className="driver-glyph"><Icon name="pin" /></span>
-        <h2 id="driver-gps-title">Chia sẻ vị trí</h2>
+        <h2 id="driver-gps-title">Trạng thái GPS</h2>
       </div>
       <p className="driver-gps-state" role="status">{status}</p>
       {activeSession === false && !lookupError && <p className="driver-note">Vị trí được chia sẻ tự động khi bạn đang giao hàng.</p>}
       {lookupError && <div className="driver-send-error">
         <p role="alert">Chưa kiểm tra được đơn đang giao.</p>
-        <button type="button" className="btn btn-outline" onClick={() => void refreshActive()}>Thử lại kiểm tra đơn</button>
+        {(!hasActive || confirmationExpired) && <button type="button" className="btn btn-outline"
+          onClick={() => void refreshActive()}>Thử lại kiểm tra đơn</button>}
       </div>}
-      {hasActive && positionError && <div className="driver-send-error">
+      {hasActive && !confirmationExpired && positionError && <div className="driver-send-error">
         <p role="alert">{positionError}</p>
         <button type="button" className="btn btn-outline" onClick={retryPosition}>Thử lại định vị</button>
       </div>}

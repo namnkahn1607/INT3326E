@@ -11,6 +11,13 @@ TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
 trong cả lượt, gồm 37.500 mẫu của cửa sổ đo. Kết luận NF01 chờ đối chiếu tiêu
 chí đặc tả v1.4. [Báo cáo baseline](evidence/gps-ingest-load/week-11-baseline.md).
 
+AC04/UI02 ngày 04/12/2026: khi mở lại đơn đang giao, cổng Driver tự gọi định vị
+và để trình duyệt hỏi quyền nếu cần. Mục **Trạng thái GPS** chỉ hiện một nút
+thử lại cho bước cần xử lý. Đạt local 23/23 ca phiên GPS và 59/59 kịch bản Edge
+với Auth/API và tọa độ giả lập. `npm run check` đạt với 1.372 ca, 137 ca cần
+môi trường riêng được bỏ qua. Còn kiểm trên Hosting và điện thoại thật.
+[Hành vi GPS](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+
 UI02 ngày 03/12/2026: Driver tìm đơn theo mã vận đơn đầy đủ, kết hợp với bộ
 lọc trạng thái. Đạt local với 18/18 ca web Nest/PGlite và 3/3 kịch bản Edge
 với Auth/API giả lập ở 320, 390 và 1440 px. Còn nghiệm thu trên Hosting.

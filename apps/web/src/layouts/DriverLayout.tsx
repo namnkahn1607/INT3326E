@@ -48,7 +48,7 @@ export function DriverLayout() {
           <div className="driver-toolbar">
             {isOverview && <nav aria-label="Điều hướng tài xế" className="driver-nav">
               <a className="driver-icon-control" href="#driver-shipments-title" aria-label="Đơn hàng" title="Đơn hàng"><Icon name="box" /></a>
-              <a className="driver-icon-control" href="#driver-gps-title" aria-label="GPS" title="GPS"><Icon name="pin" /></a>
+              <a className="driver-icon-control" href="#driver-gps-title" aria-label="Trạng thái GPS" title="Trạng thái GPS"><Icon name="pin" /></a>
             </nav>}
             <div className="driver-topbar-controls">
               <button type="button" className="driver-icon-control driver-theme-trigger"
