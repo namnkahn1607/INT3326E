@@ -11,6 +11,11 @@ TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
 trong cả lượt, gồm 37.500 mẫu của cửa sổ đo. Kết luận NF01 chờ đối chiếu tiêu
 chí đặc tả v1.4. [Báo cáo baseline](evidence/gps-ingest-load/week-11-baseline.md).
 
+UI02 ngày 03/12/2026: Driver tìm đơn theo mã vận đơn đầy đủ, kết hợp với bộ
+lọc trạng thái. Đạt local với 18/18 ca web Nest/PGlite và 3/3 kịch bản Edge
+với Auth/API giả lập ở 320, 390 và 1440 px. Còn nghiệm thu trên Hosting.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-theo-mã-vận-đơn).
+
 TV4 tuần 11 (30/11/2026) đã xác minh trên Cloud đủ 500 Driver test có claim
 `DRIVER` và liên kết với `parcelflow.users`. Hai Driver thử đăng nhập và gọi
 API đọc đơn thành công trên `backend-service-00043-tjb`. Ngày 01/12, chạy thử

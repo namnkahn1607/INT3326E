@@ -41,6 +41,16 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   Firebase Hosting và điện thoại thật.
   [Bàn giao](../features/driver-shipments-handoff.md#đơn-mới-được-phân-công).
 
+## Tìm mã vận đơn trên cổng Driver ngày 03/12/2026
+
+- Nhập hoặc dán mã đầy đủ để tìm trên toàn bộ đơn được phân công. Kết quả
+  tuân theo bộ lọc trạng thái. Xóa tìm kiếm đưa danh sách về trang đầu.
+- Tích hợp Nest/PGlite với Firebase giả lập đạt 18/18. Ca Driver tìm được
+  đơn ngoài 20 đơn đầu và tài xế khác tìm cùng mã nhận danh sách rỗng.
+- Edge local đạt 3/3 kịch bản ở 320, 390 và 1440 px với Auth/API giả lập,
+  gồm nhập mã, kết quả rỗng, xóa tìm kiếm và mở chi tiết. Còn kiểm trên Hosting.
+- `npm run check` đạt local (1.357 test đạt, 137 ca cần môi trường riêng bỏ qua).
+
 ## Kết quả TV4 ngày 30/11/2026
 
 - Firebase Auth dự án `int3326e` xác minh 500/500 UID test có claim `DRIVER`.

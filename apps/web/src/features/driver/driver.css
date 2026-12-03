@@ -95,7 +95,7 @@
 .driver-nav a:hover, .driver-back:hover { color: var(--driver-accent); text-decoration: underline; }
 .driver-nav svg, .driver-theme-control svg { width: 18px; height: 18px; flex: none; }
 .driver-theme-control { display: flex; align-items: center; gap: 7px; color: var(--driver-accent); }
-.driver-shell :is(select, textarea) {
+.driver-shell :is(select, textarea), .driver-shell .driver-shipment-search input {
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
@@ -232,7 +232,7 @@
 .driver-note { margin-top: 10px; color: var(--driver-muted); font-size: .875rem; }
 .driver-emitter { margin-top: 18px; }
 .driver-gps-source { display: grid; gap: 7px; margin: 16px 0 8px; }
-.driver-gps-source label, .driver-shipment-controls label, .driver-shipment-form label { font-size: .9rem; font-weight: 650; }
+.driver-gps-source label, .driver-shipment-search label, .driver-shipment-controls label, .driver-shipment-form label { font-size: .9rem; font-weight: 650; }
 .driver-gps-state { margin-top: 14px; font-weight: 650; font-size: .875rem; }
 .driver-emitter-actions, .driver-shipment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .driver-sample {
@@ -253,7 +253,7 @@
 .driver-send-status dd { margin: 2px 0 0; }
 .driver-send-error { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--driver-danger-bg); color: var(--driver-danger); }
 
-.driver-shipment-controls {
+.driver-shipment-search, .driver-shipment-controls {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 7px 10px;
@@ -261,6 +261,9 @@
   align-items: end;
 }
 
+.driver-shipment-search-field { display: grid; gap: 7px; }
+.driver-shipment-search-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.driver-shipment-search-error { grid-column: 1 / -1; color: var(--driver-danger); font-size: .875rem; }
 .driver-shipment-controls label { grid-column: 1 / -1; }
 .driver-shipment-controls select { width: 100%; }
 .driver-list-message, .driver-list-count { color: var(--driver-muted); font-size: .875rem; }
@@ -360,6 +363,7 @@
 }
 
 @media (max-width: 640px) {
+  .driver-shipment-search { grid-template-columns: minmax(0, 1fr); }
   .driver-topbar-inner { column-gap: 12px; }
   .driver-topbar-controls { margin-inline-start: 0; }
   .driver-nav { margin-inline-start: auto; }
