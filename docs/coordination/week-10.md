@@ -50,7 +50,7 @@ Mục lục: [Điều phối theo tuần](README.md)
 - **Tồn tuần 9:** GitHub Actions chạy `npm run check` trên mỗi PR vào `develop` và `main`.
 - Deploy tự động khi merge vào `main` (API, Worker, Hosting), image gắn tag theo SHA.
 - Thử rollback API về revision trước, ghi các bước vào `docs/features/deploy.md`.
-- **Tồn tuần 9:** giới hạn domain key CARTO (`int3326e.web.app`, `localhost`), xóa hai token `eyJh…` cũ; xác nhận Worker có quyền publish `gps-events-dlq`.
+- **Tồn tuần 9:** xác nhận giới hạn domain key CARTO (`int3326e.web.app`, `localhost`) và quyền publish `gps-events-dlq` của Worker. Ngày 30/11, người thao tác xác nhận đã xóa hai API Access Token CARTO cũ `eyJh…`.
 - Sau khi PR ETA của TV2 Na và TV3 Tuấn merge: deploy từ một SHA, báo SHA và revision.
 
 ## TV6 – Đỗ Đức Đạt: QA ETA và phân quyền chéo

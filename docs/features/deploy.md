@@ -82,6 +82,26 @@ Tên cũ `PUBSUB_TOPIC` và `PUBSUB_SUBSCRIPTION` không còn được đọc. K
 
 `/healthz` trên Cloud Run bị Google chặn và trả 404 của Google; kiểm bằng `/health` (API và Worker đều có). Health chỉ xác nhận tiến trình HTTP đang chạy, không chứng minh pipeline GPS hoạt động.
 
+### Rollback API về revision trước
+
+1. Ghi lại cấu hình `spec.traffic`, định tuyến thực tế `status.traffic` và URL dịch vụ. Gọi `/health` để lấy kết quả trước khi chuyển.
+2. Chọn revision trước bản đang phục vụ từ danh sách revision. Xác nhận `Ready=True` và kiểm tra tính tương thích với schema và cấu hình hiện tại. Dùng môi trường staging hoặc khung giờ đã được nhóm xác nhận nếu thử trên API dùng chung.
+3. Đặt `PREVIOUS_REVISION` thành tên revision vừa xác nhận rồi chạy lệnh chuyển traffic.
+
+```bash
+gcloud run services describe backend-service --project=int3326e --region=asia-southeast1 \
+  --format='yaml(status.url,spec.traffic,status.traffic)'
+gcloud run revisions list --service=backend-service --project=int3326e --region=asia-southeast1
+gcloud run services update-traffic backend-service --project=int3326e --region=asia-southeast1 \
+  --to-revisions="${PREVIOUS_REVISION}=100"
+```
+
+4. Kiểm tra lại `status.traffic` đến khi revision đích nhận 100%. Gọi `/health` trên URL dịch vụ và đọc kết quả. Nếu có tài khoản và dữ liệu test, chạy thêm một ca đọc tracking API09 để kiểm tra hợp đồng ETA và truy cập dữ liệu.
+5. Khi kết thúc diễn tập hoặc phát hiện lỗi, phục hồi cấu hình bước 1. Nếu ban đầu ghim một revision ở 100%, dùng lại lệnh chuyển traffic với tên revision ban đầu. Nếu ban đầu trỏ vào latest, dùng `--to-latest`. Nếu có chia traffic, phục hồi đúng từng tỷ lệ và mục tiêu. Kiểm tra lại `spec.traffic`, `status.traffic` và `/health` sau khi phục hồi.
+
+Xem [báo cáo kiểm tra ngày 01/12/2026](../evidence/api-rollback-2026-12-01.md)
+và [tài liệu định tuyến Cloud Run](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration).
+
 ### API08 trả 503 khi publish GPS
 
 API ghi mã lỗi kỹ thuật trong log `dependency_failure`, stage `locations.publish`,
