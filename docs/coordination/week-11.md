@@ -77,3 +77,12 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
 - Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
   [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).
+
+## Thanh công cụ bằng biểu tượng trên cổng Driver ngày 03/12/2026
+
+- Dùng biểu tượng cho Đơn hàng, GPS, đổi giao diện và đăng xuất. Ba lựa chọn
+  giao diện có hình riêng và dấu tích ở chế độ hiện tại.
+- Đạt local 55/55 kịch bản Edge với Auth/API giả lập, kiểm bố cục ở
+  320/375/390/1440 px và thao tác bàn phím. `npm run check` đạt local
+  (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa kiểm trên Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md).

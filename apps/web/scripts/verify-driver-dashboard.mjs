@@ -189,26 +189,67 @@ try {
   await server.listen()
   browser = await chromium.launch({ channel: process.env.DRIVER_REVIEW_CHANNEL || 'msedge', headless: true })
 
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 375, 390, 1440]) {
     await check(`layout ${width}px and long account name`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: '?long=1' })
       try {
         await noOverflow(page)
+        const header = page.locator('.driver-topbar')
+        const orders = header.getByRole('link', { name: 'Đơn hàng', exact: true })
+        const gps = header.getByRole('link', { name: 'GPS', exact: true })
+        const brand = await header.getByRole('link', { name: /ParcelFlow/ }).boundingBox()
+        for (const control of [orders, gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
+          header.getByRole('button', { name: 'Đăng xuất', exact: true })]) {
+          assert.equal(await control.innerText(), '')
+          assert.equal(await control.locator('svg').isVisible(), true)
+          const box = await control.boundingBox()
+          assert.ok(box.width >= 44 && box.height >= 44)
+          assert.ok(Math.abs(box.y + box.height / 2 - (brand.y + brand.height / 2)) < 1, 'toolbar stays beside the wordmark')
+        }
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
         assert.equal(await page.getByRole('button', { name: 'Dừng', exact: true }).isDisabled(), true)
         await page.screenshot({ path: path.join(output, `layout-${width}.png`), fullPage: true })
+        for (const [control, fragment] of [[orders, '#driver-shipments-title'], [gps, '#driver-gps-title']]) {
+          await control.click()
+          assert.equal(new URL(page.url()).hash, fragment)
+          assert.equal(await page.locator(fragment).isVisible(), true)
+        }
       } finally { await context.close() }
     })
   }
-  for (const width of [390, 1440]) {
+  for (const width of [320, 390, 1440]) {
     await check(`Express and Midnight at ${width}px, including shipment detail`, async () => {
       const { page, context, shipmentRequests } = await reviewPage({ width })
       try {
-        const select = page.getByLabel('Giao diện tài xế')
+        const trigger = page.getByRole('button', { name: 'Giao diện tài xế' })
+        const options = page.getByRole('group', { name: 'Chế độ giao diện', includeHidden: true })
         const shell = page.locator('.driver-shell')
         const background = () => shell.evaluate(element => getComputedStyle(element).backgroundColor)
-        assert.equal(await select.inputValue(), 'system')
+        const system = options.getByRole('button', { name: 'Hệ thống' })
+        assert.equal(await shell.getAttribute('data-theme'), 'system')
+        assert.equal(await options.isVisible(), false)
+        await trigger.focus()
+        await page.keyboard.press('Enter')
+        await options.waitFor()
+        assert.equal(await system.getAttribute('aria-pressed'), 'true')
+        for (const option of await options.getByRole('button').all()) {
+          assert.equal(await option.innerText(), '')
+          assert.equal(await option.locator('svg').first().isVisible(), true)
+        }
+        const menu = await options.boundingBox()
+        const anchor = await trigger.boundingBox()
+        assert.ok(menu.x >= 0 && menu.x + menu.width <= width)
+        assert.ok(menu.y >= anchor.y + anchor.height)
+        await page.screenshot({ path: path.join(output, `driver-theme-options-${width}.png`) })
+        await page.keyboard.press('Tab')
+        assert.equal(await system.evaluate(element => element === document.activeElement), true)
+        await page.keyboard.press('Escape')
+        await options.waitFor({ state: 'hidden' })
+        assert.equal(await trigger.evaluate(element => element === document.activeElement), true)
+        await trigger.click()
+        await page.getByRole('heading', { level: 1 }).click()
+        await options.waitFor({ state: 'hidden' })
         await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
         const midnight = await background()
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -217,24 +258,29 @@ try {
         const journey = page.getByRole('link', { name: 'Mở hành trình', exact: true })
         await journey.waitFor()
         const beforeSwitch = shipmentRequests.length
-        for (const [theme, expected] of [['light', express], ['dark', midnight]]) {
-          await select.selectOption(theme)
+        for (const [theme, name, expected] of [['light', 'Express · Sáng', express], ['dark', 'Midnight · Tối', midnight]]) {
+          await trigger.click()
+          await options.getByRole('button', { name }).click()
+          await options.waitFor({ state: 'hidden' })
+          assert.equal(await shell.getAttribute('data-theme'), theme)
           assert.equal(await background(), expected)
           await noOverflow(page)
           await page.screenshot({ path: path.join(output, `driver-${theme}-${width}.png`), fullPage: true })
         }
         assert.equal(shipmentRequests.length, beforeSwitch)
         await page.reload()
-        assert.equal(await select.inputValue(), 'dark')
+        assert.equal(await shell.getAttribute('data-theme'), 'dark')
         await journey.click()
         await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).waitFor()
         assert.equal(await background(), midnight)
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `driver-detail-dark-${width}.png`), fullPage: true })
-        await select.selectOption('system')
+        await trigger.click()
+        assert.equal(await options.getByRole('button', { name: 'Midnight · Tối' }).getAttribute('aria-pressed'), 'true')
+        await system.click()
         assert.equal(await background(), express)
         await page.reload()
-        assert.equal(await select.inputValue(), 'system')
+        assert.equal(await shell.getAttribute('data-theme'), 'system')
       } finally { await context.close() }
     })
   }
@@ -459,6 +505,7 @@ try {
         await page.clock.runFor(16000)
         await contains(page, 'Số mẫu chờ gửi: 2')
         await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
         await context.setOffline(false)
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
@@ -642,6 +689,7 @@ try {
     'apps/web/src/features/driver/gps-sampling.ts',
     'apps/web/src/features/driver/gps-delivery.ts', 'apps/web/src/features/driver/gps-sample.ts',
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
+    'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverDeliveryDirections.tsx',

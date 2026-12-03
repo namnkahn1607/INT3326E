@@ -112,6 +112,13 @@ local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa ki
 Maps Embed thật, trên điện thoại thật hoặc trên Hosting.
 [Hành vi](features/driver-shipments-handoff.md#xem-đường-đến-điểm-giao).
 
+UI02 ngày 03/12/2026: thanh đầu trang Driver dùng biểu tượng cho Đơn hàng,
+GPS, đổi giao diện và đăng xuất. Bộ chọn đánh dấu chế độ hiện tại và lưu
+lựa chọn qua lần tải lại. Đạt local 55/55 kịch bản Edge với Auth/API giả lập,
+gồm bố cục 320/375/390/1440 px, chuyển chế độ và điều khiển bằng bàn phím.
+`npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua).
+Chưa kiểm trên Cloud. [Bàn giao](features/driver-shipments-handoff.md).
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |
