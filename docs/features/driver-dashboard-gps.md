@@ -11,9 +11,13 @@
 - Trạng thái **Đang chia sẻ vị trí** cần một mẫu được API xác nhận. Trong lúc
   chờ xác nhận mẫu đầu tiên, app báo đang gửi hoặc đang chờ gửi. Khi gửi lỗi
   hoặc mất mạng, app hiển thị tình trạng tương ứng cho tài xế.
-- Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản và tự tiếp
-  tục nếu trình duyệt xác nhận quyền đã cấp. Khi chưa có quyền, bị từ chối hoặc
-  trình duyệt không báo được trạng thái quyền, tài xế có thể dùng **Thử lại định vị**.
+- Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản rồi tự gọi
+  định vị, kể cả khi trình duyệt không báo trước được trạng thái quyền. Nếu
+  cần cấp quyền, trình duyệt sẽ hỏi trực tiếp. Nếu đã chặn vị trí, tài xế cần
+  cho phép ParcelFlow dùng vị trí trong cài đặt trình duyệt rồi thử lại.
+- Biểu tượng ghim mở mục **Trạng thái GPS**. Mục này chỉ hiện một nút thử lại
+  tại một thời điểm. Nếu xác nhận đơn đang giao đã hết hạn, tài xế có thể thử
+  kiểm tra đơn trong khi app tiếp tục kiểm tra tự động.
 - Phiên gửi GPS dùng chung cho trang tổng quan và chi tiết. Cổng Driver tự dừng
   sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
   Khi đang giao, app đối chiếu trạng thái mỗi 30 giây, khi lấy lại focus hoặc

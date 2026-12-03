@@ -26,7 +26,7 @@ export function DriverDeliveryDirections({ destination, getOrigin }: {
   return <div className="driver-directions">
     <button className="btn btn-outline" type="button" aria-expanded={!!origin} aria-controls="driver-directions-map"
       onClick={toggleDirections}>{origin ? 'Ẩn đường đến điểm giao' : 'Xem đường đến điểm giao'}</button>
-    {needsPosition && <p className="driver-note" role="status">Chưa có vị trí mới. Hãy kiểm tra mục Chia sẻ vị trí rồi thử lại.</p>}
+    {needsPosition && <p className="driver-note" role="status">Chưa có vị trí mới. Hãy kiểm tra mục Trạng thái GPS rồi thử lại.</p>}
     <div id="driver-directions-map" hidden={!params}>
       {params && <iframe title="Google Maps chỉ đường đến điểm giao"
         src={`https://www.google.com/maps/embed/v1/directions?${params}`}

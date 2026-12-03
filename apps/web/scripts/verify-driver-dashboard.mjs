@@ -92,9 +92,13 @@ export function Review() {
 createRoot(document.getElementById('root')).render(<StrictMode><Review /></StrictMode>)
 `
 
-async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation, permissions = [] } = {}) {
+async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted',
+  geolocation, permissions = [], hidePermissionsApi = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block',
     geolocation, permissions })
+  if (hidePermissionsApi) {
+    await context.addInitScript(() => Object.defineProperty(navigator, 'permissions', { value: undefined }))
+  }
   const page = await context.newPage()
   const sent = []
   const aborted = []
@@ -213,7 +217,7 @@ try {
         await noOverflow(page)
         const header = page.locator('.driver-topbar')
         const orders = header.getByRole('link', { name: 'Đơn hàng', exact: true })
-        const gps = header.getByRole('link', { name: 'GPS', exact: true })
+        const gps = header.getByRole('link', { name: 'Trạng thái GPS', exact: true })
         const brandLink = header.getByRole('link', { name: /ParcelFlow/ })
         const brand = await brandLink.boundingBox()
         const logo = await brandLink.getByRole('img', { name: 'ParcelFlow' }).boundingBox()
@@ -699,6 +703,18 @@ try {
       await contains(page, 'Chưa chia sẻ vị trí')
       await page.clock.runFor(16000)
       assert.equal(sent.length, 1)
+    } finally { await context.close() }
+  })
+  await check('Driver resumes GPS without a second action when the Permissions API is unavailable', async () => {
+    const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1', shipmentMode: 'picked',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'],
+      hidePermissionsApi: true })
+    try {
+      await contains(page, 'Đang chia sẻ vị trí')
+      assert.equal(await page.getByRole('region', { name: 'Trạng thái GPS' }).getByRole('button').count(), 0)
+      assert.equal(sent.length, 1)
+      assert.equal(sent[0].lat, 10.762622)
+      await noOverflow(page)
     } finally { await context.close() }
   })
   await check('Driver opens pickup directions at 320px without starting GPS sharing', async () => {

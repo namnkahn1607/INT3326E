@@ -71,6 +71,17 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - CI xanh xác nhận code qua bộ kiểm tra. CD và rollback cần lượt chạy thực kèm bằng chứng.
 - Mẫu dry-run 12 request của tuần 10 dùng để kiểm đường gửi GPS. Kết luận NF05 cần lượt tải đúng profile.
 
+## Tự tiếp tục GPS khi mở lại cổng Driver ngày 04/12/2026
+
+- Khi máy chủ xác nhận còn đơn đang giao, app tự gọi định vị kể cả khi trình
+  duyệt không báo trước trạng thái quyền. Trình duyệt hỏi quyền nếu cần.
+- Biểu tượng ghim mở **Trạng thái GPS**. Khi có nhiều lỗi, app chỉ hiện nút
+  thử lại cho bước cần xử lý trước.
+- Đạt local 23/23 ca phiên GPS và 59/59 kịch bản Edge với Auth/API và tọa độ
+  giả lập. `npm run check` đạt với 1.372 ca, 137 ca cần môi trường riêng được
+  bỏ qua. Còn kiểm trên Firebase Hosting và điện thoại thật.
+  [Hành vi GPS](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+
 ## Báo đơn mới trên cổng Driver ngày 03/12/2026
 
 - Khi tài xế quay lại tab hoặc có mạng trở lại, danh sách tải lại trang đang
