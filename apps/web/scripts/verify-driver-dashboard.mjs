@@ -524,7 +524,7 @@ try {
     })
   }
   await check('Driver pickup and delivery confirmation with real adapters and API mocks', async () => {
-    const { page, context, shipmentRequests } = await reviewPage({ query: '?detail=1' })
+    const { page, context, shipmentRequests } = await reviewPage({ width: 320, query: '?detail=1' })
     try {
       await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
       assert.equal(shipmentRequests.filter(request => request.method === 'POST').length, 0)
@@ -532,12 +532,17 @@ try {
       await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
       await page.getByRole('button', { name: 'Xác nhận đã lấy hàng', exact: true }).click()
       await contains(page, 'Máy chủ đã xác nhận lấy hàng')
+      const call = page.getByRole('link', { name: 'Gọi người nhận', exact: true })
+      await call.waitFor()
+      assert.equal(await call.getAttribute('href'), `tel:${shipmentFixture.recipientPhone}`)
+      await noOverflow(page)
       await page.getByLabel('Ghi chú giao hàng (không bắt buộc)').fill('  Gửi lễ tân  ')
       await page.getByRole('button', { name: 'Giao thành công', exact: true }).click()
       await page.screenshot({ path: path.join(output, 'delivery-confirmation.png'), fullPage: true })
       await page.getByRole('button', { name: 'Xác nhận giao thành công', exact: true }).click()
       await contains(page, 'Máy chủ đã xác nhận giao thành công')
       await contains(page, 'Gửi lễ tân')
+      assert.equal(await call.count(), 0)
       assert.deepEqual(shipmentRequests.filter(request => request.method === 'POST').map(request => request.body), [null, { proofOfDeliveryNotes: 'Gửi lễ tân' }])
       assert.equal(await page.getByRole('button', { name: 'Giao thành công', exact: true }).count(), 0)
     } finally { await context.close() }

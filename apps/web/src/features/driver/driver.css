@@ -332,6 +332,7 @@
 
 .driver-detail-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 14px; }
 .driver-detail-fields dd { white-space: pre-wrap; }
+.driver-recipient-phone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .driver-directions iframe { display: block; width: 100%; height: 360px; margin-top: 12px; border: 0; border-radius: 12px; }
 .driver-shipment-detail > p { margin-bottom: 10px; }
 .driver-shipment-form { display: grid; justify-items: stretch; gap: 9px; margin-top: 16px; }
