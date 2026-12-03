@@ -4,13 +4,19 @@ import { UserRole } from '../auth/enums/user-role.enum';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { BusinessUserGuard } from '../users/business-user.guard';
 import { invalidField } from '../shipments/dto/create-shipment.dto';
-import { parseShipmentId } from '../shipments/dto/shipment-list-query';
+import { parseShipmentId, parseShipmentListQuery } from '../shipments/dto/shipment-list-query';
 import { AutoDispatchRepository } from './auto-dispatch.repository';
 import { AutoDispatchService } from './auto-dispatch.service';
 import type { DispatchMode } from './dispatch-algorithm';
-import { ServiceUnavailableException } from '@nestjs/common';
+import { parseAssignDriver } from '../assignments/dto/assign-driver.dto';
 
 function noQuery(query: Record<string, unknown>) { if (Object.keys(query).length) invalidField('query', 'Query fields are not supported'); }
+function offerId(value: unknown, field: string) {
+  if (typeof value !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)) {
+    invalidField(field, 'Invalid offer ID');
+  }
+  return value;
+}
 function flag(body: unknown, key: string): boolean {
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 ||
       !Object.hasOwn(body, key) || typeof (body as Record<string, unknown>)[key] !== 'boolean') invalidField('body', `Only boolean ${key} is accepted`);
@@ -44,6 +50,27 @@ export class AutoDispatchController {
   @Header('Cache-Control', 'no-store')
   offers(@Query() query: Record<string, unknown>) { noQuery(query); return this.repository.offers(); }
 }
+@Controller('shipments/:id/assignment-offers')
+@Roles(UserRole.ADMIN)
+@UseGuards(BusinessUserGuard)
+export class ManualDispatchOfferController {
+  constructor(@Inject(AutoDispatchRepository) private readonly repository: AutoDispatchRepository) {}
+
+  @Get()
+  @Header('Cache-Control', 'no-store')
+  pending(@Param('id') id: string, @Query() query: Record<string, unknown>) {
+    noQuery(query);
+    return this.repository.manualOffer(parseShipmentId(id));
+  }
+
+  @Post()
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  create(@Req() request: AuthenticatedRequest, @Param('id') id: string, @Query() query: Record<string, unknown>, @Body() body: unknown) {
+    noQuery(query);
+    return this.repository.offerManually(parseShipmentId(id), parseAssignDriver(body), request.businessUser!.id);
+  }
+}
 @Controller('driver/dispatch-availability')
 @Roles(UserRole.DRIVER)
 @UseGuards(BusinessUserGuard)
@@ -65,15 +92,20 @@ export class DriverDispatchAvailabilityController {
   }
   @Get('offers')
   @Header('Cache-Control', 'no-store')
-  offers(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>) { noQuery(query); return this.repository.offers(request.businessUser!.id); }
+  offers(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
+    const actor = request.businessUser!;
+    if (Object.keys(query).length === 0) return this.repository.offers(actor.id);
+    const { view, cursor, trackingNumber, ...other } = query;
+    noQuery(other);
+    if (view !== 'pending' && view !== 'history') invalidField('view', 'Choose pending or history');
+    return this.repository.driverOffers(actor.id, view, cursor === undefined ? null : offerId(cursor, 'cursor'),
+      parseShipmentListQuery({ trackingNumber }, actor).trackingNumber);
+  }
   @Post('offers/:offerId/response')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   respond(@Req() request: AuthenticatedRequest, @Param('offerId') id: string, @Query() query: Record<string, unknown>, @Body() body: unknown) {
     noQuery(query);
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) invalidField('offerId', 'Invalid offer ID');
-    const accept = flag(body, 'accept');
-    if (accept && !this.service.runtimeEnabled) throw new ServiceUnavailableException();
-    return this.repository.respond(request.businessUser!.id, id, accept);
+    return this.repository.respond(request.businessUser!.id, offerId(id, 'offerId'), flag(body, 'accept'), this.service.runtimeEnabled);
   }
 }

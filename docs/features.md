@@ -1,5 +1,17 @@
 # Danh sách tính năng và trạng thái
 
+## Driver phản hồi đề nghị phân công — 04/12/2026
+
+Cổng Driver có **Đơn đang xử lý**, **Đơn được gán** và **Lịch sử**. Cổng Admin
+gửi đề nghị thủ công cùng luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
+Driver có 30 giây theo giờ máy chủ để nhận hoặc từ chối. Lịch sử phân biệt
+**Đã từ chối** và **Hết thời gian phản hồi**.
+
+`npm run check` đạt local với 1.746 test, 137 ca cần môi trường riêng được bỏ
+qua. Tích hợp web qua Nest/PGlite đạt 23/23 với Firebase giả lập.
+Chưa áp dụng migration 005 hoặc nghiệm thu trên Cloud.
+[Bàn giao Driver](features/driver-shipments-handoff.md#phản-hồi-đề-nghị-phân-công).
+
 ## Tích hợp Customer vào develop1 — 04/12/2026
 
 Merge `tuan-frontend` cùng API Customer và tự động phân công đã có trên

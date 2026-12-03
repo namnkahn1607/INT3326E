@@ -204,3 +204,10 @@ npm run test:integration --workspace=@parcelflow/web
 
 Chưa nghiệm thu UI mới với tài khoản/GPS thật trên Cloud, chưa commit/push
 hoặc deploy lượt UI này. Không dùng kết quả fixture để nâng checkpoint Cloud.
+
+## Đề nghị phân công — 04/12/2026
+
+Nút **Xác nhận phân công** gửi đề nghị cho tài xế với hạn 30 giây. Thông báo
+trên Admin xác nhận đã gửi. Trạng thái đơn, lịch sử và thông báo Customer thay
+đổi sau khi tài xế chấp nhận. Nếu mất phản hồi khi gửi, cổng Admin đọc lại đề
+nghị đã lưu trước khi có thể tiếp tục. [Hợp đồng điều phối](auto-dispatch.md).

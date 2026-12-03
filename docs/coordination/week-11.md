@@ -387,3 +387,15 @@ Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Drive
   Tách đọc hồ sơ/địa chỉ, thử lại độc lập; không giả địa chỉ trống khi API lỗi.
 - 62 test web liên quan, lint/typecheck web đạt local, không chụp ảnh hoặc
   kiểm tổng thể. [Chi tiết](../features/customer-profile.md).
+
+## Driver phản hồi đề nghị phân công — 04/12/2026
+
+- Trên nền `develop1`, Admin gửi đề nghị thủ công qua luồng điều phối chung.
+  Driver phản hồi trong 30 giây và xem **Đơn đang xử lý**, **Đơn được gán**,
+  **Lịch sử**. Khi gửi lại đề nghị cho cùng tài xế trong thời gian chờ, máy chủ
+  giữ hạn ban đầu.
+- `npm run check` đạt local với 1.746 test, 137 ca môi trường riêng bỏ qua.
+  Tích hợp web qua Nest/PGlite đạt 23/23 với Firebase giả lập, gồm chấp nhận,
+  từ chối, hết hạn, phân quyền, lấy hàng và đối chiếu sau mất phản hồi.
+- Áp dụng `005-manual-dispatch-offers.sql` trước khi deploy API/web. Còn nghiệm
+  thu Cloud và PostgreSQL native. [Bàn giao](../features/auto-dispatch.md#gán-thủ-công-và-phản-hồi-trong-cổng-driver).

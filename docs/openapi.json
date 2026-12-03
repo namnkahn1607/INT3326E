@@ -1069,8 +1069,8 @@
         "tags": [
           "Automatic dispatch"
         ],
-        "summary": "Read own pending offers only",
-        "description": "Requires Firebase DRIVER and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "summary": "List own pending or closed offers",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md. Use view=pending/history for all offer sources and pagination. Omit view for the legacy automatic pending feed.",
         "security": [
           {
             "BearerAuth": []
@@ -1082,7 +1082,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DispatchOffers"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/DispatchOffers"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DriverDispatchOfferPage"
+                    }
+                  ]
                 }
               }
             }
@@ -1105,7 +1112,39 @@
           "503": {
             "description": "Dependency unavailable or automatic runtime disabled"
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "description": "Filter assignment offers by outcome.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "history"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "Continue using the last response nextCursor with the same view and tracking number.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "trackingNumber",
+            "in": "query",
+            "description": "Find an exact tracking number.",
+            "schema": {
+              "type": "string",
+              "pattern": "^PF[0-9]{8}[0-9A-HJKMNP-TV-Z]{6}$"
+            }
+          }
+        ]
       }
     },
     "/driver/dispatch-availability/offers/{offerId}/response": {
@@ -1695,6 +1734,18 @@
               "type": "string",
               "pattern": "^PF[0-9]{8}[0-9A-HJKMNP-TV-Z]{6}$"
             }
+          },
+          {
+            "name": "driverView",
+            "in": "query",
+            "description": "DRIVER only. Active includes assigned and picked-up shipments, history includes ended shipments.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "history"
+              ]
+            }
           }
         ],
         "responses": {
@@ -1856,6 +1907,159 @@
         ],
         "x-implementation-status": "implemented-local",
         "x-acceptance": "Đã kiểm thử HTTP/SQL trên máy; chưa chạy migration hoặc deploy Cloud. Xem docs/tv1-assignment-week6.md."
+      }
+    },
+    "/shipments/{id}/assignment-offers": {
+      "get": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sh_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            }
+          }
+        ],
+        "summary": "Read the current manual offer for a shipment",
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "offer"
+                  ],
+                  "properties": {
+                    "offer": {
+                      "type": "object",
+                      "required": [
+                        "offerId",
+                        "shipmentId",
+                        "driverId",
+                        "trackingNumber",
+                        "expiresAt"
+                      ],
+                      "properties": {
+                        "offerId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "shipmentId": {
+                          "type": "string",
+                          "pattern": "^sh_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                        },
+                        "driverId": {
+                          "type": "string",
+                          "pattern": "^usr_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                        },
+                        "trackingNumber": {
+                          "type": "string",
+                          "pattern": "^PF[0-9]{8}[0-9A-HJKMNP-TV-Z]{6}$"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "nullable": true
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID, body or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "409": {
+            "description": "Shipment cannot be offered or business user is missing"
+          },
+          "503": {
+            "description": "Dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sh_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+            }
+          }
+        ],
+        "summary": "Send a manual assignment offer that expires after 30 seconds",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignShipmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualDispatchOffer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Shipment or driver not found"
+          },
+          "400": {
+            "description": "Invalid ID, body or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Admin role required"
+          },
+          "409": {
+            "description": "Shipment cannot be offered or business user is missing"
+          },
+          "503": {
+            "description": "Dependency unavailable"
+          }
+        }
       }
     },
     "/shipments/{id}/assign": {
@@ -3244,6 +3448,117 @@
             "nullable": true
           }
         }
+      },
+      "ManualDispatchOffer": {
+        "type": "object",
+        "required": [
+          "offerId",
+          "shipmentId",
+          "driverId",
+          "trackingNumber",
+          "expiresAt"
+        ],
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentId": {
+            "type": "string",
+            "pattern": "^sh_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "driverId": {
+            "type": "string",
+            "pattern": "^usr_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+          },
+          "trackingNumber": {
+            "type": "string",
+            "pattern": "^PF[0-9]{8}[0-9A-HJKMNP-TV-Z]{6}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DriverDispatchOfferPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "nextCursor"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "required": [
+                "offerId",
+                "shipmentId",
+                "trackingNumber",
+                "status",
+                "expiresAt",
+                "serverNow",
+                "resolvedAt",
+                "pickupAddress",
+                "dropoffAddress"
+              ],
+              "properties": {
+                "offerId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "shipmentId": {
+                  "type": "string",
+                  "pattern": "^sh_[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+                },
+                "trackingNumber": {
+                  "type": "string",
+                  "pattern": "^PF[0-9]{8}[0-9A-HJKMNP-TV-Z]{6}$"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "PENDING",
+                    "REJECTED",
+                    "EXPIRED",
+                    "CANCELLED"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "serverNow": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "resolvedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "pickupAddress": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "dropoffAddress": {
+                  "type": "string",
+                  "nullable": true
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
       },
       "DispatchOffer": {
         "type": "object",

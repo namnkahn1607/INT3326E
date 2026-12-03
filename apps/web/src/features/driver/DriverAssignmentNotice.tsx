@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
-import { getShipments } from '../../api/endpoints/shipments'
-import type { ShipmentResponse } from '../../types/shipment-api'
 import companionAvatar from './companion/avatar.webp'
+import { getDriverAssignments, type DriverAssignment } from '../../api/endpoints/driver-assignments'
 import { watchDriverResume } from './driver-resume'
 
-type Assignment = Pick<ShipmentResponse, 'id' | 'trackingNumber' | 'updatedAt'>
-
 export function DriverAssignmentNotice({ isOverview }: { isOverview: boolean }) {
-  const lastAssignments = useRef<Map<string, Assignment> | null>(null)
-  const [notices, setNotices] = useState<Assignment[]>([])
+  const dismissed = useRef(new Set<string>())
+  const [notices, setNotices] = useState<DriverAssignment[]>([])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -20,31 +17,23 @@ export function DriverAssignmentNotice({ isOverview }: { isOverview: boolean }) 
     async function refresh() {
       if (reading) return
       reading = true
-      const assignments = new Map<string, Assignment>()
-      let cursor: string | undefined
       try {
+        const assignments = new Map<string, DriverAssignment>()
+        let cursor: string | undefined
         do {
-          const page = await getShipments({ status: 'ASSIGNED', limit: 100, cursor }, signal)
+          const page = await getDriverAssignments('pending', cursor, undefined, signal)
           if (signal.aborted) return
-          for (const { id, trackingNumber, updatedAt, status } of page.data) {
-            if (status === 'ASSIGNED') assignments.set(id, { id, trackingNumber, updatedAt })
-          }
-          cursor = page.pagination.nextCursor ?? undefined
+          for (const item of page.data) assignments.set(item.offerId, item)
+          if (page.nextCursor === cursor) break
+          cursor = page.nextCursor ?? undefined
         } while (cursor)
-
-        const previous = lastAssignments.current
-        lastAssignments.current = assignments
-        if (previous) {
-          // An ASSIGNED shipment's timestamp changes when dispatch assigns it again.
-          setNotices(unread => {
-            const pending = new Set(unread.map(item => item.id))
-            return [...assignments.values()].filter(item => pending.has(item.id) || previous.get(item.id)?.updatedAt !== item.updatedAt)
-          })
-        }
+        const pendingIds = new Set(assignments.keys())
+        dismissed.current = new Set([...dismissed.current].filter(id => pendingIds.has(id)))
+        setNotices([...assignments.values()].filter(item => !dismissed.current.has(item.offerId)))
       } catch (cause) {
         if (!signal.aborted && cause instanceof ApiError &&
           (cause.status === 401 || cause.status === 403 || cause.code === 'USER_NOT_PROVISIONED')) {
-          lastAssignments.current = null
+          dismissed.current.clear()
           setNotices([])
         }
       } finally {
@@ -53,8 +42,11 @@ export function DriverAssignmentNotice({ isOverview }: { isOverview: boolean }) 
     }
 
     const stopWatching = watchDriverResume(refresh)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh()
+    }, 3_000)
     void refresh()
-    return () => { controller.abort(); stopWatching() }
+    return () => { controller.abort(); stopWatching(); window.clearInterval(timer) }
   }, [isOverview])
 
   return <div className={notices.length ? 'driver-assignment-notice' : undefined}>
@@ -66,12 +58,18 @@ export function DriverAssignmentNotice({ isOverview }: { isOverview: boolean }) 
       </div>
     </div>
     {notices.length > 0 && <>
-      <ul aria-label="Đơn mới được phân công">{notices.map(({ id, trackingNumber }) => <li key={id}>
-        <Link to={'/driver/shipments/' + id} translate="no" onClick={() => setNotices(items => items.filter(item => item.id !== id))}>
+      <ul aria-label="Đơn mới được phân công">{notices.map(({ offerId, trackingNumber }) => <li key={offerId}>
+        <Link to={'/driver?view=pending&trackingNumber=' + trackingNumber} translate="no" onClick={() => {
+          dismissed.current.add(offerId)
+          setNotices(items => items.filter(item => item.offerId !== offerId))
+        }}>
           {trackingNumber}
         </Link>
       </li>)}</ul>
-      <button type="button" className="btn btn-outline" onClick={() => setNotices([])}>Đã xem thông báo</button>
+      <button type="button" className="btn btn-outline" onClick={() => {
+        for (const item of notices) dismissed.current.add(item.offerId)
+        setNotices([])
+      }}>Đã xem thông báo</button>
     </>}
   </div>
 }

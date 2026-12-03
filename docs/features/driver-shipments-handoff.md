@@ -57,6 +57,12 @@ tìm trên toàn bộ đơn được giao cho tài xế và áp dụng bộ lọ
 chọn. Dùng **Trang tiếp** để xem thêm kết quả hoặc **Xóa tìm kiếm** để quay về
 trang đầu của danh sách với bộ lọc trạng thái hiện tại.
 
+Trong mỗi tab **Đơn hàng**, dán hoặc nhập mã đầy đủ rồi bấm **Tìm đơn**
+hoặc Enter. Hệ thống bỏ khoảng trắng ở hai đầu, đổi chữ thường thành chữ hoa
+và tìm qua API trên toàn bộ đơn được gán cho tài xế. Nếu đang lọc trạng thái,
+đơn cũng phải khớp trạng thái đã chọn. Bấm **Xem đơn** để mở chi tiết hoặc
+**Xóa tìm kiếm** để quay về danh sách ở trang đầu và giữ bộ lọc trạng thái.
+
 ## Đã làm
 
 - `/driver`: danh sách đơn từ API hiện có, lọc trạng thái và phân trang cursor,
@@ -84,19 +90,17 @@ trang đầu của danh sách với bộ lọc trạng thái hiện tại.
 - Nút dùng liên kết Maps URLs và không cần khóa Maps Embed. Bấm nút không xác
   nhận lấy hàng hoặc bật chia sẻ GPS trong ParcelFlow.
 
-## Đơn mới được phân công
+## Phản hồi đề nghị phân công
 
-- Lần đọc thành công đầu tiên lấy danh sách đơn chờ lấy làm mốc cho tài xế hiện
-  tại. Khi tài xế quay lại tab hoặc có mạng trở lại, danh sách trên tổng quan
-  tải lại với bộ lọc và trang đang xem. Cổng Driver kiểm tra mọi trang đơn chờ
-  lấy qua API hiện có, nên có thể báo cả đơn ngoài trang đang xem.
-- Thông báo **Bạn có … đơn mới được phân công** có liên kết mở từng đơn. Bấm
-  liên kết để bỏ dấu mới của đơn đó, hoặc chọn **Đã xem thông báo** để bỏ hết.
-  Đơn đã được chuyển sang tài xế khác hoặc rời trạng thái chờ lấy sẽ biến mất
-  khỏi thông báo sau lần đọc thành công tiếp theo.
-- Mốc so sánh và trạng thái đã xem được giữ trong bộ nhớ của cổng Driver qua
-  điều hướng giữa tổng quan và chi tiết. Tải lại toàn bộ trang hoặc đổi tài
-  khoản bắt đầu một mốc mới.
+- **Đơn được gán** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
+  máy chủ. **Chấp nhận** đưa đơn sang **Đơn đang xử lý** và mở quyền lấy hàng.
+  **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
+  giây, kể cả khi Driver đóng trang.
+- **Đơn đang xử lý** gồm đơn chờ lấy và đang giao. **Lịch sử** liệt kê đơn đã
+  kết thúc và các lượt gán đã từ chối, hết thời gian hoặc bị hủy.
+- Thông báo đề nghị mới xuất hiện trên các trang Driver. Liên kết mở đúng mã
+  vận đơn trong **Đơn được gán**. Trang đang mở kiểm tra đề nghị mới mỗi 3
+  giây và đọc lại khi quay lại trình duyệt hoặc kết nối phục hồi.
 
 ## Chọn lý do giao thất bại
 

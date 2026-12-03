@@ -28,6 +28,7 @@ for (const enums of [false, true]) describe(`Automatic dispatch HTTP/SQL: ${enum
       .replace('"fromStatus" text CHECK', '"fromStatus" shipment_status CHECK').replace('"toStatus" text NOT NULL', '"toStatus" shipment_status NOT NULL');
     await db.exec(sql); await db.exec(await readFile(resolve('../../packages/database/sql/002-create-gps-locations.sql'), 'utf8'));
     await db.exec(await readFile(resolve('../../packages/database/sql/003-auto-dispatch.sql'), 'utf8'));
+    await db.exec(await readFile(resolve('../../packages/database/sql/005-manual-dispatch-offers.sql'), 'utf8'));
     const execute = async (text: string, values: unknown[] = []) => {
       if (failInsert && text.includes('INSERT INTO notifications')) { failInsert = false; throw new Error('private SQL failure'); }
       const result = await db.query(text, values);
@@ -64,6 +65,69 @@ for (const enums of [false, true]) describe(`Automatic dispatch HTTP/SQL: ${enum
       VALUES ($1,$2,105,clock_timestamp()-$3*interval '1 second',clock_timestamp(),$4)
       ON CONFLICT ("driverId") DO UPDATE SET lat=EXCLUDED.lat,"clientTimestamp"=EXCLUDED."clientTimestamp","receivedAt"=EXCLUDED."receivedAt"`, [uid(accounts[name][0]),lat,age,'evt-fixture']);
   }
+  const manual = (n: number, driverId = uid(3), token = 'admin') =>
+    call('/shipments/' + sid(n) + '/assignment-offers', token, 'POST', { driverId });
+  const driverOffers = (view: 'pending' | 'history', token = 'near') =>
+    call('/driver/dispatch-availability/offers?view=' + view, token);
+  const reply = (offerId: string, accept: boolean, token = 'near') =>
+    call('/driver/dispatch-availability/offers/' + offerId + '/response', token, 'POST', { accept });
+
+  it('keeps manual offers separate from shipment assignment until the addressed driver accepts', async () => {
+    await order();
+    expect((await manual(1, uid(3), 'near')).status).toBe(403);
+    expect((await manual(1, uid(1))).status).toBe(400);
+    const sent = await manual(1); expect(sent.status).toBe(200);
+    const offer = await sent.json();
+    expect(await (await manual(1)).json()).toEqual(offer);
+    expect((await db.query(`SELECT extract(epoch FROM "expiresAt"-"createdAt")::int AS seconds FROM auto_dispatch_offers`))
+      .rows).toEqual([{ seconds: 30 }]);
+    expect((await db.query('SELECT status,"driverId" FROM shipments')).rows).toEqual([{ status: 'CREATED', driverId: null }]);
+    expect((await db.query('SELECT * FROM notifications')).rows).toHaveLength(0);
+    expect((await (await driverOffers('pending', 'far')).json()).data).toEqual([]);
+    expect((await (await driverOffers('pending')).json()).data).toMatchObject([{ offerId: offer.offerId, status: 'PENDING' }]);
+    expect((await reply(offer.offerId, true, 'far')).status).toBe(404);
+    expect((await call('/shipments/' + sid(1) + '/pickup', 'near', 'POST')).status).toBe(403);
+    failInsert = true;
+    expect((await reply(offer.offerId, true)).status).toBe(503);
+    expect((await (await driverOffers('pending')).json()).data).toMatchObject([{ offerId: offer.offerId, status: 'PENDING' }]);
+    expect((await reply(offer.offerId, true)).status).toBe(200);
+    expect((await reply(offer.offerId, true)).status).toBe(200);
+    expect((await reply(offer.offerId, false)).status).toBe(409);
+    expect((await (await driverOffers('pending')).json()).data).toEqual([]);
+    expect((await (await call('/shipments?driverView=active', 'near')).json()).data).toMatchObject([{ id: sid(1) }]);
+    expect((await call('/shipments/' + sid(1) + '/pickup', 'near', 'POST')).status).toBe(200);
+    expect((await db.query("SELECT * FROM notifications WHERE kind='ASSIGNED'")).rows).toHaveLength(1);
+  });
+
+  it('records refusal and treats expired manual offers as closed even while automatic dispatch is paused', async () => {
+    await order(); await order(2);
+    const rejected = await (await manual(1)).json();
+    const expired = await (await manual(2)).json();
+    expect((await reply(rejected.offerId, false)).status).toBe(200);
+    await db.query(`UPDATE auto_dispatch_offers SET "expiresAt"=clock_timestamp() WHERE id=$1`, [expired.offerId]);
+    expect((await reply(expired.offerId, true)).status).toBe(409);
+    const history = await (await driverOffers('history')).json();
+    expect(history.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ offerId: rejected.offerId, status: 'REJECTED', pickupAddress: null }),
+      expect.objectContaining({ offerId: expired.offerId, status: 'EXPIRED', dropoffAddress: null }),
+    ]));
+    expect((await (await driverOffers('history', 'far')).json()).data).toEqual([]);
+    expect((await db.query("SELECT id FROM shipments WHERE status='CREATED'")).rows).toHaveLength(2);
+    const replacement = await (await manual(2, uid(4))).json();
+    expect(replacement.offerId).not.toBe(expired.offerId);
+    expect((await reply(replacement.offerId, true, 'far')).status).toBe(200);
+  });
+
+  it('keeps the existing driver during a transfer and prevents acceptance after pickup', async () => {
+    await order();
+    const initial = await (await manual(1)).json();
+    expect((await reply(initial.offerId, true)).status).toBe(200);
+    const transfer = await (await manual(1, uid(4))).json();
+    expect((await db.query('SELECT "driverId" FROM shipments')).rows).toEqual([{ driverId: uid(3) }]);
+    expect((await call('/shipments/' + sid(1) + '/pickup', 'near', 'POST')).status).toBe(200);
+    expect((await reply(transfer.offerId, true, 'far')).status).toBe(409);
+    expect((await (await driverOffers('history', 'far')).json()).data).toMatchObject([{ offerId: transfer.offerId, status: 'CANCELLED' }]);
+  });
   it('defaults off and only Admin may change policy or run dispatch', async () => {
     const response = await call('/admin/auto-dispatch'); expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ enabled: false, runtimeEnabled: true, rules: { radiusMeters: 5000, maxActiveShipments: 3, gpsMaxAgeSeconds: 30 } });

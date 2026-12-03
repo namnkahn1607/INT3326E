@@ -9,6 +9,7 @@ SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migra
 | `sql/003-auto-dispatch.sql` | Policy, availability, offer và audit tự động phân công | Nhánh tự động phân công |
 | `sql/003-customer-account.sql` | `customer_default_addresses`, `notification_read_receipts` | Bổ sung Customer ngày 04/12/2026 |
 | `sql/004-customer-profile-settings.sql` | `customer_profile_settings` | Tên cửa hàng, ảnh đại diện riêng tư của Customer |
+| `sql/005-manual-dispatch-offers.sql` | Mở rộng `auto_dispatch_offers` cho đề nghị thủ công | Phản hồi 30 giây |
 
 ## Bổ sung Customer ngày 04/12/2026
 
@@ -55,3 +56,10 @@ Bản nháp Prisma (cột snake_case) đã bỏ ngày 14/11/2026 vì không app 
 ## 003 — điều phối tự động
 
 `sql/003-auto-dispatch.sql` tạo policy (mặc định tắt), availability có mode/lease, offers và audit decisions. Áp dụng một lần sau 001/002, cấp quyền app role theo [bàn giao](../../docs/features/auto-dispatch.md). Không tự chạy migration khi API khởi động. Chưa áp dụng Cloud trong lượt này.
+
+## Đề nghị phân công thủ công
+
+Áp dụng `005-manual-dispatch-offers.sql` sau `003-auto-dispatch.sql` và trước khi
+triển khai API mới. Các đề nghị đã có nhận nguồn `AUTO` khi nâng cấp. Đề nghị
+`MANUAL` dùng cùng bảng và lưu phiên bản đơn tại thời điểm gửi. Kiểm tra quyền
+SELECT/INSERT/UPDATE của tài khoản API trên bảng này theo [bàn giao điều phối](../../docs/features/auto-dispatch.md).
