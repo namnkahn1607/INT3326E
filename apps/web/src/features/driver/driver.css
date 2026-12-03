@@ -55,6 +55,7 @@
   text-decoration: none;
 }
 
+.driver-wordmark-text { display: grid; gap: 3px; }
 .driver-wordmark img { display: block; width: clamp(9.75rem, 19vw, 14rem); height: auto; }
 .driver-wordmark small {
   color: var(--driver-muted);

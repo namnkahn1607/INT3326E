@@ -213,8 +213,8 @@ try {
         const brand = await brandLink.boundingBox()
         const logo = await brandLink.getByRole('img', { name: 'ParcelFlow' }).boundingBox()
         const caption = await brandLink.getByText('CỔNG TÀI XẾ', { exact: true }).boundingBox()
-        assert.ok(logo.x + logo.width <= caption.x && logo.height > caption.height)
-        assert.ok(Math.abs(logo.y + logo.height / 2 - (caption.y + caption.height / 2)) < 1)
+        assert.ok(logo.y + logo.height <= caption.y && logo.height > caption.height)
+        assert.ok(Math.abs(logo.x - caption.x) < 1)
         for (const control of [orders, gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
           header.getByRole('button', { name: 'Đăng xuất', exact: true })]) {
           assert.equal(await control.innerText(), '')

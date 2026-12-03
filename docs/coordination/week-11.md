@@ -195,6 +195,12 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   320/375/390/1440 px, chuyển logo theo chế độ hệ thống và giữ lựa chọn
   khi tải lại. Chưa kiểm trên Firebase Hosting.
 
+## Nhãn Cổng tài xế ngày 04/12/2026
+
+- Đặt nhãn dưới logo ParcelFlow và căn theo mép trái chữ logo. Edge local
+  đạt 58/58 kịch bản với Auth/API giả lập, gồm kiểm bố cục ở 320/375/390/1440 px.
+  Chưa kiểm trên Firebase Hosting.
+
 ## Review và tích hợp PR ngày 03/12/2026 (TV6)
 
 - Đối chiếu PR #79, #81, #82, #86, #87, #88, #90, #91, #92, #94, #95, #96 trên nhánh thử riêng từ `develop` `dddc4c8`; giữ code tác giả, chỉ ghép các phần bị xung đột và sửa dữ liệu kiểm thử bị ảnh hưởng.

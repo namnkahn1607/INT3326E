@@ -45,11 +45,13 @@ export function DriverLayout() {
         <div className="driver-topbar-inner">
           <Link to="/driver" className="driver-wordmark">
             <span className="driver-brand-icon"><Icon name="box" /></span>
-            <picture translate="no">
-              {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={darkWordmark} />}
-              <img src={theme === 'dark' ? darkWordmark : lightWordmark} width={453} height={76} alt="ParcelFlow" />
-            </picture>
-            <small>CỔNG TÀI XẾ</small>
+            <span className="driver-wordmark-text">
+              <picture translate="no">
+                {theme === 'system' && <source media="(prefers-color-scheme: dark)" srcSet={darkWordmark} />}
+                <img src={theme === 'dark' ? darkWordmark : lightWordmark} width={453} height={76} alt="ParcelFlow" />
+              </picture>
+              <small>CỔNG TÀI XẾ</small>
+            </span>
           </Link>
           <div className="driver-toolbar">
             {isOverview && <nav aria-label="Điều hướng tài xế" className="driver-nav">

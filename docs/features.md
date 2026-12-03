@@ -187,6 +187,10 @@ và bộ Edge giả lập Auth/API, gồm chọn logo theo hệ thống hoặc t
 đã lưu và kiểm bố cục ở 320/375/390/1440 px. Chưa kiểm trên Hosting.
 [Bàn giao](features/driver-shipments-handoff.md).
 
+UI02 ngày 04/12/2026: nhãn CỔNG TÀI XẾ nằm dưới logo ParcelFlow, căn theo
+mép trái chữ logo. Đạt 58/58 kịch bản Edge local với Auth/API giả lập,
+gồm kiểm bố cục ở 320/375/390/1440 px. Chưa kiểm trên Hosting.
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |
