@@ -24,6 +24,18 @@ Phạm vi do người dùng yêu cầu trực tiếp; [spec, D1–D5](driver-gps
 [plan](driver-gps/plan.md), [checklist](driver-gps/checklist.md)
 và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
+## Thỏ Giao Hàng
+
+- Mở `/driver` để xem lời chào theo giờ thiết bị. Từ 18:00 đến trước 05:00,
+  Thỏ đứng dưới đèn đường. Ban ngày, Thỏ chạy xe khi có đơn đang giao và
+  vẫy tay ở điểm lấy hàng trong các trạng thái còn lại.
+- Lời chào dùng chung lượt đọc tất cả đơn đang giao và chờ lấy với **Việc hôm
+  nay**. Dữ liệu làm mới khi quay lại tab, có mạng trở lại hoặc bấm **Làm mới
+  danh sách**. Khi đang giao, Thỏ nhắc “Đi đường an toàn nhé bạn!”.
+- Thỏ xuất hiện trong thông báo đơn mới của cổng Driver. Tài xế có thể mở đơn
+  hoặc đánh dấu đã xem ngay tại thông báo. Cảnh chuyển động nhẹ khi xuất hiện
+  và đứng yên nếu thiết bị bật giảm chuyển động.
+
 ## Tìm đơn theo mã vận đơn
 
 Trong **Đơn được phân công**, dán hoặc nhập mã đầy đủ rồi bấm **Tìm đơn**

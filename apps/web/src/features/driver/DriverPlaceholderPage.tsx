@@ -1,5 +1,4 @@
 import { useOutletContext } from 'react-router'
-import deliveryArtwork from '../../assets/delivery-parcels.webp'
 import { useAuth } from '../auth/useAuth'
 import { DriverShipments } from './DriverShipments'
 import type { DriverGpsOutlet } from './DriverGpsSession'
@@ -12,16 +11,7 @@ export function DriverPlaceholderPage() {
   if (!user || user.role !== 'DRIVER') return <p role="alert">Cần đăng nhập bằng tài khoản Driver.</p>
   const { id: accountId, displayName, email } = user
   return <div className="driver-dashboard driver-overview">
-    <section className="driver-welcome" aria-labelledby="driver-title">
-      <div>
-        <p className="driver-eyebrow">TỔNG QUAN</p>
-        <h1 id="driver-title">Xin chào, {displayName || email || accountId}</h1>
-        <p>{email || accountId} · Tài xế</p>
-      </div>
-      <img className="driver-welcome-art" src={deliveryArtwork} alt="" />
-    </section>
-
-    <DriverShipments key={accountId} />
+    <DriverShipments key={accountId} welcome={{ name: displayName || email || accountId, account: email || accountId }} />
     {gps?.gpsPanel}
   </div>
 }

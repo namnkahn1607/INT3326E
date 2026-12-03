@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
 import { getShipments } from '../../api/endpoints/shipments'
 import type { ShipmentResponse } from '../../types/shipment-api'
+import companionAvatar from './companion/avatar.webp'
 import { watchDriverResume } from './driver-resume'
 
 type Assignment = Pick<ShipmentResponse, 'id' | 'trackingNumber' | 'updatedAt'>
@@ -57,7 +58,13 @@ export function DriverAssignmentNotice({ isOverview }: { isOverview: boolean }) 
   }, [isOverview])
 
   return <div className={notices.length ? 'driver-assignment-notice' : undefined}>
-    <p role="status">{notices.length > 0 ? `Bạn có ${notices.length} đơn mới được phân công.` : ''}</p>
+    <div className="driver-assignment-heading">
+      {notices.length > 0 && <img src={companionAvatar} width={48} height={48} alt="" />}
+      <div>
+        {notices.length > 0 && <p className="driver-companion-name">Thỏ Giao Hàng</p>}
+        <p role="status">{notices.length > 0 ? `Bạn có ${notices.length} đơn mới được phân công.` : ''}</p>
+      </div>
+    </div>
     {notices.length > 0 && <>
       <ul aria-label="Đơn mới được phân công">{notices.map(({ id, trackingNumber }) => <li key={id}>
         <Link to={'/driver/shipments/' + id} translate="no" onClick={() => setNotices(items => items.filter(item => item.id !== id))}>

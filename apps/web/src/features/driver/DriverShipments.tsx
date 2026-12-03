@@ -5,11 +5,13 @@ import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
+import { DriverCompanion } from './DriverCompanion'
 import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
+import { useDriverToday } from './useDriverToday'
 
-export function DriverShipments() {
+export function DriverShipments({ welcome }: { welcome?: { name: string; account: string } }) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
   const [searchDraft, setSearchDraft] = useState('')
   const [trackingNumber, setTrackingNumber] = useState('')
@@ -18,6 +20,7 @@ export function DriverShipments() {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
   const [reload, setReload] = useState(0)
   const cursor = cursors.at(-1)
+  const today = useDriverToday(reload)
 
   function applyTrackingSearch(value: string) {
     const normalized = value.trim().toUpperCase()
@@ -33,53 +36,56 @@ export function DriverShipments() {
     setReload(previous => previous + 1)
   }
 
-  return <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
-    <div className="driver-panel-title">
-      <span className="driver-glyph"><Icon name="box" /></span>
-      <h2 id="driver-shipments-title">Đơn được phân công</h2>
-    </div>
-    <DriverToday key={reload} />
-    <form className="driver-shipment-search" role="search" aria-label="Tìm đơn theo mã vận đơn" onSubmit={event => {
-      event.preventDefault()
-      applyTrackingSearch(searchDraft)
-    }}>
-      <div className="driver-shipment-search-field">
-        <label htmlFor="driver-tracking-number">Mã vận đơn</label>
-        <input ref={searchInput} id="driver-tracking-number" name="trackingNumber" role="searchbox" enterKeyHint="search"
-          placeholder="Nhập đầy đủ mã vận đơn" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-          value={searchDraft} aria-invalid={invalidTrackingNumber || undefined}
-          aria-describedby={invalidTrackingNumber ? 'driver-tracking-error' : undefined} onChange={event => {
-            setSearchDraft(event.target.value)
-            setInvalidTrackingNumber(false)
-          }} />
+  return <>
+    {welcome && <DriverCompanion {...welcome} groups={today.groups} />}
+    <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
+      <div className="driver-panel-title">
+        <span className="driver-glyph"><Icon name="box" /></span>
+        <h2 id="driver-shipments-title">Đơn được phân công</h2>
       </div>
-      <div className="driver-shipment-search-actions">
-        <button type="submit" className="btn btn-primary">Tìm đơn</button>
-        {(searchDraft || trackingNumber) && <button type="button" className="btn btn-outline" onClick={() => {
-          applyTrackingSearch('')
-          searchInput.current?.focus()
-        }}>Xóa tìm kiếm</button>}
-      </div>
-      {invalidTrackingNumber && <p id="driver-tracking-error" className="driver-shipment-search-error" role="alert">
-        Hãy nhập đầy đủ mã vận đơn, ví dụ PF20261203ABC234.
-      </p>}
-    </form>
-    <div className="driver-shipment-controls">
-      <label htmlFor="driver-shipment-status">Trạng thái đơn</label>
-      <select id="driver-shipment-status" value={status} onChange={event => {
-        setStatus(event.target.value as ShipmentStatus | ''); setCursors([undefined])
+      <DriverToday {...today} />
+      <form className="driver-shipment-search" role="search" aria-label="Tìm đơn theo mã vận đơn" onSubmit={event => {
+        event.preventDefault()
+        applyTrackingSearch(searchDraft)
       }}>
-        <option value="">Tất cả trạng thái</option>
-        {(['ASSIGNED', 'PICKED_UP', 'DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
-          <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
-      </select>
-      <button type="button" className="btn btn-outline" onClick={() => setReload(value => value + 1)}>Làm mới danh sách</button>
-    </div>
-    <DriverShipmentList key={status + ':' + trackingNumber + ':' + cursor + ':' + reload} status={status || undefined}
-      trackingNumber={trackingNumber || undefined} cursor={cursor}
-      pageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
-      onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
-  </section>
+        <div className="driver-shipment-search-field">
+          <label htmlFor="driver-tracking-number">Mã vận đơn</label>
+          <input ref={searchInput} id="driver-tracking-number" name="trackingNumber" role="searchbox" enterKeyHint="search"
+            placeholder="Nhập đầy đủ mã vận đơn" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+            value={searchDraft} aria-invalid={invalidTrackingNumber || undefined}
+            aria-describedby={invalidTrackingNumber ? 'driver-tracking-error' : undefined} onChange={event => {
+              setSearchDraft(event.target.value)
+              setInvalidTrackingNumber(false)
+            }} />
+        </div>
+        <div className="driver-shipment-search-actions">
+          <button type="submit" className="btn btn-primary">Tìm đơn</button>
+          {(searchDraft || trackingNumber) && <button type="button" className="btn btn-outline" onClick={() => {
+            applyTrackingSearch('')
+            searchInput.current?.focus()
+          }}>Xóa tìm kiếm</button>}
+        </div>
+        {invalidTrackingNumber && <p id="driver-tracking-error" className="driver-shipment-search-error" role="alert">
+          Hãy nhập đầy đủ mã vận đơn, ví dụ PF20261203ABC234.
+        </p>}
+      </form>
+      <div className="driver-shipment-controls">
+        <label htmlFor="driver-shipment-status">Trạng thái đơn</label>
+        <select id="driver-shipment-status" value={status} onChange={event => {
+          setStatus(event.target.value as ShipmentStatus | ''); setCursors([undefined])
+        }}>
+          <option value="">Tất cả trạng thái</option>
+          {(['ASSIGNED', 'PICKED_UP', 'DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
+            <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
+        </select>
+        <button type="button" className="btn btn-outline" onClick={() => setReload(value => value + 1)}>Làm mới danh sách</button>
+      </div>
+      <DriverShipmentList key={status + ':' + trackingNumber + ':' + cursor + ':' + reload} status={status || undefined}
+        trackingNumber={trackingNumber || undefined} cursor={cursor}
+        pageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
+        onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
+    </section>
+  </>
 }
 
 function ShipmentStops({ shipment }: { shipment: ShipmentResponse }) {

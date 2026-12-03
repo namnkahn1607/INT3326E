@@ -92,9 +92,10 @@ export function Review() {
 createRoot(document.getElementById('root')).render(<StrictMode><Review /></StrictMode>)
 `
 
-async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation, permissions = [] } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', serviceWorkers: 'block',
-    geolocation, permissions })
+async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation,
+  permissions = [], clockStart = new Date(), timezoneId, reducedMotion = 'reduce' } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion, serviceWorkers: 'block',
+    geolocation, permissions, timezoneId })
   const page = await context.newPage()
   const sent = []
   const aborted = []
@@ -171,7 +172,6 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       : { status: 'ACCEPTED', eventId: 'gps-browser-review', receivedAt: new Date().toISOString() }
     await route.fulfill({ status: typeof mode === 'number' ? mode : 202, contentType: 'application/json', body: JSON.stringify(body) })
   })
-  const clockStart = new Date()
   await page.clock.install({ time: clockStart })
   await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
   await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html${query}`)
@@ -199,6 +199,31 @@ try {
     server: { host: '127.0.0.1', port: 5179, strictPort: true } })
   await server.listen()
   browser = await chromium.launch({ channel: process.env.DRIVER_REVIEW_CHANNEL || 'msedge', headless: true })
+
+  for (const { scene, clock, shipmentMode, message, width, reducedMotion } of [
+    { scene: 'night', clock: '2026-12-04T21:00:00+07:00', shipmentMode: 'accepted', width: 320,
+      message: 'Chào buổi tối! Bạn còn 1 đơn chờ lấy.', reducedMotion: 'reduce' },
+    { scene: 'delivery', clock: '2026-12-04T08:00:00+07:00', shipmentMode: 'picked', width: 390,
+      message: 'Chào buổi sáng! Bạn đang giao 1 đơn.', reducedMotion: 'no-preference' },
+    { scene: 'greeting', clock: '2026-12-04T14:00:00+07:00', shipmentMode: 'empty', width: 1440,
+      message: 'Chào buổi chiều! Hiện chưa có đơn cần xử lý.', reducedMotion: 'reduce' },
+  ]) {
+    await check(`Driver companion ${scene} at ${width}px`, async () => {
+      const { page, context } = await reviewPage({ width, shipmentMode, clockStart: new Date(clock),
+        timezoneId: 'Asia/Ho_Chi_Minh', reducedMotion })
+      try {
+        const welcome = page.locator(`.driver-welcome[data-scene="${scene}"]`)
+        await welcome.getByText(message, { exact: true }).waitFor()
+        const art = welcome.locator('img')
+        await eventually(async () => assert.ok(await art.evaluate(image => image.complete && image.naturalWidth > 0)))
+        assert.equal(await art.evaluate(image => getComputedStyle(image).animationName),
+          reducedMotion === 'reduce' ? 'none' : 'driver-companion-settle')
+        if (scene === 'delivery') await welcome.getByText('Đi đường an toàn nhé bạn!').waitFor()
+        await noOverflow(page)
+        await page.screenshot({ path: path.join(output, `companion-${scene}-${width}.png`) })
+      } finally { await context.close() }
+    })
+  }
 
   for (const width of [320, 375, 390, 1440]) {
     await check(`layout ${width}px and long account name`, async () => {

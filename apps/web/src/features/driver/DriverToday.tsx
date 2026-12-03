@@ -1,50 +1,9 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { getShipments } from '../../api/endpoints/shipments'
 import type { ShipmentResponse } from '../../types/shipment-api'
 import { formatDateTime } from '../../utils'
-import { driverShipmentError } from './driver-shipment-error'
+import type { ActiveStatus, DriverTodayState } from './useDriverToday'
 
-type ActiveStatus = 'PICKED_UP' | 'ASSIGNED'
-
-function deadline(shipment: ShipmentResponse) {
-  return shipment.expectedDeliveryAt === null ? Number.MAX_SAFE_INTEGER : Date.parse(shipment.expectedDeliveryAt)
-}
-
-async function readActiveShipments(status: ActiveStatus, signal: AbortSignal) {
-  const shipments = new Map<string, ShipmentResponse>()
-  let cursor: string | undefined
-  do {
-    const page = await getShipments({ status, limit: 100, cursor }, signal)
-    signal.throwIfAborted()
-    for (const shipment of page.data) {
-      if (shipment.status === status) shipments.set(shipment.id, shipment)
-    }
-    cursor = page.pagination.nextCursor ?? undefined
-  } while (cursor)
-  return [...shipments.values()].sort((a, b) => deadline(a) - deadline(b))
-}
-
-export function DriverToday() {
-  const [groups, setGroups] = useState<{ delivering: ShipmentResponse[]; awaitingPickup: ShipmentResponse[] } | null>(null)
-  const [error, setError] = useState('')
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    Promise.all([readActiveShipments('PICKED_UP', signal), readActiveShipments('ASSIGNED', signal)])
-      .then(([delivering, assigned]) => {
-        if (signal.aborted) return
-        // A pickup between the two reads can put the same shipment in both responses.
-        const deliveringIds = new Set(delivering.map(shipment => shipment.id))
-        setGroups({ delivering, awaitingPickup: assigned.filter(shipment => !deliveringIds.has(shipment.id)) })
-      }).catch(cause => {
-        if (signal.aborted) return
-        setError(driverShipmentError(cause))
-        controller.abort()
-      })
-    return () => controller.abort()
-  }, [])
-
+export function DriverToday({ groups, error }: DriverTodayState) {
   return <section className="driver-today" aria-labelledby="driver-today-title">
     <h3 id="driver-today-title">Việc hôm nay</h3>
     {error ? <p role="alert">Chưa tải được việc hôm nay. {error}</p>

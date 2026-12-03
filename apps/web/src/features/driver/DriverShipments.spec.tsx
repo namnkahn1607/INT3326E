@@ -75,9 +75,28 @@ function deferred<T>() {
 }
 
 describe('Driver assigned shipments (mock API)', () => {
+  it('shows the evening mascot and updates the scene and counts when the driver returns', async () => {
+    const hour = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(21)
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+    await mount('/driver')
+
+    const welcome = node.querySelector('.driver-welcome')!
+    expect(welcome.getAttribute('data-scene')).toBe('night')
+    expect(welcome.textContent).toContain('Chào buổi tối! Bạn còn 1 đơn chờ lấy.')
+
+    hour.mockReturnValue(8)
+    vi.mocked(getShipments).mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await act(async () => window.dispatchEvent(new Event('focus')))
+
+    expect(welcome.getAttribute('data-scene')).toBe('delivery')
+    expect(welcome.textContent).toContain('Chào buổi sáng! Bạn đang giao 1 đơn.')
+    expect(welcome.textContent).toContain('Đi đường an toàn nhé bạn!')
+    expect(welcome.textContent).not.toContain('đơn chờ lấy')
+  })
+
   it('uses server scope without Firebase UID filters and links real shipment IDs', async () => {
     await mount('/driver')
-    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 20 }, expect.any(AbortSignal))
+    expect(getShipments).toHaveBeenCalledWith({ status: undefined, cursor: undefined, limit: 20 }, expect.any(AbortSignal))
     expect(node.textContent).toContain(assigned.trackingNumber)
     expect(node.querySelector('a[href="/driver/shipments/' + assigned.id + '"]')).not.toBeNull()
     expect(node.textContent).not.toContain('Danh sách đơn chưa được kết nối')
@@ -174,8 +193,10 @@ describe('Driver assigned shipments (mock API)', () => {
       document.dispatchEvent(new Event('visibilitychange'))
       window.dispatchEvent(new Event('focus'))
     })
-    expect(getShipments).toHaveBeenCalledTimes(readsBefore + 3)
+    expect(getShipments).toHaveBeenCalledTimes(readsBefore + 6)
     expect(node.textContent).toContain('Bạn có 1 đơn mới được phân công.')
+    expect(node.querySelector('.driver-assignment-heading img')).not.toBeNull()
+    expect(node.querySelector('.driver-companion-message')?.textContent).toContain('Bạn còn 2 đơn chờ lấy.')
     expect(notice()?.querySelector('a')?.getAttribute('href')).toBe('/driver/shipments/' + newOrder.id)
     expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(newOrder.trackingNumber)
     await click('Đã xem thông báo')
@@ -256,6 +277,7 @@ describe('Driver assigned shipments (mock API)', () => {
     })
     await mount('/driver')
     expect(node.querySelector('.driver-today [role="alert"]')?.textContent).toContain('Chưa tải được việc hôm nay')
+    expect(node.querySelector('.driver-companion-message')?.textContent).not.toContain('Hiện chưa có đơn')
     expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(assigned.trackingNumber)
     read.mockResolvedValue({ data: [], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await click('Làm mới danh sách')
