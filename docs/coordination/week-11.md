@@ -110,6 +110,9 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   Còn nghiệm thu trên Hosting.
 - `npm run check` đạt local với 1.371 test đạt và 137 ca cần môi trường
   riêng được bỏ qua.
+- Bỏ nút **Đơn hàng** trên thanh đầu trang. Chạy lại 60 kịch bản Edge local
+  với Auth/API giả lập, gồm kiểm nút đã được gỡ và mục **Đơn được phân công**
+  hiển thị ở 320, 375, 390 và 1440 px. Còn kiểm trên Hosting.
 
 ## GPS tự động cổng Driver ngày 02/12/2026
 

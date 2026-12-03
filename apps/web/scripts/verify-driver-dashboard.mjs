@@ -210,11 +210,12 @@ try {
         await page.getByRole('region', { name: 'Việc hôm nay' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         await noOverflow(page)
         const header = page.locator('.driver-topbar')
-        const orders = header.getByRole('link', { name: 'Đơn hàng', exact: true })
+        assert.equal(await header.getByRole('link', { name: 'Đơn hàng', exact: true }).count(), 0)
+        assert.equal(await page.getByRole('heading', { name: 'Đơn được phân công' }).isVisible(), true)
         const gps = header.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
         assert.equal(await page.locator('main .driver-gps').count(), 0)
         const brand = await header.getByRole('link', { name: /ParcelFlow/ }).boundingBox()
-        for (const control of [orders, gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
+        for (const control of [gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
           header.getByRole('button', { name: 'Đăng xuất', exact: true })]) {
           assert.equal(await control.innerText(), '')
           assert.equal(await control.locator('svg').isVisible(), true)
@@ -227,9 +228,6 @@ try {
         assert.equal(await gps.getAttribute('aria-pressed'), 'false')
         assert.equal(await gps.isDisabled(), false)
         await page.screenshot({ path: path.join(output, `layout-${width}.png`), fullPage: true })
-        await orders.click()
-        assert.equal(new URL(page.url()).hash, '#driver-shipments-title')
-        assert.equal(await page.locator('#driver-shipments-title').isVisible(), true)
       } finally { await context.close() }
     })
   }

@@ -50,34 +50,29 @@ export function DriverLayout() {
             <span className="driver-brand-icon"><Icon name="box" /></span>
             <span><strong translate="no">ParcelFlow</strong><small>CỔNG TÀI XẾ</small></span>
           </Link>
-          <div className="driver-toolbar">
-            {isOverview && <nav aria-label="Điều hướng tài xế" className="driver-nav">
-              <a className="driver-icon-control" href="#driver-shipments-title" aria-label="Đơn hàng" title="Đơn hàng"><Icon name="box" /></a>
-            </nav>}
-            <div className="driver-topbar-controls">
-              {gps && <button type="button" className="driver-icon-control driver-gps-toggle"
-                aria-label="Chia sẻ GPS" aria-pressed={gps.gpsEnabled} aria-describedby="driver-gps-status" title={gpsTitle}
-                disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
-                <Icon name="pin" />
-                {gps.gpsLocked && <Icon name="lock" className="driver-gps-lock" />}
-              </button>}
-              <button type="button" className="driver-icon-control driver-theme-trigger"
-                popoverTarget="driver-theme-options" aria-label="Giao diện tài xế" title="Giao diện tài xế">
-                <Icon name="palette" />
-              </button>
-              <div id="driver-theme-options" ref={themeOptions} className="driver-theme-options"
-                popover="auto" role="group" aria-label="Chế độ giao diện">
-                {themes.map(value => {
-                  const { label, icon } = themeChoices[value]
-                  return <button key={value} type="button" className="driver-icon-control"
-                    aria-label={label} title={label} aria-pressed={theme === value} onClick={() => changeTheme(value)}>
-                    <Icon name={icon} />
-                    {theme === value && <Icon name="check" className="driver-theme-check" />}
-                  </button>
-                })}
-              </div>
-              <SessionControls iconOnly />
+          <div className="driver-topbar-controls">
+            {gps && <button type="button" className="driver-icon-control driver-gps-toggle"
+              aria-label="Chia sẻ GPS" aria-pressed={gps.gpsEnabled} aria-describedby="driver-gps-status" title={gpsTitle}
+              disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
+              <Icon name="pin" />
+              {gps.gpsLocked && <Icon name="lock" className="driver-gps-lock" />}
+            </button>}
+            <button type="button" className="driver-icon-control driver-theme-trigger"
+              popoverTarget="driver-theme-options" aria-label="Giao diện tài xế" title="Giao diện tài xế">
+              <Icon name="palette" />
+            </button>
+            <div id="driver-theme-options" ref={themeOptions} className="driver-theme-options"
+              popover="auto" role="group" aria-label="Chế độ giao diện">
+              {themes.map(value => {
+                const { label, icon } = themeChoices[value]
+                return <button key={value} type="button" className="driver-icon-control"
+                  aria-label={label} title={label} aria-pressed={theme === value} onClick={() => changeTheme(value)}>
+                  <Icon name={icon} />
+                  {theme === value && <Icon name="check" className="driver-theme-check" />}
+                </button>
+              })}
             </div>
+            <SessionControls iconOnly />
           </div>
         </div>
         {gps?.gpsFeedback}
