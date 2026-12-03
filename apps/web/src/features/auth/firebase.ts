@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from 'firebase/app'
-import { browserSessionPersistence, connectAuthEmulator, getAuth, initializeAuth } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, getAuth, initializeAuth } from 'firebase/auth'
 
 let connected = false
 
@@ -22,7 +22,7 @@ export function getClientAuth() {
   }
   const auth = existing ? getAuth(existing) : initializeAuth(
     initializeApp({ apiKey, authDomain, projectId, appId }, 'parcelflow-web'),
-    { persistence: browserSessionPersistence },
+    { persistence: [browserSessionPersistence, browserLocalPersistence] },
   )
   if (emulator && !connected) {
     connectAuthEmulator(auth, emulator)

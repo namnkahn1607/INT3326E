@@ -20,6 +20,28 @@ sửa test/timeout. Chưa kết luận Cloud. Không sửa frontend.
 Integration hiện có UI → Nest HTTP → PGlite đạt 19/19 sau bổ sung module Customer.
 [Contract và roadmap mới](features/product-upgrade.md) · [Bàn giao](features/customer-api-handoff.md).
 
+## Customer: tải hồ sơ và bỏ trang địa chỉ riêng — 04/12/2026
+
+Đã bỏ trang địa chỉ độc lập và link trong avatar; URL cũ redirect replace về
+hồ sơ. Tách tải hồ sơ/địa chỉ, có lỗi/thử lại địa chỉ riêng và không ghi đè
+địa chỉ chưa tải được. Phân biệt settings404 với hết phiên/kết nối trong UI.
+Chẩn đoán phiên Customer trên web local: API Cloud đang dùng trả404 cho các
+endpoint hồ sơ mới; cần triển khai API Customer và SQL003/004 trước khi tải
+hồ sơ được trên môi trường đó. Chưa deploy hoặc áp dụng SQLCloud.
+62 test web liên quan, lint/typecheck web đạt local; không kiểm tổng thể.
+[Phạm vi và chẩn đoán](features/customer-profile.md).
+
+## Đăng nhập/đăng ký màu cam — 04/12/2026
+
+Đã triển khai local hai màn hình màu cam, ảnh chung và desktop 50/50; form
+420px, đăng ký 5 trường đúng hợp đồng backend. Đăng nhập chỉ dùng email, có
+ghi nhớ phiên, quên mật khẩu, Google/Facebook qua Firebase; vẫn chờ backend
+xác minh role. Bỏ intro khi mở web. Không tự thay cấu hình OAuth/Cloud.
+65 test auth liên quan, lint và build web đạt local; DOM 1366×768 và mobile390
+đã kiểm, không chụp ảnh, chưa chạy kiểm tổng thể theo yêu cầu người dùng.
+Test đăng ký UI → Nest → PGlite riêng đạt 1/1 với Firebase fixture.
+[Phạm vi, cấu hình và giới hạn](features/auth-orange.md).
+
 ## Hồ sơ Customer và backend — 04/12/2026
 
 Đã triển khai local giao diện hồ sơ theo mẫu với sidebar hai tab, sửa thông

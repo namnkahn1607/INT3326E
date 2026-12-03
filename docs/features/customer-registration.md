@@ -5,16 +5,22 @@ Yêu cầu bổ sung của người dùng ngày 03/12/2026, triển khai từ `d
 
 ## Luồng sử dụng
 
-Từ trang đăng nhập chọn **Đăng ký Customer**, hoặc mở `/register`.
+Từ trang đăng nhập chọn **Đăng ký ngay**, hoặc mở `/register`.
 Nhập họ tên, số điện thoại, email, mật khẩu và xác nhận mật khẩu. Họ tên 2–100 ký tự;
 số điện thoại 9–15 chữ số, có thể bắt đầu bằng `+`; mật khẩu tối thiểu 8 ký tự.
-Form hỗ trợ trình quản lý mật khẩu, hiện/ẩn mật khẩu, báo lỗi tại trường và sáng/tối
-dùng chung lựa chọn với đăng nhập. Không có mục chọn role.
+Form hỗ trợ trình quản lý mật khẩu, hiện/ẩn riêng từng mật khẩu và báo lỗi tại
+trường. Đăng ký/đăng nhập dùng nền trắng, màu cam, minh họa chung; desktop chia
+50/50, form tối đa 420px, mobile xếp dọc và cuộn được. Không có tên đăng nhập
+hoặc mục chọn role. Chưa thêm điều khoản/checkbox vì backend chưa có hợp đồng
+lưu sự chấp thuận và dự án chưa có trang chính sách để liên kết.
 
 Đăng ký xong chuyển về đăng nhập và hiện thông báo thành công. Customer có thể
 đăng nhập, tạo và xem đơn ngay sau khi backend đã hoàn tất liên kết.
 Nếu đăng ký bị gián đoạn, thử lại cùng email/mật khẩu. Khi phiên Firebase cũ đã mất,
 client đăng nhập Firebase trước để chứng minh quyền sở hữu email đã có.
+Nếu hoàn tất hồ sơ từ phiên Google/Facebook chưa có mật khẩu, client liên kết
+mật khẩu vừa nhập vào cùng UID trước khi provision Customer; lỗi liên kết thì
+không gọi API đăng ký. Không tự cấp role chỉ từ phản hồi OAuth.
 
 ## API và dữ liệu
 
@@ -35,6 +41,14 @@ phản hồi claim bị mất, lần thử lại đọc trạng thái hiện t�
 Client refresh token sau khi hoàn tất; mật khẩu chỉ gửi đến Firebase.
 
 ## Triển khai và kiểm chứng
+
+Giao diện cam ngày 04/12/2026: 65 test liên quan auth đạt local, lint và build web
+đạt, test tích hợp đăng ký UI → Nest → PGlite riêng đạt 1/1 với Firebase fixture.
+Kiểm DOM desktop 1366×768: hai màn hình không cần cuộn, ảnh/form chia 50/50;
+mobile 390px không tràn ngang, không chụp ảnh minh chứng. Bộ kiểm toàn repo
+chờ yêu cầu cuối của người dùng. Các số liệu/ảnh ở bên dưới là mốc cũ.
+
+[Cấu hình OAuth, ghi nhớ và quên mật khẩu](auth-orange.md).
 
 Firebase cần bật nhà cung cấp Email/Password. Runtime API cần quyền quản lý custom
 claims và SQL user cần INSERT/SELECT bảng `users`. TV5 triển khai API và web có

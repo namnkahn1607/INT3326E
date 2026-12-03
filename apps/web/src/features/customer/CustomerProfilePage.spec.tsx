@@ -6,6 +6,7 @@ import { CustomerProfilePage } from './CustomerProfilePage'
 import { CustomerIdentityProvider } from './CustomerIdentityProvider'
 import type { CustomerSettings } from '../../api/endpoints/customer-account'
 import type { ShipmentAddressValue } from './ShipmentAddressModal'
+import { ApiError } from '../../api/client'
 
 const api = vi.hoisted(() => ({ settings: vi.fn(), address: vi.fn(), save: vi.fn(), saveAddress: vi.fn(), deleteAddress: vi.fn(),
   avatar: vi.fn(), upload: vi.fn(), removeAvatar: vi.fn(), password: vi.fn(), id: 'customer-a', verifiedPhone: null as string | null,
@@ -79,7 +80,7 @@ it('validates before sending, blocks duplicate save and discards an old account 
   expect(node.querySelector('.profile-summary-person h2')?.textContent).toBe('Khách khác')
 })
 it('edits address inline, persists map coordinates and keeps the dialog open on server failure', async () => {
-  await mount(); await click('Quản lý sổ địa chỉ')
+  await mount(); await click('Quản lý địa chỉ')
   expect(node.querySelector('[data-address-dialog]')).not.toBeNull()
   const changed = { ...address, street: '1 Đại Cồ Việt', point: { lat: 21.01, lng: 105.84 } }
   api.saveAddress.mockRejectedValue(new Error('offline')); await act(async () => api.onSave!(changed))
@@ -119,3 +120,31 @@ it('shows an honest loading/error state and recovers without fake profile values
   api.settings.mockResolvedValue(profile); await click('Thử lại')
   expect(node.querySelector('.profile-summary-person h2')?.textContent).toBe(profile.fullName)
 })
+it('keeps personal information editable when the independent address request fails, then retries only the address', async () => {
+  api.address.mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE')); await mount()
+  expect(node.querySelector<HTMLInputElement>('#profile-fullName')!.value).toBe(profile.fullName)
+  expect(node.querySelector('.profile-load-error')).toBeNull()
+  expect(node.querySelector('.profile-address-section [role=alert]')?.textContent).toContain('Chưa tải được địa chỉ')
+  expect(node.textContent).not.toContain('Chưa có địa chỉ lấy hàng mặc định.')
+  expect(button('Quản lý địa chỉ').disabled).toBe(true)
+  await fill('profile-companyName', 'Tên mới'); expect(button('Lưu thay đổi').disabled).toBe(false)
+  const count = api.settings.mock.calls.length
+  await click('Tải lại địa chỉ')
+  expect(api.settings).toHaveBeenCalledTimes(count)
+  expect(node.querySelector('.profile-address-preview')?.textContent).toContain(address.street)
+  expect(button('Quản lý địa chỉ').disabled).toBe(false)
+})
+it('shows the profile before a slow address response and aborts that response on account switch', async () => {
+  api.address.mockImplementationOnce(() => new Promise(() => {})); await mount()
+  expect(node.querySelector<HTMLInputElement>('#profile-email')!.value).toBe(profile.email)
+  expect(node.querySelector('.profile-address-section [role=status]')?.textContent).toBe('Đang tải địa chỉ…')
+  const signal = api.address.mock.calls[0][0] as AbortSignal
+  api.id = 'customer-b'; await mount(); expect(signal.aborted).toBe(true)
+})
+it.each([[404, 'Tính năng hồ sơ chưa sẵn sàng'], [401, 'Phiên đăng nhập đã hết hạn']] as const)(
+  'explains status %s without disguising missing API/session errors as a network problem', async (status, message) => {
+    api.settings.mockRejectedValue(new ApiError(status, 'RESOURCE_NOT_FOUND')); await mount()
+    expect(node.querySelector('.profile-load-error')?.textContent).toContain(message)
+    expect(node.querySelector('.profile-load-error')?.textContent).not.toContain('Kiểm tra kết nối')
+    expect(node.querySelector('.profile-summary-person h2')?.textContent).toBe('Tài khoản của bạn')
+  })

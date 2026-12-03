@@ -33,7 +33,7 @@ function ProfileWorkspace() {
   function input(name: keyof typeof draft, label: string, type = 'text') {
     return <div className="profile-field"><label htmlFor={'profile-' + name}>{label}
       {name === 'phone' && phoneVerified && <span className="profile-verified"><CustomerHomeIcon name="check" />Đã xác thực</span>}</label>
-      <input id={'profile-' + name} name={name} type={type} value={draft[name]} disabled={state.busy || loading || loadError}
+      <input id={'profile-' + name} name={name} type={type} value={draft[name]} disabled={state.busy || loading || !!loadError}
         autoComplete={name === 'fullName' ? 'name' : name === 'phone' ? 'tel' : 'organization'}
         onChange={event => state.edit(name, event.target.value)} aria-invalid={!!state.fields[name]}
         aria-describedby={state.fields[name] ? 'profile-error-' + name : undefined} />
@@ -67,7 +67,7 @@ function ProfileWorkspace() {
     </aside>
     <section id="profile-panel" className={'profile-content-card' + (animate ? ' profile-content-card--animate' : '')}
       key={tab} role="tabpanel" aria-labelledby={'profile-tab-' + tab} tabIndex={0}>
-      {loadError ? <div className="profile-load-error" role="alert"><h2>Chưa tải được hồ sơ</h2><p>Kiểm tra kết nối và thử lại.</p>
+      {loadError ? <div className="profile-load-error" role="alert"><h2>Chưa tải được hồ sơ</h2><p>{loadError}</p>
         <button className="btn btn-outline" type="button" onClick={state.retry}>Thử lại</button></div>
       : tab === 'personal' ? <>
         <div className="profile-section-heading"><h2>Thông tin cá nhân</h2><p>Cập nhật tên hiển thị và thông tin liên hệ của bạn.</p></div>
@@ -81,12 +81,15 @@ function ProfileWorkspace() {
         </form>
         <section className="profile-address-section" aria-labelledby="profile-address-title"><div className="profile-address-heading">
           <h2 id="profile-address-title">Địa chỉ lấy hàng mặc định</h2>
-          <button type="button" disabled={!profile || state.addressBusy} onClick={state.openAddress}>Quản lý sổ địa chỉ<CustomerHomeIcon name="arrow" /></button>
+          <button type="button" disabled={!profile || state.addressBusy || state.addressLoading || state.addressLoadError} onClick={state.openAddress}>Quản lý địa chỉ<CustomerHomeIcon name="arrow" /></button>
         </div>
-          {address ? <div className="profile-address-preview"><div><p className="profile-address-contact">{profile?.fullName}{profile?.phone && <> · {profileDisplayPhone(profile.phone)}</>}
+          {state.addressLoadError ? <div className="profile-address-preview profile-address-empty"><p role="alert">Chưa tải được địa chỉ lấy hàng.</p>
+            <button className="btn btn-outline" type="button" onClick={state.retryAddress}>Tải lại địa chỉ</button></div>
+            : state.addressLoading ? <div className="profile-address-preview profile-address-empty" role="status">Đang tải địa chỉ…</div>
+            : address ? <div className="profile-address-preview"><div><p className="profile-address-contact">{profile?.fullName}{profile?.phone && <> · {profileDisplayPhone(profile.phone)}</>}
             <span>Mặc định</span></p><p>{[address.details, address.street, address.area].filter(Boolean).join(', ')}</p></div><CustomerHomeIcon name="pin" /></div>
-            : <div className="profile-address-preview profile-address-empty"><p>{loading ? 'Đang tải địa chỉ…' : 'Chưa có địa chỉ lấy hàng mặc định.'}</p><CustomerHomeIcon name="pin" /></div>}
-          {address && <button className="profile-delete-address" type="button" disabled={state.addressBusy} onClick={() => void state.removeAddress()}>Xóa địa chỉ mặc định</button>}
+            : <div className="profile-address-preview profile-address-empty"><p>Chưa có địa chỉ lấy hàng mặc định.</p><CustomerHomeIcon name="pin" /></div>}
+          {address && !state.addressLoadError && !state.addressLoading && <button className="profile-delete-address" type="button" disabled={state.addressBusy} onClick={() => void state.removeAddress()}>Xóa địa chỉ mặc định</button>}
         </section>
       </> : <CustomerSecurityPanel canChangePassword={security.canChangePassword} emailVerified={security.emailVerified} />}
       {state.error && <p className="profile-feedback is-error" role="alert">{state.error}</p>}

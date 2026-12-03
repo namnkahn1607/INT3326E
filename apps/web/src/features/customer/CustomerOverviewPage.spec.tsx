@@ -252,7 +252,7 @@ describe('Shared Customer navigation', () => {
     const summary = menu.querySelector('summary')!
     expect(summary.getAttribute('aria-label')).toBe('Tài khoản')
     expect(menu.querySelector('button')?.textContent).toBe('Đăng xuất')
-    expect([...menu.querySelectorAll('a')].map(link => link.textContent)).toEqual(['Hồ sơ cá nhân', 'Sổ địa chỉ mặc định'])
+    expect([...menu.querySelectorAll('a')].map(link => link.textContent)).toEqual(['Hồ sơ cá nhân'])
     expect(menu.querySelector('.customer-account-chevron')?.textContent).toBe('▾')
     menu.open = true
     await act(async () => summary.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))

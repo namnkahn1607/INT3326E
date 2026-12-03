@@ -1,30 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { Icon } from '../../components/ui/Icon'
-import { DeliveryRider } from './DeliveryRider'
+import { DeliveryAuthLayout } from './DeliveryAuthLayout'
+import { AuthInputIcon, PasswordVisibility } from './AuthInputIcon'
 import { useAuth } from './useAuth'
 import { ROLE_HOME } from './session'
-import { useLoginTheme } from './login-theme'
 import { registerCustomer, registrationError, registrationErrors, type RegistrationFields } from './customer-registration'
-import './auth.css'
-import './login-experience.css'
-import './registration.css'
 
-const initial: RegistrationFields = { name: '', phone: '', email: '', password: '', confirmation: '' }
+const initial: RegistrationFields = { name: '', email: '', phone: '', password: '', confirmation: '' }
 const labels: Record<keyof RegistrationFields, string> = {
   name: 'Họ và tên', phone: 'Số điện thoại', email: 'Email', password: 'Mật khẩu', confirmation: 'Nhập lại mật khẩu',
 }
 const keys = Object.keys(initial) as (keyof RegistrationFields)[]
+const placeholders: Record<keyof RegistrationFields, string> = { name: 'Vui lòng nhập họ và tên', email: 'Email của bạn',
+  phone: 'Số điện thoại', password: 'Nhập mật khẩu', confirmation: 'Nhập lại mật khẩu' }
 
 export function RegisterPage() {
   const { user, loading, logout } = useAuth()
-  const { theme, toggleTheme } = useLoginTheme()
   const navigate = useNavigate()
   const [fields, setFields] = useState(initial)
   const [errors, setErrors] = useState<ReturnType<typeof registrationErrors>>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [visible, setVisible] = useState(false)
+  const [visible, setVisible] = useState({ password: false, confirmation: false })
   const [attempted, setAttempted] = useState(false)
   const sending = useRef(false), alive = useRef(true)
   const reviewed = useRef(new Set<keyof RegistrationFields>())
@@ -55,41 +52,32 @@ export function RegisterPage() {
     } catch (failure) { if (alive.current) setError(registrationError(failure)) }
     finally { sending.current = false; if (alive.current) setBusy(false) }
   }
-  return <main className="auth-page auth-login auth-register pf-dark" data-theme={theme}>
-    <div className="auth-login-shell">
-      <section className="auth-story" aria-label="ParcelFlow — Giao nhận bưu kiện">
-        <div className="auth-brand" translate="no"><Icon name="box" /><span className="auth-wordmark">ParcelFlow<i>.</i></span></div>
-        <div className="auth-story-copy"><h2>Bắt đầu hành trình<br /><span>giao nhận của bạn.</span></h2>
-          <p>Tạo đơn, theo dõi bưu kiện và nhận cập nhật trong một tài khoản.</p></div>
-        <div className="auth-story-art"><DeliveryRider scenery /></div>
-      </section>
-      <section className="auth-card auth-login-card" aria-labelledby="register-title">
-        <div className="registration-heading"><h1 id="register-title">Tạo tài khoản</h1>
-          <button type="button" className="registration-theme" onClick={toggleTheme} aria-pressed={theme === 'light'}
-            aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}><Icon name="sun" /></button></div>
-        <p className="auth-description">Dành cho khách hàng gửi bưu kiện.</p>
-        <form noValidate onSubmit={submit} aria-busy={busy}>
-          {keys.map(key => <div className="auth-field" key={key}>
-            <label htmlFor={'register-' + key}>{labels[key]}</label>
-            <input id={'register-' + key} name={key} required value={fields[key]} readOnly={busy || loading}
-              type={key === 'password' || key === 'confirmation' ? visible ? 'text' : 'password' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'}
+  return <DeliveryAuthLayout registration>
+        <header className="delivery-auth-heading"><h1 id="auth-title">Đăng ký</h1>
+          <p>Xin chào mừng đến với dịch vụ giao hàng trực tuyến</p></header>
+        <form className="delivery-auth-form" noValidate onSubmit={submit} aria-busy={busy || loading}>
+          <div className="delivery-auth-register-grid">{keys.map(key => <div className="delivery-auth-field" key={key}>
+            <label htmlFor={'register-' + key}>{labels[key]}</label><div className="delivery-auth-input">
+            <AuthInputIcon name={key === 'name' ? 'user' : key === 'email' ? 'mail' : key === 'phone' ? 'phone' : 'lock'} />
+            <input id={'register-' + key} name={key} required value={fields[key]} readOnly={busy || loading} placeholder={placeholders[key]}
+              type={key === 'password' || key === 'confirmation' ? visible[key] ? 'text' : 'password' : key === 'email' ? 'email' : key === 'phone' ? 'tel' : 'text'}
               autoComplete={key === 'name' ? 'name' : key === 'phone' ? 'tel' : key === 'email' ? 'email' : 'new-password'}
               autoCapitalize={key === 'email' ? 'none' : undefined} spellCheck={key === 'name'}
               maxLength={key === 'name' ? 100 : key === 'phone' ? 16 : key === 'email' ? 254 : 4096}
               aria-invalid={!!errors[key]} aria-describedby={errors[key] ? 'register-' + key + '-error' : key === 'password' ? 'register-password-hint' : undefined}
               onChange={event => change(key, event.target.value)}
               onBlur={() => { reviewed.current.add(key); setErrors(current => ({ ...current, [key]: registrationErrors(fields)[key] })) }} />
-            {key === 'password' && <small id="register-password-hint">Ít nhất 8 ký tự.</small>}
-            {errors[key] && <span className="auth-field-error" id={'register-' + key + '-error'}>{errors[key]}</span>}
-          </div>)}
-          <label className="registration-show-password"><input type="checkbox" checked={visible} onChange={event => setVisible(event.target.checked)} />Hiện mật khẩu</label>
-          {error && <p role="alert" tabIndex={-1} ref={alert}>{error}</p>}
-          <button className="auth-submit" type="submit" disabled={busy || loading}>
-            {busy ? <><span className="auth-spinner" aria-hidden="true" />Đang tạo tài khoản…</> : 'Đăng ký'}</button>
-          <span className="registration-progress" role="status">{busy ? 'Đang hoàn tất tài khoản. Vui lòng đợi.' : ''}</span>
+            {(key === 'password' || key === 'confirmation') && <PasswordVisibility visible={visible[key]} controls={'register-' + key}
+              label={key === 'confirmation' ? 'mật khẩu nhập lại' : 'mật khẩu'} disabled={busy || loading}
+              onToggle={() => setVisible(previous => ({ ...previous, [key]: !previous[key] }))} />}</div>
+            {key === 'password' && <p className="delivery-auth-register-note" id="register-password-hint">Ít nhất 8 ký tự.</p>}
+            {errors[key] && <p className="delivery-auth-field-error" id={'register-' + key + '-error'}>{errors[key]}</p>}
+          </div>)}</div>
+          {error && <p className="delivery-auth-error" role="alert" tabIndex={-1} ref={alert}>{error}</p>}
+          <button className="delivery-auth-submit auth-submit" type="submit" disabled={busy || loading}>
+            {busy ? <><span className="delivery-auth-spinner auth-spinner" aria-hidden="true" />Đang tạo tài khoản…</> : 'Đăng ký'}</button>
+          {busy && <p className="delivery-auth-progress registration-progress" role="status">Đang hoàn tất tài khoản. Vui lòng đợi.</p>}
         </form>
-        <p className="auth-help">Đã có tài khoản? {busy ? 'Vui lòng đợi đăng ký hoàn tất.' : <Link to="/login">Đăng nhập</Link>}</p>
-      </section>
-    </div>
-  </main>
+        <p className="delivery-auth-footer">Bạn đã có tài khoản? {busy ? 'Vui lòng đợi đăng ký hoàn tất.' : <Link to="/login">Đăng nhập ngay</Link>}</p>
+  </DeliveryAuthLayout>
 }

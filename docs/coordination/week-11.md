@@ -298,3 +298,26 @@ Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Drive
 - Kiểm local 221 test API liên quan đạt qua Nest HTTP/PGlite/Firebase fixture;
   typecheck API/web đạt. Năm file SQL chạy chung và OpenAPI đủ route/schema.
   Không chạy toàn bộ test hoặc chụp ảnh; không triển khai Cloud.
+
+## Đăng nhập/đăng ký màu cam — 04/12/2026
+
+- Theo mẫu mới, login/register nền trắng/cam, chung ảnh tách nền và desktop
+  50/50; register thu form còn 420px, input50px. Chỉ email, không thêm username;
+  register giữ 5 trường, quy tắc và payload backend hiện có.
+- Thêm callback tách UI/adapters, ghi nhớ phiên, reset email và OAuth Firebase;
+  vẫn chờ role backend. Bỏ intro mở web; không sửa Admin/Driver hoặc tự gán đơn.
+- Local đạt 65 test auth liên quan, lint/build web; DOM desktop/mobile không
+  tràn ngang, desktop form gọn trong viewport. Không chụp ảnh/kiểm tổng thể.
+- Test đăng ký UI → Nest → PGlite riêng đạt 1/1 với Firebase fixture.
+- Chưa nghiệm thu OAuth thật, cấu hình Meta/Firebase hoặc triển khai Cloud.
+  [Cấu hình và giới hạn](../features/auth-orange.md).
+
+## Customer: tải hồ sơ và bỏ trang địa chỉ riêng — 04/12/2026
+
+- Chẩn đoán thực tế: web5173 đang gọi API Cloud; các route hồ sơ settings,
+  default-address, customers/me và customer/profile đều404 với phiên Customer.
+  Chưa deploy revision Customer hoặc chạy SQL003/004 trên database Cloud.
+- Bỏ page địa chỉ riêng/menu avatar, URL cũ redirect replace về profile.
+  Tách đọc hồ sơ/địa chỉ, thử lại độc lập; không giả địa chỉ trống khi API lỗi.
+- 62 test web liên quan, lint/typecheck web đạt local, không chụp ảnh hoặc
+  kiểm tổng thể. [Chi tiết](../features/customer-profile.md).

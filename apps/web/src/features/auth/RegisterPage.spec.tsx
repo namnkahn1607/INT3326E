@@ -40,11 +40,12 @@ describe('Customer registration form', () => {
     await fill(); expect(node.querySelectorAll('[aria-invalid=true]')).toHaveLength(0)
     await change('password', 'Another-password'); expect(node.querySelector('#register-confirmation-error')).not.toBeNull()
   })
-  it('shows password without submitting and shares saved light/dark preference with login', async () => {
+  it('toggles each password independently without submitting and keeps both screens light', async () => {
     await render(); await fill()
-    await act(async () => node.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
+    await act(async () => node.querySelector<HTMLButtonElement>('[aria-label="Hiện mật khẩu"]')!.click())
     expect(node.querySelector<HTMLInputElement>('[name=password]')!.type).toBe('text'); expect(register).not.toHaveBeenCalled()
-    await act(async () => node.querySelector<HTMLButtonElement>('.registration-theme')!.click())
+    expect(node.querySelector<HTMLInputElement>('[name=confirmation]')!.type).toBe('password')
+    expect(node.querySelector('.registration-theme')).toBeNull()
     expect(node.querySelector('main')?.dataset.theme).toBe('light')
     await act(async () => node.querySelector<HTMLAnchorElement>('a[href="/login"]')!.click())
     expect(node.querySelector('main')?.dataset.theme).toBe('light')

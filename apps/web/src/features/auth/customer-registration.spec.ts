@@ -2,18 +2,36 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { registerCustomer, registrationErrors, registrationError, type RegistrationFields } from './customer-registration'
 
-const sdk = vi.hoisted(() => ({ auth: { currentUser: null as null | { uid: string; email: string; getIdToken: ReturnType<typeof vi.fn> } },
-  create: vi.fn(), signIn: vi.fn(), backend: vi.fn() }))
+const sdk = vi.hoisted(() => ({ auth: { currentUser: null as null | { uid: string; email: string; getIdToken: ReturnType<typeof vi.fn>; providerData?: { providerId: string }[] } },
+  create: vi.fn(), signIn: vi.fn(), backend: vi.fn(), link: vi.fn(), credential: vi.fn() }))
 vi.mock('./firebase', () => ({ getClientAuth: () => sdk.auth }))
-vi.mock('firebase/auth', () => ({ createUserWithEmailAndPassword: sdk.create, signInWithEmailAndPassword: sdk.signIn }))
+vi.mock('firebase/auth', () => ({ createUserWithEmailAndPassword: sdk.create, signInWithEmailAndPassword: sdk.signIn,
+  EmailAuthProvider: { credential: sdk.credential }, linkWithCredential: sdk.link }))
 vi.mock('../../api/client', async importOriginal => ({ ...await importOriginal<typeof import('../../api/client')>(), apiClient: sdk.backend }))
 const fields: RegistrationFields = { name: ' Khách hàng ', phone: '0900000000', email: 'New@customer.test ', password: 'Valid-password', confirmation: 'Valid-password' }
 const account = () => ({ uid: 'new-user', email: 'new@customer.test', getIdToken: vi.fn().mockResolvedValue('private-id-token') })
 beforeEach(() => {
+  sdk.link.mockReset().mockResolvedValue(undefined); sdk.credential.mockReset().mockReturnValue('password-credential')
   sdk.auth.currentUser = null; sdk.create.mockReset().mockResolvedValue({ user: account() }); sdk.signIn.mockReset().mockResolvedValue({ user: account() })
   sdk.backend.mockReset().mockResolvedValue({ uid: 'new-user', email: 'new@customer.test', role: 'CUSTOMER' })
 })
 describe('Customer registration orchestration', () => {
+  it('sets the entered password on the same social identity before completing its business profile', async () => {
+    sdk.auth.currentUser = { ...account(), providerData: [{ providerId: 'google.com' }] }
+    await registerCustomer(fields)
+    expect(sdk.credential).toHaveBeenCalledWith('new@customer.test', fields.password)
+    expect(sdk.link).toHaveBeenCalledWith(sdk.auth.currentUser, 'password-credential')
+    expect(sdk.backend).toHaveBeenCalledOnce(); expect(sdk.create).not.toHaveBeenCalled()
+  })
+  it('does not provision when social credential linking fails or the active account changes', async () => {
+    sdk.auth.currentUser = { ...account(), providerData: [{ providerId: 'facebook.com' }] }
+    sdk.link.mockRejectedValueOnce({ code: 'auth/network-request-failed' })
+    await expect(registerCustomer(fields)).rejects.toMatchObject({ code: 'auth/network-request-failed' })
+    expect(sdk.backend).not.toHaveBeenCalled()
+    sdk.link.mockImplementationOnce(async () => { sdk.auth.currentUser = { ...account(), uid: 'another' } })
+    await expect(registerCustomer(fields)).rejects.toMatchObject({ code: 'auth/account-mismatch' })
+    expect(sdk.backend).not.toHaveBeenCalled()
+  })
   it('sends credentials only to Firebase and sends only the profile to the authenticated registration endpoint', async () => {
     const user = account(); sdk.create.mockResolvedValue({ user })
     await registerCustomer(fields)

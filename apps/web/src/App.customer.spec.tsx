@@ -44,7 +44,17 @@ it.each(['/customer', '/customer/create', '/customer/shipments', '/customer/ship
       .toEqual(['/customer', '/customer/shipments', '/customer/notifications'])
     expect(node.querySelector('.customer-layout')?.getAttribute('data-theme')).toBe('light')
     expect(node.querySelector('.customer-account-avatar')?.textContent).toBe('PE')
+    expect(node.querySelector('.customer-account-panel a[href="/customer/addresses"]')).toBeNull()
   })
+
+it('replaces the removed standalone address page with personal profile', async () => {
+  await mount('/customer/addresses', '/customer/shipments')
+  expect(node.querySelector('[data-location]')?.textContent).toBe('/customer/profile')
+  expect(node.querySelector('.customer-profile-workspace')).not.toBeNull()
+  expect(node.querySelector('.page-title')?.textContent).not.toBe('Sổ địa chỉ mặc định')
+  await act(async () => node.querySelector<HTMLButtonElement>('[data-location] + button')!.click())
+  expect(node.querySelector('[data-location]')?.textContent).toBe('/customer/shipments')
+})
 
 it('redirects history with its filters and replaces the obsolete browser-history entry', async () => {
   await mount('/customer/history?status=DELIVERED&trackingNumber=PF20261018ABC234', '/customer/profile')
