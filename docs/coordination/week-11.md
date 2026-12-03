@@ -413,3 +413,30 @@ Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Drive
   chung sáu file SQL trong PGlite và 60 kịch bản Edge với Auth/API giả lập,
   gồm đổi ảnh và tải lại ở 320 px.
   Cập nhật PR #105 vào `develop1`. Cloud cần SQL `005-driver-avatars.sql`.
+
+## Tích hợp auth và PR Driver #97–#105 — 04/12/2026
+
+Theo yêu cầu người dùng, tích hợp `tuan-frontend` (login/register cam, bỏ intro,
+Customer profile/menu fixes) cùng 7 PR của AkaLissandra: #97, #98, #101, #102,
+#103, #104, #105; bao gồm cập nhật avatar mới `ae994ba` của #105.
+
+Xử lý xung đột để giữ đủ tìm kiếm theo địa chỉ/tên có dấu hoặc không dấu,
+ba tab đơn, cursor khóa từ khóa/tab, Thỏ và Việc hôm nay dùng chung lượt đọc,
+GPS tự khôi phục cùng nút bật/tắt có khóa khi đang giao, logo sáng/tối và menu
+avatar. Sau chấp nhận đơn, quay về Đơn đang xử lý làm mới Việc hôm nay.
+Giữ API phân công trực tiếp tương thích; đề nghị thủ công qua luồng 30 giây.
+
+Kiểm local: 270 test web liên quan, 246 test API liên quan đạt; 17 ca vận đơn
+và 1 ca đăng ký tích hợp UI → Nest/PGlite đạt với Firebase fixture. Kiểm thêm
+avatar Driver/Customer sau cập nhật #105; kết quả chi tiết trong báo cáo.
+Typecheck API/web, lint web và build web đạt. Các cảnh báo lint API có sẵn
+không được nới; bundle web vẫn có cảnh báo kích thước. Kiểm các migration
+và OpenAPI giữ mọi path/schema của các nhánh. Không chạy `npm run check`
+tổng thể hoặc tạo ảnh minh chứng theo yêu cầu người dùng.
+
+Chưa deploy Cloud hoặc áp dụng migration. Khi triển khai cần đối chiếu tên
+đầy đủ: `005-manual-dispatch-offers.sql` và `005-driver-avatars.sql` là hai file
+khác nhau, cùng cần chạy một lần sau các phụ thuộc hiện có. Giữ nguyên
+giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS/Cloud thật.
+
+[Báo cáo tích hợp](features/driver-auth-integration-20261204.md).
