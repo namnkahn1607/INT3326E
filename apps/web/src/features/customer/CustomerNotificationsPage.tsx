@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
 import { getNotifications } from '../../api/endpoints/notifications'
@@ -7,12 +7,13 @@ import { usePolledResource } from '../../hooks/usePolledResource'
 import { formatDateTime } from '../../utils'
 import { useAuth } from '../auth/useAuth'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
+import { useCustomerNotifications } from './customer-notifications'
 import './customer-api.css'
 
 export function CustomerNotificationsPage() {
   const { user, loading } = useAuth()
   if (loading) return <DataSkeleton label="Đang kiểm tra phiên đăng nhập." />
-  if (!user || user.role !== 'CUSTOMER') return <p role="alert">Cần đăng nhập bằng tài khoản Customer.</p>
+  if (!user || user.role !== 'CUSTOMER') return <p role="alert">Vui lòng đăng nhập bằng tài khoản khách hàng.</p>
   return <Notifications key={user.id} />
 }
 
@@ -20,8 +21,8 @@ function notificationError(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
     if (error.status === 403) return 'Tài khoản không có quyền xem thông báo này.'
-    if (error.code === 'USER_NOT_PROVISIONED') return 'Tài khoản chưa được liên kết dữ liệu nghiệp vụ.'
-    if (error.code === 'INVALID_RESPONSE') return 'Máy chủ trả thông báo chưa đúng định dạng.'
+    if (error.code === 'USER_NOT_PROVISIONED') return 'Tài khoản chưa sẵn sàng sử dụng. Vui lòng liên hệ bộ phận hỗ trợ.'
+    if (error.code === 'INVALID_RESPONSE') return 'Chưa tải được thông báo. Vui lòng thử lại sau.'
   }
   return 'Chưa tải được thông báo. Kiểm tra kết nối và thử lại.'
 }
@@ -32,12 +33,17 @@ function Notifications() {
   const load = useCallback((signal: AbortSignal) => getNotifications(cursor, signal), [cursor])
   const state = usePolledResource(load, JSON.stringify([cursor]), 10_000)
   const page = state.data
+  const { markRead } = useCustomerNotifications()
+  useEffect(() => {
+    if (page) markRead(page.data.map(item => item.id))
+  }, [page, markRead])
   return <div className="page-container customer-api-page customer-notifications-page">
     <div className="page-header"><h1 className="page-title">Thông báo</h1>
       <button className="btn btn-outline" type="button" disabled={state.loading || state.refreshing} onClick={state.refresh}>
         {state.refreshing ? 'Đang cập nhật…' : 'Làm mới'}
       </button>
     </div>
+    <p className="customer-helper">Thông báo đã xem được ghi nhớ trên trình duyệt này.</p>
     {state.loading && <DataSkeleton label="Đang tải thông báo." />}
     {state.error && <div className="notification-error" role="alert"><p>{notificationError(state.error)}</p>
       <button className="btn btn-outline" type="button" onClick={state.refresh}>Thử lại</button></div>}

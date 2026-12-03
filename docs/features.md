@@ -1,5 +1,85 @@
 # Danh sách tính năng và trạng thái
 
+## Tích hợp Customer vào develop1 — 04/12/2026
+
+Merge `tuan-frontend` cùng API Customer và tự động phân công đã có trên
+`develop1`. Giữ cả hai module Customer, mọi route/hợp đồng cũ và nguyên logic
+tự động phân công. Kiểm local 221 test API liên quan qua Nest/PGlite với
+Firebase fixture, typecheck API/web đạt. Năm file SQL 001/002/hai file 003/004
+chạy chung trong PGlite; OpenAPI giữ route/schema của cả hai nhánh.
+Không chạy lại kiểm tổng thể hoặc chụp ảnh theo yêu cầu người dùng. Chưa deploy Cloud.
+
+Nâng cấp sản phẩm ngày 04/12/2026 theo yêu cầu người dùng: backend có
+`GET/PATCH /v1/customer/profile` và `GET /v1/customer/overview`. Hồ sơ đọc tên/điện
+thoại nghiệp vụ, chỉ sửa trường được phép; tổng quan tính toàn bộ đơn đúng chủ,
+tìm được đơn đang xử lý ngoài 20 đơn gần nhất. 64 test Nest HTTP/PGlite đạt với
+Firebase fixture, gồm schema enum Cloud riêng. `npm run check` chạy lại đạt:
+201 Worker/shared/load, 2 health, 595 API, 695 web (137 skipped theo điều kiện).
+Lượt đầu timeout ở test Worker LT06 cũ, chạy riêng 2/2 và gate lại đạt mà không
+sửa test/timeout. Chưa kết luận Cloud. Không sửa frontend.
+Integration hiện có UI → Nest HTTP → PGlite đạt 19/19 sau bổ sung module Customer.
+[Contract và roadmap mới](features/product-upgrade.md) · [Bàn giao](features/customer-api-handoff.md).
+
+## Hồ sơ Customer và backend — 04/12/2026
+
+Đã triển khai local giao diện hồ sơ theo mẫu với sidebar hai tab, sửa thông
+tin cá nhân/tên cửa hàng, upload/xóa ảnh và địa chỉ lấy hàng kèm tọa độ qua API.
+Đổi mật khẩu dùng Firebase xác thực lại; không giả trạng thái SĐT đã xác thực.
+SQL 004 bổ sung settings/ảnh riêng tư, chưa áp dụng Cloud. Không can thiệp gán đơn.
+[Phạm vi và triển khai](features/customer-profile.md).
+Kiểm liên quan local: 95 test API Customer qua Nest HTTP/PGlite với Firebase
+fixture, 103 test web; typecheck API/web và lint web đạt. DOM desktop gọn
+trong viewport; mobile 390px không tràn ngang. Không chụp ảnh minh chứng.
+Chưa chạy lại kiểm tổng thể theo yêu cầu người dùng; chưa nghiệm thu Cloud.
+
+## Customer API tự phục vụ — 04/12/2026
+
+Đã triển khai API hồ sơ, địa chỉ mặc định, unread count/receipt và tìm đơn theo
+mã, tên hoặc SĐT. Có schema bổ sung 003, quyền theo Customer hiện tại và batch
+receipt atomic. Không đổi luồng tạo/phân công hoặc tự động gán đơn. Chưa deploy
+Cloud hoặc chuyển frontend từ localStorage sang API mới.
+[Phạm vi, hợp đồng và kiểm chứng](features/customer-api.md).
+Kiểm local đạt `npm run check`: 201/2/608/727 test, 137 skipped; có 77 ca
+Customer API qua Nest HTTP/PGlite và kiểm OpenAPI 12 mẫu. Firebase là fixture.
+Hồi quy web → Nest/PGlite đạt 19/19; không nâng trạng thái Cloud.
+
+## Layout Customer thống nhất — 04/12/2026
+
+Đã triển khai local: mọi trang `/customer` dùng layout chung sáng, navbar ba
+tab, CTA than đậm và avatar dropdown. Đường dẫn Lịch sử chuyển về Đơn hàng,
+giữ bộ lọc. Có hồ sơ từ tài khoản hiện có, badge chưa đọc và địa chỉ mặc định
+lưu riêng từng tài khoản trên trình duyệt theo lựa chọn người dùng. Địa chỉ
+điền sẵn vào form tạo đơn; giao diện dùng tiếng Việt và ẩn mã tài khoản nội bộ.
+Tổng quan đã chỉnh theo ảnh: lời chào `fullName`/“bạn”, hero tiếng Việt,
+copy mã vận đơn có phản hồi và giữ bốn bước giao hàng. Các lời gọi API và tìm
+kiếm hiện có giữ nguyên; tìm theo tên/SĐT chờ Customer API.
+Kiểm local đạt `npm run check`: 201/2/531/727 test, 137 skipped; Chrome fixture
+390/768/1366px đạt; integration Nest/PGlite 19/19. Firebase/địa chỉ là fixture.
+Chưa deploy hoặc nâng trạng thái Cloud. [Chi tiết và kiểm tra](features/customer-frontend.md#layout-customer-thống-nhất--04122026).
+
+Đăng ký Customer (yêu cầu bổ sung 03/12/2026): backend có
+`POST /v1/auth/register-customer`, xác minh Firebase, liên kết DATA01 và cấp claim
+CUSTOMER cố định; retry không tạo trùng, không đổi quyền tài khoản hiện có.
+28 test đăng ký Nest HTTP/PGlite với Firebase fixture đạt; chưa nghiệm thu Cloud.
+
+Frontend có `/register` và liên kết từ đăng nhập, form Customer cùng theme,
+validation và thử lại sau lỗi; hoàn tất quay về đăng nhập với thông báo thành công.
+Gate toàn repo đạt (201/2/531/695, 137 skipped), integration 19/19; Chrome
+390/1440px sáng/tối đạt với Firebase fixture và API/SQL local thật.
+[Đặc tả, triển khai và ảnh](features/customer-registration.md). Chưa deploy Cloud.
+
+TV3 ngày 04/12/2026: đưa bộ frontend local vào nhánh `tuan` từ `develop1@f59e514`:
+phân công chọn tài xế trước, xác nhận trong dialog, tải thêm khi cuộn và xếp các
+đơn đã tải theo khoảng cách; bản đồ rộng, bộ lọc gọn và marker xe theo trạng thái
+GPS tạm quy ước. Giữ các cập nhật Driver trên develop1 bằng merge ba chiều.
+Gate `npm run check` local đạt (201 Worker/shared/load, 2 health, 503 API,
+679 web; 137 ca cần môi trường riêng bị bỏ qua). Chưa deploy Hosting.
+
+Cùng lượt tích hợp: đăng nhập/intro dùng ảnh xe nền trong suốt, form gọn hơn,
+nút sáng/tối lưu riêng và giữ dữ liệu nhập; vạch màu Admin/Customer theo vai trò.
+Integration UI → Nest HTTP → PGlite đạt 18/18 trên bộ frontend kết hợp này.
+Đăng ký Customer mới đang được giữ riêng, chưa nằm trong hai commit UI.
+
 Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ đổi trạng thái khi lệnh kiểm tra đã chạy đạt trong đúng môi trường ghi ở cột đó. Cập nhật file này trong cùng PR với thay đổi code.
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
@@ -13,8 +93,9 @@ chí đặc tả v1.4. [Báo cáo baseline](evidence/gps-ingest-load/week-11-bas
 
 UI02 ngày 03/12/2026: Driver tìm theo mã vận đơn đầy đủ hoặc một phần địa chỉ
 lấy, địa chỉ giao hay tên người nhận, có dấu hoặc không dấu. Kết quả áp dụng
-bộ lọc trạng thái và có phân trang. Đạt local với 18/18 ca tích hợp Nest/PGlite
-và 58/58 kịch bản Edge với Auth/API giả lập. Còn nghiệm thu trên Hosting.
+bộ lọc trạng thái và có phân trang. Sau khi cập nhật PR #97 theo `develop1`
+ngày 04/12, đạt local 22/22 ca tích hợp Nest/PGlite với Firebase giả lập và
+58/58 kịch bản Edge với Auth/API giả lập. Còn nghiệm thu trên Hosting.
 [Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-được-phân-công).
 
 AC07/UI02 ngày 03/12/2026: Driver có thể chọn nhanh lý do giao thất bại hoặc
@@ -262,3 +343,7 @@ bản gốc trong DLQ, không đổi schema/IAM/secret, không deploy code API. 
 toàn repo đạt ngày 18/11 trên `c344f50` đã tích hợp `develop@ef93b55`
 (166 Worker/shared/load, 465 API, 584 web, 2 health;
 125 ca môi trường bỏ qua). Marker Customer/Admin còn thuộc checkpoint nhóm.
+
+## Nâng cấp điều phối tự động — 04/12/2026
+
+Backend/Admin dùng một luồng đề nghị → quyết định → phân công; hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có một nút tự gán trên toolbar, không thêm panel lớn. Đạt local: `npm run check` (1.593 test đạt, 137 ca môi trường riêng bỏ qua), tích hợp Nest/PGlite 22/22; Chrome fixture 390/768/1440px sáng/tối. Chưa nối UI/GPS Driver, chưa deploy Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).

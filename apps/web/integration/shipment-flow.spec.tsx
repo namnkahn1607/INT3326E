@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiClient } from '../src/api/client'
 import { assignShipment, createShipment, deliverShipment, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
 import { getShipmentTracking } from '../src/api/endpoints/tracking'
 import { getNotifications } from '../src/api/endpoints/notifications'
@@ -42,8 +43,20 @@ let failDetail = false
 let requests: { method: string; path: string; status?: number }[] = []
 const nativeFetch = globalThis.fetch
 
-beforeAll(async () => { server = await startServer() })
-afterAll(async () => { await server?.close() })
+const originalShow = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
+const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close')
+beforeAll(async () => {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value(this: HTMLDialogElement) { this.open = true } })
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value(this: HTMLDialogElement) { this.open = false } })
+  server = await startServer()
+})
+afterAll(async () => {
+  await server?.close()
+  for (const [name, descriptor] of [['showModal', originalShow], ['close', originalClose]] as const) {
+    if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, name, descriptor)
+    else Reflect.deleteProperty(HTMLDialogElement.prototype, name)
+  }
+})
 beforeEach(async () => {
   await server.reset()
   session.actor = 'customer'; session.saveAddress = null
@@ -120,10 +133,12 @@ async function create(overrides: Partial<typeof payload> = {}) {
   session.actor = 'customer'
   return createShipment({ ...payload, ...overrides }, crypto.randomUUID())
 }
-async function assignment(id: string) {
+async function assignment(id: string, driver = 'driver1', canSubmit = true) {
   await mount('/admin/assignment?shipmentId=' + id, 'admin')
   await eventually(() => expect(button('driver1').disabled).toBe(false))
-  await click('driver1'); await click('Xem lại phân công')
+  await click(driver); await click('Xác nhận lựa chọn')
+  await eventually(() => expect(node.querySelector('.assignment-dialog .admin-shipment-detail')).not.toBeNull())
+  expect(button('Xác nhận phân công').disabled).toBe(!canSubmit)
 }
 const assignmentPosts = () => requests.filter(request => request.method === 'POST' && request.path.endsWith('/assign'))
 async function effects() {
@@ -161,7 +176,10 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     await eventually(() => expect(node.querySelector('.shipment-history')?.textContent).toContain('Đã tạo đơn'))
     await follow('Phân công tài xế')
     await eventually(() => expect(button('driver1').disabled).toBe(false))
-    expect(node.querySelector('.admin-shipment-detail')?.textContent).toContain(trackingNumber)
+    expect(node.querySelector('.admin-shipment-detail')).toBeNull()
+    await click('driver1'); await click('Xác nhận lựa chọn')
+    await eventually(() => expect(node.querySelector('.assignment-dialog .admin-shipment-detail')?.textContent).toContain(trackingNumber))
+    expect(assignmentPosts()).toHaveLength(0)
     expect(await effects()).toEqual({ shipments: 1, events: 0, notifications: 0 })
   })
 
@@ -169,17 +187,19 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     const shipment = await create()
     await assignment(shipment.id); await click('Xác nhận phân công')
     await eventually(() => expect(node.textContent).toContain('Máy chủ đã xác nhận'))
-    await eventually(() => expect(button('driver1').disabled).toBe(false))
-    await click('driver1')
-    expect(button('Xem lại phân công').disabled).toBe(true)
+    expect(node.querySelector('dialog')).toBeNull()
+    await assignment(shipment.id, 'driver1', false)
     expect(assignmentPosts()).toHaveLength(1)
-    await click('driver2'); await click('Xem lại phân công'); await click('Xác nhận phân công')
+    await click('Hủy'); await click('driver2'); await click('Xác nhận lựa chọn')
+    await eventually(() => expect(button('Xác nhận phân công').disabled).toBe(false))
+    await click('Xác nhận phân công')
     await eventually(() => expect(node.querySelector('.admin-api-message[role=status]')?.textContent).toContain('driver2'))
     expect(assignmentPosts()).toHaveLength(2)
     expect(await effects()).toEqual({ shipments: 1, events: 2, notifications: 2 })
     await mount('/customer/shipments/' + shipment.id)
     await eventually(() => expect(node.querySelector('.shipment-history')?.textContent).toContain('Đã gán lại tài xế'))
-    expect(node.querySelector('.shipment-history')?.textContent).toContain(userId(4))
+    expect(node.querySelector('.shipment-history')?.textContent).toContain('Người thực hiện: Quản trị viên')
+    expect(node.querySelector('.shipment-history')?.textContent).not.toContain(userId(4))
     for (const [actor, expected] of [['driver1', 403], ['driver2', 200], ['other', 403]] as const) {
       const response = await fetch(server.base + '/shipments/' + shipment.id, { headers: { Authorization: 'Bearer ' + actor } })
       expect(response.status).toBe(expected)
@@ -192,7 +212,7 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     await click('Xác nhận phân công')
     await eventually(() => expect(node.textContent).toContain('Đã đọc lại trạng thái hiện tại'))
     expect(node.textContent).not.toContain('Máy chủ đã xác nhận')
-    expect(button('Xem lại phân công').disabled).toBe(true)
+    expect(button('Xác nhận phân công').disabled).toBe(true)
     expect(assignmentPosts()).toHaveLength(1)
     expect(await effects()).toEqual({ shipments: 1, events: 1, notifications: 1 })
   })
@@ -205,7 +225,7 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     expect(assignmentPosts()).toHaveLength(1)
     expect(assignmentPosts()[0].status).toBe(503)
     expect(await effects()).toEqual({ shipments: 1, events: 0, notifications: 0 })
-    expect(button('Xem lại phân công').disabled).toBe(true)
+    expect(button('Xác nhận phân công').disabled).toBe(true)
   })
 
   it('keeps writes locked after failed reconciliation; the recovery action only reads', async () => {
@@ -213,7 +233,7 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     loseAssignmentResponse = true; failDetail = true
     await click('Xác nhận phân công')
     await eventually(() => expect(node.textContent).toContain('thao tác ghi đang bị khóa'))
-    expect(button('Xem lại phân công').disabled).toBe(true)
+    expect(button('Xác nhận phân công').disabled).toBe(true)
     failDetail = false
     await click('Đọc lại chi tiết')
     await eventually(() => expect(node.textContent).toContain('Đã đọc lại trạng thái hiện tại'))
@@ -223,12 +243,12 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
 
   it('reads current state after a real 409 when pickup happens after review', async () => {
     const shipment = await create(); await assignment(shipment.id)
-    // There is no Pickup handler yet; only the isolated fixture advances the persisted state.
+    // Advance the isolated order after review to exercise a concurrent pickup conflict.
     await server.query(`UPDATE shipments SET status='PICKED_UP', "driverId"=$2 WHERE id=$1`, [shipment.id, userId(3)])
     await click('Xác nhận phân công')
     await eventually(() => expect(node.textContent).toContain('Đã đọc lại trạng thái hiện tại'))
     expect(assignmentPosts()[0].status).toBe(409)
-    expect(button('Xem lại phân công').disabled).toBe(true)
+    expect(button('Xác nhận phân công').disabled).toBe(true)
     expect(node.textContent).toContain('không còn cho phép phân công')
     expect(await effects()).toEqual({ shipments: 1, events: 0, notifications: 0 })
   })
@@ -291,6 +311,10 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     const nextPage = requests.find(({ path }) => path.startsWith('/v1/shipments/search?limit=20&cursor='))!
     const cursor = new URL(nextPage.path, server.base).searchParams.get('cursor')!
     await expect(getShipments({ search: 'thi anh', cursor })).rejects.toMatchObject({ status: 400 })
+    await expect(getShipments({ cursor })).rejects.toMatchObject({ status: 400 })
+    await expect(apiClient('/shipments/search?search=thi+anh', {
+      method: 'POST', body: JSON.stringify({ search: 'thi anh' }), expectedStatus: 200,
+    })).rejects.toMatchObject({ status: 400 })
 
     await act(async () => {
       const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!

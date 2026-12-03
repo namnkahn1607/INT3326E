@@ -87,6 +87,17 @@ html:has(.app-experience.pf-dark), body:has(.app-experience.pf-dark) { backgroun
 html:has(.customer-layout[data-theme=light]), body:has(.customer-layout[data-theme=light]) { background: #ffffff; }
 body:has(.dashboard-drawer[open]) { overflow: hidden; }
 .pf-dark *, .pf-dark *::before, .pf-dark *::after { box-sizing: border-box; }
+.pf-dark.admin-layout { --workspace-top-line: #8b5cf6; }
+.pf-dark.customer-layout--premium { --workspace-top-line: #3b82f6; }
+.pf-dark:is(.admin-layout, .customer-layout--premium)::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: 4px;
+  z-index: 60;
+  background: var(--workspace-top-line);
+  pointer-events: none;
+}
 .pf-dark :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--dashboard-accent); outline-offset: 3px; box-shadow: none; }
 .pf-dark :is(button, a, input, select, textarea) { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease; }
 .pf-dark button { cursor: pointer; }
@@ -357,11 +368,6 @@ body:has(.dashboard-drawer[open]) { overflow: hidden; }
 .pf-dark .auth-login-card .auth-help { border-color: var(--dashboard-line); }
 .pf-dark .auth-intro-brand > div { color: var(--dashboard-text); font-weight: 600; }
 .pf-dark .auth-intro-skip { color: var(--dashboard-muted); }
-.pf-dark .delivery-illustration [stroke="#d7c8ee"] { stroke: #45414e; }
-.pf-dark .delivery-illustration [fill="#e4d8f6"], .pf-dark .delivery-illustration [fill="#ddd0ef"] { fill: #302c39; }
-.pf-dark .delivery-illustration [fill="#f7f2ff"], .pf-dark .delivery-illustration [fill="#faf7ff"] { fill: #c9c4d4; }
-.pf-dark .delivery-illustration [fill="#6d28d9"], .pf-dark .delivery-illustration [fill="#7c3aed"] { fill: #8872c5; }
-.pf-dark .delivery-illustration [fill="#30233e"] { fill: #55505e; }
 .pf-dark.dashboard-layout > main > :first-child { animation: dashboard-enter 220ms ease-out both; }
 @keyframes dashboard-enter { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 .pf-dark[data-theme=light] .customer-account-menu > summary { background: var(--dashboard-raised); }

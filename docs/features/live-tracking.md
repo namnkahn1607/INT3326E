@@ -64,13 +64,33 @@ Xem [bàn giao ETA frontend](tracking-eta-handoff.md) để biết mức mock/lo
 
 `/admin/live-map` dùng GET `/v1/drivers?limit=20&cursor=...`, giữ trang hiện tại
 khi polling. API11 parser dùng SC06; không quét các trang khác hoặc tự thêm query.
-Chuyển trang/tài khoản hủy read cũ. Thống kê và bộ lọc mới/cũ/thiếu GPS chỉ áp dụng
-trong trang đang hiển thị. Có số trang, số tài xế đã tải và thời điểm cập nhật.
+Chuyển trang/tài khoản hủy read cũ. Bộ lọc chỉ áp dụng trong trang đang hiển thị;
+giữ phân trang, không tự quét toàn bộ danh sách.
+
+Giao diện cập nhật 26/11: bỏ tiêu đề/mô tả, thời gian cập nhật và thống kê trên
+bản đồ; map tận dụng chiều cao viewport. Danh sách gọn gồm tên, số đơn và chấm
+trạng thái có nhãn truy cập/tooltip. Nút biểu tượng lọc mở bốn lựa chọn:
+Tất cả, Đang hoạt động, Đang dừng, Offline; hỗ trợ radio bàn phím, Escape và
+đóng khi bấm ngoài. Nút tải lại và phân trang nằm trong cột danh sách.
+
+Theo quy ước tạm đã được chấp thuận cho UI: GPS mới = xanh/Đang hoạt động;
+GPS quá 30s hoặc API báo cũ = vàng/Đang dừng; thiếu GPS = đỏ/Offline.
+Đây không phải tốc độ xe hay kết nối thực tế. Chấm và marker đổi màu khi GPS
+già đi kể cả trong lúc chờ poll. Marker fleet là ảnh xe máy chở bưu kiện;
+marker chi tiết đơn Customer/Admin giữ nguyên. Tài xế thiếu tọa độ chỉ có
+chấm đỏ trong danh sách, không tạo vị trí giả. Lọc Offline vẫn giữ nền map,
+không remount khi đổi bộ lọc. Lỗi API xóa danh sách/marker cũ như trước.
 
 activeShipmentCount không phải onlineFlag; không hiển thị điện thoại/biển số/đơn
 đang giao do tự suy đoán. Marker chỉ cho vị trí API trả về; missing không sinh điểm.
 Hết dữ liệu hoặc lỗi hiển thị rõ, không khôi phục danh sách minh họa cũ.
-Tên/tọa độ có bản chữ, marker nhận focus bàn phím; giữ reduced motion và theme Customer.
+Tên và trạng thái có nhãn truy cập, marker nhận focus bàn phím; giữ reduced
+motion, giao diện sáng/tối. Mobile đặt map phía trên danh sách cuộn gọn.
+
+Ba ảnh do người dùng cung cấp được tách nền trắng và bóng oval bằng imagegen
+built-in, lưu WebP giữ nguyên alpha tại `apps/web/src/assets/driver-markers/`
+(`active.webp`, `stopped.webp`, `offline.webp`). Ảnh có kích thước hiển thị
+40×46px trong vùng bấm 44×48px, không thêm nền trắng/viền bao; không đổi quy ước trạng thái hoặc tọa độ.
 
 API đọc đúng quyền/snapshot, lưu GPS SQL và chống trùng thuộc backend/Worker.
 Kết quả kiểm tra và điều kiện nối xem [bàn giao tracking](live-tracking-handoff.md).

@@ -9,6 +9,7 @@ import {
 import { Reflector } from '@nestjs/core';
 
 import { PUBLIC_KEY } from '../decorators/public.decorator';
+import { CUSTOMER_REGISTRATION } from '../decorators/customer-registration.decorator';
 
 import { AuthenticatedRequest } from '../interfaces/authenticated-request.interface';
 import {
@@ -36,7 +37,8 @@ export class FirebaseAuthGuard implements CanActivate {
     const token = this.extractBearerToken(request.headers.authorization);
 
     try {
-      request.user = await this.tokenVerifier.verify(token);
+      const registration = this.reflector.get<boolean>(CUSTOMER_REGISTRATION, context.getHandler());
+      request.user = registration ? await this.tokenVerifier.verify(token, true) : await this.tokenVerifier.verify(token);
       return true;
     } catch (error) {
       if (error instanceof ServiceUnavailableException) {

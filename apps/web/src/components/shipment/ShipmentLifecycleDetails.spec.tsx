@@ -26,7 +26,7 @@ it('does not invent history and retains failure reason/actor or delivery notes',
   await act(async () => root.render(<ShipmentLifecycleDetails shipment={{ ...shipmentFixture, status: 'DELIVERY_FAILED',
     failureReason: 'Lý do gốc', failedByRole: 'DRIVER', failedByUserId: 'usr_actor', statusHistory: [] }} />))
   expect(node.querySelector('li')).toBeNull()
-  expect(node.textContent).toContain('Chưa có lịch sử')
+  expect(node.textContent).toContain('Chưa có cập nhật về hành trình giao hàng')
   expect(node.textContent).toContain('Lý do gốc')
   expect(node.textContent).toContain('Tài xế · usr_actor')
   await act(async () => root.render(<ShipmentLifecycleDetails shipment={{ ...shipmentFixture, status: 'DELIVERED', proofOfDeliveryNotes: 'Đã bàn giao' }} />))

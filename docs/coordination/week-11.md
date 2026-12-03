@@ -1,5 +1,45 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV3 — API Customer cho đợt nâng cấp 04/12
+
+Người dùng mở phạm vi nâng cấp toàn diện và giao frontend Customer cho agent khác.
+Backend làm riêng trên `tuan`, có profile GET/PATCH và overview đếm toàn bộ đơn,
+giữ contract Auth/Shipments hiện có. 64 test API/PGlite/Firebase fixture đã đạt;
+gate toàn repo chạy lại đạt 201 Worker/shared/load, 2 health, 595 API, 695 web;
+137 ca môi trường riêng skipped. Lượt đầu timeout 5s ở test Worker LT06 cũ
+(chạy riêng 2/2 đạt, không sửa test/timeout). Chưa chạy Cloud hoặc migration. Tài liệu bàn giao tại
+[customer-api-handoff.md](../features/customer-api-handoff.md). Theo yêu cầu người
+dùng, hoàn tất lượt này rồi dừng, agent tiếp nhận phần Customer sau đó.
+
+Integration UI → Nest HTTP → PGlite hiện có đạt 19/19; không sửa frontend. Nhánh
+`tuan` chứa backend để agent tiếp nhận; không tự merge vào workspace frontend,
+không deploy API hoặc bắt đầu sổ địa chỉ/thông báo trong lượt này.
+
+## TV3 — đăng ký Customer, yêu cầu bổ sung 03/12
+
+Triển khai backend đăng ký và liên kết khách hàng trên nhánh `tuan`, sau khi bộ UI
+cũ đã tích hợp `develop1@f8ed070`. Chỉ tự đăng ký CUSTOMER; mật khẩu không đi qua API
+ParcelFlow. Test local kiểm role, dữ liệu sai, SQL/Firebase lỗi và retry; không
+tạo tài khoản thật hoặc thay cấu hình Cloud. Đây là phạm vi mới do người dùng giao.
+
+Frontend đăng ký và link Login đã hoàn tất local. Check toàn repo đạt
+201 Worker/shared/load, 2 health, 531 API, 695 web (137 skipped theo điều kiện);
+integration 19/19 và Chrome 390/1440px sáng/tối đạt. Ảnh và giới hạn môi trường
+tại [bàn giao đăng ký](../features/customer-registration.md). Cloud do TV5 triển khai
+API/web và xác nhận quyền custom claims trước lượt nghiệm thu thật.
+
+## TV3 — tích hợp frontend local ngày 04/12
+
+Theo yêu cầu người dùng, dùng nhánh `tuan` và đích tích hợp `develop1` cho bộ
+UI đang sửa local. Nhập thay đổi bằng merge ba chiều từ workspace chính, giữ
+code Driver mới trên `develop1@f59e514`; không đưa `.env.example`, script LT04
+đang dở hoặc phần đăng ký Customer mới vào lượt UI này. Gate toàn repo local
+đạt: 201 Worker/shared/load, 2 health, 503 API, 679 web; 137 skipped theo điều kiện
+môi trường. Không thay API, Worker, SQL, IAM hoặc deploy Cloud.
+
+Chia hai commit chức năng: Admin/phân công/bản đồ và đăng nhập/intro/theme.
+Integration sau nhập code đạt 18/18 (UI → Nest HTTP → PGlite, Firebase fixture).
+
 Mục lục [Điều phối theo tuần](README.md).
 
 Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu ETA và phân quyền, chuẩn bị kịch bản phục hồi. Phần dưới ghi điều phối các việc tồn sau khi chốt tuần 10 ngày 30/11.
@@ -63,6 +103,11 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   rỗng và xóa tìm kiếm ở 320, 390 và 1440 px. Còn kiểm trên Firebase Hosting.
 - `npm run check` đạt local với 1.369 ca đạt và 137 ca cần PostgreSQL thật hoặc
   Firebase emulator được bỏ qua.
+- Ngày 04/12, cập nhật PR #97 theo `develop1`. Giữ tìm kiếm mã, tên và số điện
+  thoại qua GET, và tìm kiếm địa chỉ của Driver qua POST. Kiểm lại local đạt
+  22/22 ca tích hợp Nest/PGlite với Firebase giả lập và 58/58 kịch bản Edge
+  với Auth/API giả lập, gồm kiểm cursor POST và quyền của Driver. `npm run check`
+  đạt local với 1.739 ca đạt và 137 ca cần môi trường riêng được bỏ qua.
 
 ## Chọn nhanh lý do giao thất bại ngày 03/12/2026
 
@@ -210,3 +255,64 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Kiểm local: `npm run check` đạt (Worker 201, e2e 2, API 503, web 663; tổng 1.369 test đạt). Có 137 test cần PostgreSQL/Firebase emulator bị bỏ qua vì chưa cấu hình môi trường này.
 - `npm run test:integration --workspace=@parcelflow/web` đạt 18/18 với Nest HTTP và SQL cô lập, Firebase fixture. Không dùng kết quả này thay nghiệm thu Cloud hay điện thoại thật.
 - NF05 vẫn không đạt ngưỡng p95 150 ms; tải đỉnh NF02 và các mục chưa đo vẫn giữ kết luận trong bảng NFR.
+
+## Tự động phân công — Tuấn, 04/12/2026
+
+Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Driver cho agent khác. Một luồng đề nghị và quyết định chung cho AUTO/CONFIRM; PAUSED và tắt chia sẻ loại khỏi tự gán. Admin chỉ có một nút tự gán trên toolbar. `npm run check` đạt local (1.593 test đạt, 137 ca môi trường riêng bỏ qua); tích hợp Nest/PGlite 22/22; Chrome fixture 390/768/1440px sáng/tối, bàn phím và reduced-motion đạt. [Bàn giao](../features/auto-dispatch.md) gồm API, migration 003 và runtime. Chưa triển khai Cloud; cần agent Driver nối và TV5 cấu hình rồi nghiệm thu thật.
+
+## Layout Customer thống nhất — 04/12/2026
+
+- TV3 chỉnh riêng cổng Customer: navbar ba tab, dropdown hồ sơ/địa chỉ/đăng xuất,
+  redirect Lịch sử giữ bộ lọc và design system sáng, CTA `#18181B`.
+- Theo yêu cầu bổ sung, dấu thông báo đã đọc và địa chỉ lấy hàng mặc định lưu
+  riêng từng tài khoản trên trình duyệt; chờ API để đồng bộ nhiều thiết bị.
+  Giữ guard, payload tạo đơn và luồng xác nhận; không thay backend hoặc Cloud.
+- Nội dung chuyển sang tiếng Việt tự nhiên; lịch sử Customer ẩn ID nội bộ,
+  Admin giữ dữ liệu đối soát. Giữ các commit đăng ký đã có trên `develop1`.
+- Làm trên nhánh `tuan-frontend`; chỉ merge `develop1` khi người dùng yêu cầu.
+  [Bàn giao và giới hạn kiểm chứng](../evidence/customer-layout-20261204/report.md).
+- Yêu cầu Tổng quan theo ảnh: đổi nội dung hero, lời chào dùng `fullName` hoặc
+  “bạn”, giữ API và truy vấn cũ. Thêm copy mã vận đơn với phản hồi rõ ràng,
+  kiểm local 1366/390px và giữ bốn bước ngang. Không làm Customer API đang
+  được giao cho agent BE; chờ nối tìm kiếm tên/SĐT sau khi có hợp đồng.
+- Kiểm local: `npm run check` đạt (201/2/531/727, 137 skipped), Chrome fixture
+  390/768/1366px không tràn ngang; copy đúng mã và badge 3 → ẩn sau khi đọc.
+  Integration Nest HTTP/PGlite 19/19, Firebase và địa chỉ fixture; chưa Cloud.
+
+## Customer API tự phục vụ — 04/12/2026
+
+- Theo yêu cầu bổ sung, triển khai module riêng cho hồ sơ Customer, địa chỉ
+  mặc định, unread count và receipt; mở rộng filter đọc đơn theo tên/SĐT/mã.
+- Thêm SQL 003; giữ nguyên schema 001/002, Worker, tạo đơn và luồng phân công.
+  Không can thiệp phần tự động gán đơn do agent khác làm.
+- Frontend chưa chuyển localStorage sang các endpoint mới; không tự upload
+  dữ liệu local. Chưa chạy migration/deploy trên Cloud.
+  [Bàn giao backend và kết quả kiểm](../features/customer-api.md).
+- `npm run check` đạt local (201/2/608/727, 137 skipped), gồm 77 Customer API
+  và hồi quy quyền/phân công hiện có. SQL là PGlite, Firebase fixture;
+  OpenAPI đạt 12 mẫu kiểm JSON Schema. Chưa nghiệm thu PostgreSQL server/Cloud.
+- Hồi quy web → Nest HTTP/PGlite đạt 19/19, Firebase fixture; chưa nối adapter
+  frontend mới hoặc chạy SQL 003 trên database dùng chung.
+
+## Hồ sơ Customer và backend — 04/12/2026
+
+- Giao diện hồ sơ hai tab, địa chỉ mặc định nằm trong thông tin cá nhân;
+  sửa hồ sơ/tên cửa hàng, ảnh đại diện và địa chỉ/tọa độ đều nối API.
+- Thêm SQL 004, xử lý ảnh WebP riêng tư bằng sharp; đổi mật khẩu qua Firebase
+  xác thực lại. Không đổi module phân công hoặc can thiệp agent gán đơn.
+- Kiểm local: 95 API Customer qua Nest HTTP/PGlite/Firebase fixture và 103 web;
+  typecheck API/web, lint web đạt. DOM desktop không cuộn, mobile 390px không tràn.
+  Không chụp ảnh; chỉ chạy kiểm tra liên quan theo yêu cầu người dùng.
+- Chưa áp dụng SQL 004 hoặc nghiệm thu Auth/Cloud thật. Chưa chạy lại
+  `npm run check` tổng thể; giữ làm lượt kiểm cuối khi người dùng yêu cầu.
+  [Phạm vi và triển khai](../features/customer-profile.md).
+
+## Merge tuan-frontend → develop1 — 04/12/2026
+
+- Theo yêu cầu người dùng, tích hợp Customer vào develop1; giữ API Customer
+  và tự động phân công đã có, không sửa logic tự gán hoặc màn hình Admin.
+- Giải quyết xung đột đăng ký module, diagnostic và tài liệu/OpenAPI bằng
+  cách giữ đủ chức năng của cả hai nhánh. README SQL liệt kê rõ hai file 003.
+- Kiểm local 221 test API liên quan đạt qua Nest HTTP/PGlite/Firebase fixture;
+  typecheck API/web đạt. Năm file SQL chạy chung và OpenAPI đủ route/schema.
+  Không chạy toàn bộ test hoặc chụp ảnh; không triển khai Cloud.

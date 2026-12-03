@@ -1,8 +1,8 @@
-import { parentPort } from 'node:worker_threads'
+import { parentPort, workerData } from 'node:worker_threads'
 import { startServer } from './server.mjs'
 
 try {
-  const server = await startServer()
+  const server = await startServer(workerData?.autoDispatch ?? false)
   parentPort.postMessage({ base: server.base })
   parentPort.on('message', async ({ id, action, args }) => {
     try {

@@ -4,15 +4,24 @@ import { MapContainer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet'
 import type { Coordinates } from '../../types/shipment-api'
 import { useReducedMotion } from '../../features/auth/motion'
 import { OsmBaseLayer } from './OsmBaseLayer'
+import activeVehicle from '../../assets/driver-markers/active.webp'
+import stoppedVehicle from '../../assets/driver-markers/stopped.webp'
+import offlineVehicle from '../../assets/driver-markers/offline.webp'
 import 'leaflet/dist/leaflet.css'
 import './tracking-map.css'
 
 export interface TrackingPin {
   id: string; label: string; position: Coordinates; kind: 'pickup' | 'dropoff' | 'fresh' | 'stale'
+  vehicleState?: 'active' | 'stopped' | 'offline'
 }
 const icons = Object.fromEntries(['pickup', 'dropoff', 'fresh', 'stale'].map(kind => [kind, divIcon({
   className: 'tracking-pin-shell', html: `<span class="tracking-pin tracking-pin--${kind}"></span>`,
   iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14],
+})]))
+const vehicleImages = { active: activeVehicle, stopped: stoppedVehicle, offline: offlineVehicle }
+const vehicleIcons = Object.fromEntries(Object.entries(vehicleImages).map(([state, src]) => [state, divIcon({
+  className: 'tracking-pin-shell', html: `<span class="fleet-vehicle-pin fleet-vehicle-pin--${state}"><img src="${src}" alt="" aria-hidden="true" width="40" height="46" draggable="false" /></span>`,
+  iconSize: [44, 48], iconAnchor: [22, 46], popupAnchor: [0, -44],
 })]))
 
 function Frame({ pins, scope, selectedId }: { pins: TrackingPin[]; scope: string; selectedId?: string }) {
@@ -25,9 +34,10 @@ function Frame({ pins, scope, selectedId }: { pins: TrackingPin[]; scope: string
     // Losing GPS during a read must not undo the user's pan or zoom.
     previous.current = { key, driverId: driverId ?? '' }
     const selected = pins.find(pin => pin.id === selectedId)
-    if (selected) map.setView([selected.position.lat, selected.position.lng], 14, { animate: !reduced })
+    // Fleet selection can be followed immediately by a filter or route change.
+    if (selected) map.setView([selected.position.lat, selected.position.lng], 14, { animate: !reduced && fixed.length > 0 })
     else map.fitBounds(latLngBounds(pins.map(pin => [pin.position.lat, pin.position.lng])), { padding: [36, 36], maxZoom: 15, animate: false })
-  }, [key, driverId, pins, selectedId, map, reduced])
+  }, [key, driverId, pins, selectedId, map, reduced, fixed.length])
   return null
 }
 
@@ -39,7 +49,7 @@ export function TrackingMap({ pins, scope, selectedId, onSelect }: {
     minZoom={1} maxZoom={20} zoomControl={false} scrollWheelZoom={false} className="tracking-leaflet-map">
     <OsmBaseLayer /><ZoomControl position="bottomright" />
     <Frame pins={pins} scope={scope} selectedId={selectedId} />
-    {pins.map(pin => <Marker key={pin.id} position={[pin.position.lat, pin.position.lng]} icon={icons[pin.kind]}
+    {pins.map(pin => <Marker key={pin.id} position={[pin.position.lat, pin.position.lng]} icon={pin.vehicleState ? vehicleIcons[pin.vehicleState] : icons[pin.kind]}
       alt={pin.label} title={pin.label} eventHandlers={{ click: () => onSelect?.(pin.id) }}>
       <Popup>{pin.label}</Popup>
     </Marker>)}

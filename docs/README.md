@@ -1,5 +1,9 @@
 # Tài liệu ParcelFlow
 
+Ngày 04/12/2026, người dùng mở đợt [nâng cấp sản phẩm toàn diện](features/product-upgrade.md).
+Đặc tả MVP là nền tảng tham khảo; yêu cầu nâng cấp, API mới và phân công FE/BE được
+ghi trong tài liệu nâng cấp. Trạng thái triển khai vẫn phải có bằng chứng local/Cloud.
+
 Đọc [nguồn yêu cầu hiện hành](contracts/spec-baseline.md) trước. Đặc tả PF SPEC 01 định nghĩa sản phẩm đích; code xác định phần đã triển khai. Báo cáo cũ ghi kết quả tại một thời điểm: khi gặp "chưa triển khai" hay số test trong đó, đối chiếu ngày và SHA, đừng suy ra trạng thái hiện tại. Trạng thái hiện tại nằm ở [danh sách tính năng](features.md).
 
 ## Cấu trúc

@@ -17,11 +17,13 @@ export interface ShipmentAddressValue {
   divisions: AdministrativeSelection | null
 }
 
-export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
+export function ShipmentAddressModal({ kind, value, onSave, onClose, saving = false, saveError = null }: {
   kind: 'pickup' | 'dropoff'
   value: ShipmentAddressValue
   onSave: (value: ShipmentAddressValue) => void
   onClose: () => void
+  saving?: boolean
+  saveError?: string | null
 }) {
   const theme = useContext(CustomerThemeContext)
   const initial = { ...value, divisions: value.divisions ?? { province: HANOI_PROVINCE, district: null, ward: null } }
@@ -48,7 +50,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     document.body.style.overflow = 'hidden'
     return () => { element.close(); document.body.style.overflow = overflow; previous?.focus() }
   }, [kind])
-  useEffect(() => { if (error) summary.current?.focus() }, [error])
+  useEffect(() => { if (error || saveError) summary.current?.focus() }, [error, saveError])
   useEffect(() => () => regionRequest.current?.abort(), [])
   useEffect(() => {
     if (!changed) return
@@ -57,6 +59,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     return () => window.removeEventListener('beforeunload', warn)
   }, [changed])
   function close() {
+    if (saving) return
     if (changed && !window.confirm('Bạn chưa lưu thay đổi địa chỉ. Bỏ các thay đổi này?')) return
     onClose()
   }
@@ -106,7 +109,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
   }
   function save(event: FormEvent) {
     event.preventDefault(); event.stopPropagation()
-    if (resolving) return
+    if (resolving || saving) return
     if (!draft.street.trim()) {
       setError('Nhập tên đường/tòa nhà và khu vực tại Hà Nội trước khi lưu.'); return
     }
@@ -121,7 +124,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     onSave({ ...draft, street: draft.street.trim(), area: administrativeAddress(draft.divisions), details: draft.details.trim() })
   }
   const divisions = draft.divisions ?? { province: null, district: null, ward: null }
-  return createPortal(<div className="pf-dark" data-theme={theme}><dialog ref={dialog} className="shipment-address-dialog customer-api-page" aria-labelledby="address-modal-title"
+  return createPortal(<div className="pf-dark customer-dialog-surface" data-theme={theme}><dialog ref={dialog} className="shipment-address-dialog customer-api-page" aria-labelledby="address-modal-title"
     onCancel={event => { event.preventDefault(); close() }} onKeyDown={containFocus}>
     <form onSubmit={save} noValidate>
       <header className="shipment-address-dialog-header"><div><p className="customer-section-kicker">{kind === 'pickup' ? 'Bên gửi' : 'Bên nhận'}</p>
@@ -129,7 +132,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
         <button type="button" className="btn btn-outline shipment-dialog-close" aria-label="Đóng cửa sổ địa chỉ" onClick={close}>×</button>
       </header>
       <div className="shipment-address-dialog-body">
-        {error && <p id="address-modal-error" className="customer-error" role="alert" tabIndex={-1} ref={summary}>{error}</p>}
+        {(error || saveError) && <p id="address-modal-error" className="customer-error" role="alert" tabIndex={-1} ref={summary}>{error || saveError}</p>}
         <section className="shipment-address-editor" aria-label="Thông tin địa chỉ">
           <div className="shipment-address-directory-note"><span>Hà Nội · Danh mục cũ trước 07/2025</span></div>
           <div className="shipment-area-grid">
@@ -156,7 +159,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
           needsReview={needsReview} onResolvingChange={resolvingChange} onSelect={selectMapPoint} />}
       <footer className="shipment-address-dialog-footer">
         <div><button type="button" className="btn btn-outline" onClick={close}>Hủy</button>
-          <button type="submit" className="btn btn-primary" disabled={resolving}>{resolving ? 'Đang lấy địa chỉ…' : 'Xong'}</button></div></footer>
+          <button type="submit" className="btn btn-primary" disabled={resolving || saving}>{saving ? 'Đang lưu…' : resolving ? 'Đang lấy địa chỉ…' : 'Xong'}</button></div></footer>
     </form>
   </dialog></div>, document.body)
 }

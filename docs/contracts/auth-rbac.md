@@ -1,5 +1,34 @@
 # Hợp đồng Auth và RBAC
 
+## Customer tự phục vụ — bổ sung 04/12/2026
+
+`/v1/customers/me`, `/v1/customers/me/settings`, `/v1/customers/me/avatar`, `/v1/customers/me/default-address`,
+`/v1/notifications/unread-count` và `/v1/notifications/read-receipts` đều yêu
+cầu Firebase hợp lệ, role CUSTOMER và BusinessUserGuard. UID/Customer ID lấy
+từ phiên đã xác minh; không nhận tham số chọn người dùng khác. Body chỉ cho
+phép trường được công bố; PATCH hồ sơ không sửa email, UID hoặc role.
+Ảnh chỉ đọc/thay/xóa qua tài khoản hiện tại, không có URL công khai. Mật khẩu
+được xác thực lại và đổi trực tiếp qua Firebase; API không lưu mật khẩu.
+
+Receipt chỉ được tạo cho thông báo thuộc Customer hiện tại. Một batch chứa
+ID ngoài quyền hoặc không tồn tại trả cùng 404, không ghi phần hợp lệ còn lại.
+Filter `search` của danh sách đơn giữ phạm vi Customer chủ đơn/Driver hiện hành/Admin.
+Không thay guard đăng nhập, đăng ký hoặc quyền phân công/tự động gán đơn.
+
+## Đăng ký Customer — bổ sung theo yêu cầu 03/12/2026
+
+`POST /v1/auth/register-customer` yêu cầu Firebase ID token đã xác minh và body
+`{name, phone}`; trả 200 `{uid, email, role: "CUSTOMER"}` khi cả bản ghi nghiệp vụ
+và custom claim đã hoàn tất. Không nhận password, email, UID hay role từ body.
+Chỉ route này cho phép token chưa có role; FirebaseAuthGuard vẫn xác minh chữ ký,
+thu hồi và tài khoản hiện tại, RolesGuard giới hạn CUSTOMER. Các API khác tiếp tục
+từ chối token thiếu role. Không đăng ký lại Admin/Driver thành Customer.
+
+SQL ghi trước, claim cập nhật sau; lỗi tạm thời trả 503 và có thể thử lại cùng
+danh tính mà không nhân đôi bản ghi. Profile hiện có không bị sửa khi retry.
+UID/email/role nghiệp vụ xung đột trả 409 `REGISTRATION_CONFLICT`. Client refresh
+token trước khi dùng API thường. Xem [đặc tả và kiểm chứng](../features/customer-registration.md).
+
 Trạng thái: hợp đồng đang áp dụng cho Auth/RBAC. Kết quả kiểm tra, hướng dẫn cấp claims và ghi nhận theo ngày nằm ở [Bàn giao Auth và RBAC](../tv6/auth-rbac-handoff.md). Báo cáo đó là bằng chứng tại thời điểm viết, không thay cho hợp đồng này.
 
 ## 1. Phạm vi

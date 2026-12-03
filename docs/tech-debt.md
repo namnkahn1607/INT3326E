@@ -3,6 +3,7 @@
 Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc; xóa dòng khi đã xử lý (ghi PR vào file tuần).
 | Ngày | Khu vực | Nợ | Lý do để sau | Rủi ro | Xem lại khi |
 | --- | --- | --- | --- | --- | --- |
+| 04/12/2026 | Customer/lưu tùy chọn | Hồ sơ/ảnh/địa chỉ inline đã nối API; trang địa chỉ cũ và prefill tạo đơn vẫn localStorage, adapter thông báo/tìm kiếm cũ còn chuyển sau | Chưa triển khai SQL 003/004 và API mới trên Cloud, không tự di chuyển dữ liệu local | Địa chỉ ở trang cũ và trang hồ sơ có thể khác nhau; chưa dùng địa chỉ server để prefill tạo đơn | Nối các adapter còn lại và nghiệm thu Cloud. [Hồ sơ Customer](features/customer-profile.md) |
 | 02/12/2026 | Driver/chỉ đường | Chưa kiểm Google Maps Embed trên Hosting và thiết bị thật | Môi trường local chưa có key Maps Embed API | Chưa xác nhận hạn chế theo domain và tuyến Google trả về tại điểm giao thật | Sau khi cấu hình key và triển khai. [Cấu hình và cách kiểm](features/deploy.md#frontend-firebase-hosting) |
 | 02/12/2026 | GPS/LT01 | NF05 không đạt, NF01 chờ đối chiếu tiêu chí | Baseline Cloud đủ 10 phút đo có p95 647,20 ms, 37.500/37.500 accepted và số mẫu tương ứng đã commit | Độ trễ vượt ngưỡng 150 ms. Tiêu chí nghiệm thu NF01 v1.4 còn cần xác minh | TV5/TV1 đo lại LT01 sau từng thay đổi cấu hình, TV4/TV6 đối chiếu đặc tả NF01. [Báo cáo](evidence/gps-ingest-load/week-11-baseline.md) |
 | 03/12/2026 | GPS/NF02 | Chưa duy trì được tải đỉnh | LT02 có lỗi HTTP 5xx và k6 bỏ lượt gửi khi đủ 500 VU bận | Chưa chứng minh API chịu được 300 event/s trong 10 phút | Rà HTTP 5xx và năng lực máy phát tải trước khi đo lại. [Báo cáo Cloud](evidence/gps-ingest-load/week-11-peak.md) |
@@ -15,3 +16,9 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 | 30/11/2026 | Triển khai | Chưa đủ nghiệm thu rollback và restore SQL | Có bằng chứng đổi traffic API ngày 01/12 trong [biên bản](evidence/api-rollback-2026-12-01.md), còn thiếu smoke nghiệp vụ sau rollback và chưa restore SQL | Chưa chứng minh luồng nghiệp vụ hoạt động sau khôi phục | Tuần 11 (TV5), cùng TV6 kiểm sau phục hồi |
 | 14/11/2026 | Cloud | Subscription thử nghiệm tuần 4 `int3326e_subcription` | Người thực hiện xác nhận đã xóa topic thử nghiệm `int3326e_pubsub` trên GCP. Trạng thái subscription cần xác nhận riêng | Còn tài nguyên thử nghiệm nếu subscription vẫn tồn tại | Khi TV5 dọn GCP |
 | 14/11/2026 | Test | Test PostgreSQL thật bị bỏ qua khi thiếu biến môi trường, `npm run check` vẫn báo đạt | Không có DB trong máy mọi người | Lỗi SQL thật không bị phát hiện | Khi có CI với service PostgreSQL |
+
+## Tự động phân công — 04/12/2026
+
+- Chưa nối UI/GPS Driver với chế độ nhận đơn và gia hạn lease; trước khi nối thì đơn tự gán tiếp tục chờ. Agent Driver phụ trách, xem [bàn giao](features/auto-dispatch.md).
+- Chưa nghiệm thu nhiều connection trên PostgreSQL native, đo tải scanner hoặc Cloud Run scheduler/CPU. PGlite tuần tự không chứng minh khóa giữa instance. TV5/QA cần kiểm trước khi bật production.
+- Mỗi cặp đơn/tài xế đã từ chối hoặc hết hạn không được mời lại tự động; nếu chỉ có một người thì đơn chờ Admin xử lý. Chính sách cooldown/re-offer để sau.

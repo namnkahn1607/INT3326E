@@ -37,10 +37,57 @@ List/Detail nhận HTTP200, dùng trackingNumber/customerId/dropoff* và data/pa
 Không gửi customerId, role hoặc trạng thái do client tự xác định.
 
 Không đăng ký/cấp quyền, tính giá, COD hoặc tạo chức năng ngoài yêu cầu.
-History, notification, tracking và ETA phải được tích hợp theo từng milestone;
+Notification, tracking và ETA được tích hợp theo từng milestone;
 màn hình mẫu không được coi là chức năng đã chạy thật.
-Chi tiết đơn đã bổ sung [lịch sử trạng thái cơ bản tuần 4](shipment-lifecycle.md);
-phần này không thay thế tab History hoặc triển khai tracking.
+Lịch sử trạng thái nằm trong chi tiết đơn; đường dẫn `/customer/history`
+chuyển về danh sách đơn và giữ nguyên bộ lọc trong URL.
+
+## Layout Customer thống nhất — 04/12/2026
+
+- Mọi route `/customer/*` dùng một `CustomerLayout`, có guard Customer,
+  navbar, vùng nội dung và footer chung. Navbar chỉ có Tổng quan (`/customer`),
+  Đơn hàng (`/customer/shipments`), Thông báo (`/customer/notifications`).
+- Giữ logo khối lập phương tím, CTA `+ Tạo đơn mới` đi tới `/customer/create`;
+  avatar lấy chữ viết tắt của tài khoản. Dropdown mở Hồ sơ cá nhân
+  (`/customer/profile`), Sổ địa chỉ mặc định (`/customer/addresses`) và Đăng xuất.
+  Đóng bằng Escape, chuyển trang, bấm ra ngoài hoặc chuyển focus ra ngoài.
+- Dùng nền `#FFFFFF`, viền `#E5E7EB`, CTA `#18181B`, badge trạng thái pill pastel.
+  Cổng Customer dùng giao diện sáng cố định, gồm các dialog địa chỉ/bản đồ;
+  không thay lựa chọn theme của Admin, Driver, đăng nhập hay đăng ký.
+- Nội dung Customer dùng tiếng Việt, bỏ tên endpoint, HTTP code và hướng dẫn
+  kỹ thuật. Lịch sử Customer không hiện ID tài khoản; Admin vẫn giữ phần đối soát.
+- Badge đỏ đếm ID thông báo chưa xem từ API thật, đọc các trang theo cursor,
+  hiển thị `99+` khi vượt 99. Cập nhật sau 10 giây, không chồng request; lỗi
+  hoặc chưa tải xong thì ẩn số. Chỉ đánh dấu các thông báo trên trang đã mở.
+- Theo lựa chọn người dùng, frontend hiện lưu dấu đã đọc và một địa chỉ lấy hàng mặc định
+  trong localStorage với khóa riêng từng tài khoản. Các thông báo cũ chưa có
+  dấu đã đọc cũng được tính là chưa đọc. Xóa dữ liệu trình duyệt sẽ mất dấu này;
+  chưa đồng bộ thiết bị hoặc lưu lên backend. Không dùng localStorage làm quyền truy cập.
+- Địa chỉ mặc định dùng lại dialog chọn địa chỉ hiện có, giữ tọa độ và khu vực,
+  điền sẵn lúc tạo đơn mới và vẫn sửa được. Không tự gửi đơn hoặc thay đổi payload API.
+  Khi lưu thất bại, UI báo lỗi và không báo đã lưu thành công.
+- Hồ sơ hiển thị thông tin tài khoản đăng nhập hiện có; chưa bổ sung API sửa hồ sơ.
+
+[Kết quả kiểm tra local](../evidence/customer-layout-20261204/report.md).
+
+## Trang Tổng quan theo ảnh tham chiếu — 04/12/2026
+
+- Giữ lời gọi `getShipments({ limit: 20 })`, hủy request khi đổi tài khoản,
+  chọn đơn đang hoạt động gần nhất trong trang đã tải và điều hướng tìm đơn hiện có.
+- Lời chào dùng `fullName` từ profile đã xác minh; thiếu hoặc trống thì hiện
+  “Xin chào, bạn”, không lấy username/email hệ thống. Frontend nhận trường này
+  khi API trả về; chưa yêu cầu backend phải có để đăng nhập được.
+- Hero tiếng Việt theo ảnh, giữ ảnh kiện hàng 3D, đường nét đứt và carousel.
+  Header trang có ô tìm kiếm rộng hơn, placeholder theo yêu cầu và nút than đậm.
+- Card giữ badge và bốn bước ngang. Copy gửi đúng mã vận đơn vào clipboard,
+  chỉ báo thành công khi trình duyệt xác nhận; lỗi thì giữ mã để sao chép thủ công.
+  Thông báo tự ẩn sau 3,5 giây, chặn bấm lặp trong lúc chờ và hủy timer khi rời trang.
+- Ghi chú và link “Xem chi tiết đơn hàng” dùng đúng nội dung người dùng cung cấp,
+  link giữ ID đơn hiện có. Điều chỉnh riêng CSS Tổng quan, không đổi dữ liệu nghiệp vụ.
+- Placeholder nhắc tên/SĐT theo thiết kế; hiện truy vấn vẫn dùng mã vận đơn như
+  trước. Backend đã bổ sung [Customer API](customer-api.md) cho tên đầy đủ,
+  tìm tên/SĐT, địa chỉ mặc định và receipt. Frontend còn chờ nối adapter;
+  không tự chuyển dữ liệu local lên server.
 
 ## Bàn giao và kiểm tra
 

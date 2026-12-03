@@ -63,10 +63,10 @@ it.each(['customer', 'admin'])('renders %s ETA from Nest/SQL through null/stale/
   expect(latest!.expectedDeliveryAt).toBe(deadline)
 
   await seed('45 seconds'); await refresh()
-  await eventually(() => expect(node.querySelector('.tracking-eta')?.textContent).toContain('GPS đã cũ'))
+  await eventually(() => expect(node.querySelector('.tracking-eta')?.textContent).toContain('Vị trí chưa được cập nhật gần đây'))
   expect(node.querySelector('.eta-minutes')).toBeNull()
   await server.query('DELETE FROM current_locations'); await refresh()
-  await eventually(() => expect(node.querySelector('.tracking-eta')?.textContent).toContain('Chưa có GPS'))
+  await eventually(() => expect(node.querySelector('.tracking-eta')?.textContent).toContain('Chưa có vị trí tài xế'))
 
   await seed('1 second', true); await refresh()
   await eventually(() => expect(node.querySelector('.eta-minutes')?.textContent).toBe('0 phút'))

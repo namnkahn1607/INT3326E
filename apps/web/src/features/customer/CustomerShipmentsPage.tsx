@@ -52,7 +52,7 @@ function CustomerList({ history }: { history: boolean }) {
   return <div className={'page-container customer-api-page' + (history ? ' customer-history-page' : '')}>
     <div className="page-header"><div>
       <h1 className="page-title">{history ? 'Lịch sử giao hàng' : 'Đơn hàng của tôi'}</h1>
-      <p className="page-subtitle">{history ? 'Đơn đã giao thành công hoặc giao thất bại.' : 'Tra cứu thông tin và trạng thái mới nhất từ hệ thống.'}</p>
+      <p className="page-subtitle">{history ? 'Đơn đã giao thành công hoặc giao thất bại.' : 'Tra cứu đơn hàng và theo dõi tình trạng giao nhận.'}</p>
     </div></div>
     <form ref={searchForm} className="ui-search-form" onSubmit={event => {
       event.preventDefault()
@@ -129,6 +129,5 @@ function ShipmentListData({ history, status, cursor, trackingNumber, pageNumber,
         onClick={() => { if (page.pagination.nextCursor) onNext(page.pagination.nextCursor) }}>Trang tiếp</button>
     </nav>
     <p id="customer-page-boundary" className={history ? 'sr-only' : 'ui-disabled-reason'}>{pageNumber === 1 ? 'Bạn đang ở trang đầu. ' : ''}{!page.pagination.hasMore ? 'Không còn trang tiếp theo trong kết quả hiện tại.' : ''}</p>
-    {!history && <p className="data-note">Không phải tổng số đơn của tài khoản; số hiển thị chỉ thuộc trang hiện tại.</p>}
   </>
 }

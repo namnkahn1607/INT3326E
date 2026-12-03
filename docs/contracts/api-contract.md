@@ -1,5 +1,85 @@
 # Hợp đồng API
 
+## Hồ sơ và ảnh đại diện Customer — bổ sung 04/12/2026
+
+Base `/v1`, Firebase + CUSTOMER + BusinessUserGuard như các API tự phục vụ.
+Không nhận tham số chọn tài khoản khác; query thừa bị từ chối. Các response
+thành công có `Cache-Control: no-store`. Hợp đồng `/customers/me` cũ giữ nguyên.
+
+| Method/path | Request | Response |
+| --- | --- | --- |
+| `GET /customers/me/settings` | Không query | 200 `{fullName,email,phone,companyName,createdAt,shipmentCount,avatarVersion}` |
+| `PATCH /customers/me/settings` | Ít nhất một trong `fullName`, `phone`, `companyName` | 200 settings sau cập nhật |
+| `GET /customers/me/avatar` | Không query | 200 binary `image/webp`; 404 khi chưa có ảnh |
+| `PUT /customers/me/avatar` | Multipart duy nhất field `file` | 200 `{avatarVersion: UUID}` |
+| `DELETE /customers/me/avatar` | Không query | 204, kể cả khi đã xóa |
+
+`companyName` trim tối đa 100 Unicode code point, null/chuỗi trắng để xóa.
+Quy tắc tên/SĐT như hồ sơ cũ; không sửa email, role hoặc Firebase identity.
+`createdAt` là thời điểm tạo user; `shipmentCount` đếm đơn do Customer tạo;
+`avatarVersion` null nếu chưa có ảnh. Không trả bytes ảnh trong JSON settings.
+
+Ảnh đầu vào JPG/PNG/WebP tối đa 2 MiB; từ chối file giả, ảnh động/nhiều trang,
+ảnh quá 16.777.216 pixel, field/file multipart thừa. Backend đọc ảnh thực,
+xoay theo hướng ảnh và crop thành WebP 256×256; bỏ metadata/EXIF và tên file.
+Lỗi nội dung 400, kích thước 413, MIME không hỗ trợ 415; lỗi không thay ảnh cũ.
+GET ảnh chỉ theo tài khoản hiện tại, có `X-Content-Type-Options: nosniff`.
+SQL 004 lưu ảnh đã xử lý, tên cửa hàng và phiên bản; không thay luồng gán đơn.
+
+Địa chỉ lấy hàng dùng `/customers/me/default-address` của SQL 003, gồm tọa độ
+đã chọn trong dialog. Đổi mật khẩu dùng Firebase reauthentication và
+`updatePassword`, không gửi mật khẩu tới API Nest. Nhãn xác thực chỉ theo
+Firebase; SĐT liên hệ trong SQL không tự được đánh dấu đã xác thực.
+
+## Customer tự phục vụ — yêu cầu bổ sung 04/12/2026
+
+Nguồn: yêu cầu người dùng bổ sung API phục vụ layout Customer/Tổng quan.
+Đây là phần mở rộng sau MVP; không thay quy trình phân công hoặc tự động gán đơn.
+Base `/v1`; mọi endpoint sau qua FirebaseAuthGuard, RolesGuard và liên kết
+business user. ID người dùng lấy từ phiên đã xác minh, không nhận từ client.
+Chi tiết schema trong [OpenAPI](../openapi.json).
+
+| Method/path | Request | Response |
+| --- | --- | --- |
+| `GET /customers/me` | Không query | 200 `{fullName,email,phone}` từ `users.name/email/phone` của Customer hiện tại |
+| `PATCH /customers/me` | Ít nhất một trong `fullName`, `phone` | 200 hồ sơ sau cập nhật; không sửa email, UID hoặc role |
+| `GET /customers/me/default-address` | Không query | 200 `{address: object|null}`; null khi chưa lưu |
+| `PUT /customers/me/default-address` | `{street,area,details,point,divisions?}` | 200 `{address}`; thay thế một địa chỉ lấy hàng mặc định |
+| `DELETE /customers/me/default-address` | Không query | 204 không body, kể cả khi đã xóa |
+| `GET /notifications/unread-count` | Không query | 200 `{unreadCount}` chính xác trên tất cả các trang |
+| `PUT /notifications/read-receipts` | `{notificationIds: UUID[]}` từ 1–100 phần tử | 200 `{markedCount}` số receipt mới tạo |
+
+- Các endpoint tự phục vụ chỉ cho CUSTOMER. Không đăng nhập 401, sai role 403,
+  chưa provision/mismatch liên kết 409, input/query không hợp lệ 400, DB lỗi 503.
+  Tất cả response thành công có `Cache-Control: no-store`.
+- Hồ sơ: `fullName` trim, 2–100 Unicode code point; `phone` trim, 9–15 chữ số
+  có thể bắt đầu `+`, hoặc null để xóa. Từ chối field lạ và patch rỗng.
+- Địa chỉ: `street` trim 1–255, `area` trim 0–255, `details` trim 0–500 ký tự;
+  `point` có đúng `lat/lng` hữu hạn trong [-90,90]/[-180,180]. `divisions`
+  null hoặc đủ `province/district/ward`, mỗi mục `{code: số nguyên dương,name: 1–100 ký tự}`.
+  Địa chỉ ghép `details, street, area` cần 5–255 ký tự để có thể dùng ngay khi tạo đơn.
+  PUT idempotent, không tạo đơn, không sửa đơn đã có, không tự gán tài xế.
+- Receipt: khử UUID trùng, dùng thời điểm server, giữ thời điểm đọc đầu tiên.
+  Mọi ID trong batch phải thuộc Customer hiện tại; ID không tồn tại hoặc ngoài
+  quyền đều 404 `RESOURCE_NOT_FOUND` và không có ghi từng phần. Gửi lại batch
+  đã đọc trả `markedCount:0`. `GET /notifications` giữ nguyên schema SC07 và cursor.
+- Lưu bền vững qua SQL 003. Thông báo cũ chưa có receipt được tính chưa đọc.
+  Không tự chuyển dấu đã đọc/localStorage hoặc địa chỉ local lên server.
+  `GET /auth/me` giữ nguyên hợp đồng; frontend có thể lấy tên đầy đủ từ `/customers/me`.
+
+### Tìm kiếm đơn theo mã, tên hoặc SĐT
+
+`GET /v1/shipments?search=...` bổ sung filter tùy chọn, trim 1–100 Unicode code
+point. Khớp chuỗi con literal của mã vận đơn/tên người nhận không phân biệt
+hoa thường; SĐT có thể nhập dấu `+`, khoảng trắng, `().-` và được đối chiếu theo
+chữ số. Giữ dấu tiếng Việt, không tự bỏ dấu. `%`, `_`, dấu nháy là ký tự thường.
+
+Kết hợp `search` với `status`, `trackingNumber`, `limit`, `cursor`; tất cả điều
+kiện cùng áp dụng. Phạm vi đọc vẫn là Customer chủ đơn, Driver hiện hành hoặc
+Admin. Cursor buộc vào tài khoản/role và bộ lọc; đổi `search` phải bỏ cursor.
+Các request/cursor cũ không có `search` vẫn hoạt động. Đây chỉ là truy vấn đọc,
+không thay trạng thái hoặc tự động phân công đơn.
+
 Tài liệu gồm quyết định hợp đồng qua nhiều mốc; đoạn ghi "ở mốc …" là lịch sử. Trạng thái triển khai hiện tại xem [danh sách tính năng](../features.md).
 
 ## TV1 tuần 7 — Tài xế lấy hàng, giao hàng và lịch sử trạng thái
@@ -51,9 +131,10 @@ bên dưới giữ kết quả tại thời điểm bàn giao trước đó.
 Gửi `{ "search": "..." }` trong body để giữ tên và địa chỉ ngoài URL. Từ khóa
 có 1–255 ký tự sau khi bỏ khoảng trắng hai đầu. API so khớp mã vận đơn đầy đủ
 hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận, bỏ qua dấu
-tiếng Việt và hoa thường. Dùng cùng bộ lọc và cấu trúc phân trang với
-`GET /v1/shipments`. Cursor chỉ dùng lại với cùng tài xế, bộ lọc và từ khóa
-đã chuẩn hóa. Tham số hoặc body sai trả `400`, role khác trả `403`.
+tiếng Việt và hoa thường. Dùng `status`, `trackingNumber`, `limit` và `cursor`
+với cấu trúc phân trang của `GET /v1/shipments`. Cursor của yêu cầu POST chỉ
+dùng lại với cùng tài xế, bộ lọc và từ khóa đã chuẩn hóa. Tham số hoặc body sai
+trả `400`, role khác trả `403`.
 
 ## Tích hợp mã hóa địa lý VIETMAP — 2026-10-25
 
@@ -213,3 +294,7 @@ Bổ sung API đã triển khai `GET /v1/auth/me` (ba role) và `GET /v1/admin/m
 ### Review bổ sung Auth tuần 2
 
 API hiện trả ProblemDetails cho lỗi qua ApiExceptionFilter; không còn dùng lỗi Nest mặc định ở runtime AppModule. 401/403 giữ ý nghĩa xác thực/quyền; Firebase/SQL tạm lỗi hoặc chưa cấu hình trả 503. BusinessUserGuard trên vùng Shipment dùng UsersService để nối Firebase UID với user nghiệp vụ; thiếu/lệch linkage trả 409 USER_NOT_PROVISIONED. /auth/me và /admin/me không bắt buộc user SQL. OpenAPI đã ghi nhận các lỗi này. CORS cho Idempotency-Key. Xem docs/contracts/auth-rbac.md mục 12.6 về mapping schema, seed và cloud acceptance còn mở.
+
+## Nâng cấp tự động phân công (04/12/2026)
+
+ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định tắt, cần migration 003; chưa nghiệm thu Cloud.

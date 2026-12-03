@@ -4,9 +4,9 @@ import { resolve } from 'node:path'
 export const userId = (n: number) => 'usr_' + String(n).padStart(26, '0')
 type Result = { rows: Record<string, unknown>[] }
 
-export async function startServer() {
+export async function startServer(autoDispatch = false) {
   // Nest/WASM runs in Node, independently of the DOM globals used by the UI tests.
-  const worker = new Worker(resolve(process.cwd(), 'integration/server-worker.mjs'))
+  const worker = new Worker(resolve(process.cwd(), 'integration/server-worker.mjs'), { workerData: { autoDispatch } })
   const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>()
   let nextId = 0
   let failStart: (error: Error) => void = () => {}

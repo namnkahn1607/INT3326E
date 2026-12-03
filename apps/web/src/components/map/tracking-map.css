@@ -4,6 +4,8 @@
 .tracking-pin--dropoff { background: #b42339; border-radius: 4px; }
 .tracking-pin--fresh { background: #176842; }
 .tracking-pin--stale { background: #805300; border-style: dashed; }
+.fleet-vehicle-pin { display: grid; place-items: center; width: 44px; height: 48px; filter: drop-shadow(0 1px 1px #0005); }
+.tracking-leaflet-map .tracking-pin-shell .fleet-vehicle-pin img { display: block; width: 40px; height: 46px; object-fit: contain; pointer-events: none; }
 .shipment-tracking { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--dashboard-line); }
 .tracking-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .tracking-toolbar h2 { margin: 0; font-size: 18px; font-weight: 500; }

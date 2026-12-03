@@ -4,6 +4,7 @@ import { Link, MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextType } from './context'
 import { StartupExperience } from './StartupExperience'
+import { setLoginTheme } from './login-theme'
 
 const motion = vi.hoisted(() => ({ seen: false, reduced: false, remember: vi.fn() }))
 vi.mock('./motion', () => ({ hasSeenIntro: () => motion.seen, rememberIntro: () => { motion.seen = true; motion.remember() }, useReducedMotion: () => motion.reduced }))
@@ -20,6 +21,7 @@ function tree(strict = false) {
 }
 async function render(strict = false) { await act(async () => root.render(tree(strict))) }
 beforeEach(() => {
+  setLoginTheme('dark')
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   motion.seen = false; motion.reduced = false; motion.remember.mockClear(); animations = []
   Object.defineProperty(Element.prototype, 'animate', { configurable: true, writable: true, value: vi.fn(() => {
@@ -35,12 +37,21 @@ afterEach(async () => {
   await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals()
   if (originalAnimate) Element.prototype.animate = originalAnimate
   else Reflect.deleteProperty(Element.prototype, 'animate')
+  setLoginTheme('dark'); localStorage.removeItem('parcelflow:login-theme')
 })
 
 describe('Startup experience', () => {
+  it('uses the saved login theme while verifying the session and playing the intro', async () => {
+    setLoginTheme('light'); auth.loading = true; await render()
+    expect(node.querySelector('.app-experience')?.getAttribute('data-theme')).toBe('light')
+    auth = { ...auth, loading: false }; await render()
+    expect(node.querySelector('[data-testid="startup-intro"]')).not.toBeNull()
+    expect(node.querySelector('.app-experience')?.getAttribute('data-theme')).toBe('light')
+  })
   it('runs a single coordinated intro, removes its overlay, and never replays on routing', async () => {
     await render()
     expect(node.querySelector('[data-testid="startup-intro"]')).not.toBeNull()
+    expect(node.querySelector<HTMLImageElement>('.auth-intro .delivery-photo img')?.src).toContain('offline.webp')
     expect(node.querySelector('[inert]')).not.toBeNull()
     expect(motion.seen).toBe(true)
     expect(animations).toHaveLength(3)

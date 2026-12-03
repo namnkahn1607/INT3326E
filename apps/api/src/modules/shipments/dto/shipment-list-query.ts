@@ -14,7 +14,8 @@ export interface ShipmentListQuery {
   limit: number;
   status: ShipmentStatus | null;
   trackingNumber: string | null;
-  search: string | null;
+  search?: string | null;
+  driverSearch?: string;
   after: ShipmentCursor | null;
 }
 
@@ -24,9 +25,10 @@ export function parseShipmentId(id: string): string {
 }
 
 function cursorScope(actor: BusinessUser, query: ShipmentListQuery): string {
-  const scope = [actor.role, actor.id, query.status, query.trackingNumber];
-  if (query.search !== null) scope.push(createHash('sha256').update(query.search).digest('base64url'));
-  return JSON.stringify(scope);
+  const filter = query.driverSearch === undefined
+    ? query.search
+    : { driverSearch: createHash('sha256').update(query.driverSearch).digest('base64url') };
+  return JSON.stringify([actor.role, actor.id, query.status, query.trackingNumber, ...(filter ? [filter] : [])]);
 }
 
 export function encodeShipmentCursor(actor: BusinessUser, query: ShipmentListQuery, after: ShipmentCursor): string {
@@ -40,14 +42,16 @@ export function parseShipmentSearch(body: unknown): string {
   }
   const keyword = body.search.trim();
   const search = keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[Đđ]/g, 'd').toLowerCase().trim();
-  if (!search || keyword.includes('\0') || [...keyword].length > 255) {
+  if (!search || keyword.includes('\0') || Array.from(keyword).length > 255) {
     invalidField('search', 'Từ khóa tìm kiếm phải có từ 1 đến 255 ký tự hợp lệ');
   }
   return search;
 }
 
-export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser, search: string | null = null): ShipmentListQuery {
-  if (Object.keys(raw).some(key => !['limit', 'cursor', 'status', 'trackingNumber'].includes(key))) {
+export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser, driverSearch?: string): ShipmentListQuery {
+  const allowed = ['limit', 'cursor', 'status', 'trackingNumber'];
+  if (driverSearch === undefined) allowed.push('search');
+  if (Object.keys(raw).some(key => !allowed.includes(key))) {
     invalidField('query', 'Tham số truy vấn không được hỗ trợ');
   }
   let limit = 20;
@@ -64,7 +68,14 @@ export function parseShipmentListQuery(raw: Record<string, unknown>, actor: Busi
     invalidField('trackingNumber', 'Phải nhập đầy đủ mã vận đơn đúng định dạng');
   }
   const query: ShipmentListQuery = { limit, status: raw.status as ShipmentStatus ?? null,
-    trackingNumber: raw.trackingNumber as string ?? null, search, after: null };
+    trackingNumber: raw.trackingNumber as string ?? null, after: null };
+  if (driverSearch !== undefined) query.driverSearch = driverSearch;
+  if (raw.search !== undefined) {
+    if (typeof raw.search !== 'string' || Array.from(raw.search.trim()).length < 1 || Array.from(raw.search.trim()).length > 100 || raw.search.includes(String.fromCharCode(0))) {
+      invalidField('search', 'Cần từ 1 đến 100 ký tự tìm kiếm');
+    }
+    query.search = raw.search.trim();
+  }
   if (raw.cursor === undefined) return query;
   try {
     const token = raw.cursor;
