@@ -4,6 +4,13 @@ Giao diện Driver từ ngày 21/11/2026 có hai chế độ: **Express · Sáng
 **Midnight · Tối**. Bộ chọn trên thanh đầu trang mặc định theo hệ thống và
 lưu lựa chọn riêng cho Driver trên trình duyệt.
 
+Từ 03/12/2026, thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn,
+ghim để đến phần GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất.
+Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và
+mặt trăng cho **Midnight · Tối**, có dấu tích ở lựa chọn hiện tại. Các nút có
+nhãn khi rê chuột và khi dùng trình đọc màn hình. Có thể mở bộ chọn bằng
+Enter, dùng Tab để đến từng lựa chọn và Escape để đóng.
+
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm
 giao diện mà không cần cấu hình Cloud.

@@ -17,7 +17,7 @@ Cột Kết luận chỉ đổi từ "Chưa đo" khi có số Cloud chuẩn (đ�
 | NF05 | Độ trễ nhận GPS (POST /v1/locations) | p95 HTTP dưới 150 ms, đo `http_req_duration{phase:measure}` ([infra/load/README.md](../../infra/load/README.md):114) | LT01 | Như NF01, thêm file token 500 Driver còn hạn, lệch giờ máy k6 với NTP, thời điểm bật Cloud SQL | Cloud 02/12/2026, p95 647,20 ms trong 10 phút đo, API `backend-service-00045-qwt`, Worker `worker-service-00037-mzz`, độ lệch NTP tối đa 4,70 ms | Không đạt | [Baseline Cloud](../evidence/gps-ingest-load/week-11-baseline.md) |
 | NF06 | Phục hồi sau khi Worker dừng | Thời gian xả dưới 60 giây, không thiếu mẫu đã accepted ([hoan-thanh-du-an.md](../coordination/hoan-thanh-du-an.md):42) | REC01: dừng Worker 60 giây, đếm backlog, đo thời gian xả | Revision Worker, min instance, billing, giờ dừng và giờ chạy lại, backlog lúc dừng, số accepted so với số committed trong SQL | Chưa có số REC01. Tuần 8 có REC02–REC05 chạy với repository trong bộ nhớ, chưa chạy Cloud. Ngày 18/11 có lượt khôi phục 17 mẫu trên Worker `00026-xkd`, không phải REC01 | Chưa đo | [worker-recovery-handoff.md](../features/worker-recovery-handoff.md):97, [deploy.md](../features/deploy.md):117 |
 | NF11 | Chi phí vận hành | Dưới 50 USD mỗi tháng ([hoan-thanh-du-an.md](../coordination/hoan-thanh-du-an.md):56) | Báo cáo chi phí (TV5 và TV6) | Danh sách tài nguyên, giờ chạy, đơn giá, tổng tháng, nguồn giá | Chưa có báo cáo chi phí ([tech-debt.md](../tech-debt.md):13 ghi chưa đủ deployment record và kiểm chi phí) | Chưa đo | |
-| NF12 | Rollback và khôi phục | Chưa tìm thấy trong repo, đối chiếu đặc tả v1.4. Kế hoạch chỉ ghi việc cần làm: rollback API về revision trước rồi về lại, sao lưu và khôi phục Cloud SQL, chạy lại luồng nghiệp vụ ([hoan-thanh-du-an.md](../coordination/hoan-thanh-du-an.md):55) | Biên bản rollback và restore (W11-TV6-02a, 02b) | SHA, revision trước và sau, giờ, lệnh, kết quả smoke sau khôi phục | Chưa có | Chưa đo | |
+| NF12 | Rollback và khôi phục | Chưa tìm thấy trong repo, đối chiếu đặc tả v1.4. Kế hoạch chỉ ghi việc cần làm: rollback API về revision trước rồi về lại, sao lưu và khôi phục Cloud SQL, chạy lại luồng nghiệp vụ ([hoan-thanh-du-an.md](../coordination/hoan-thanh-du-an.md):55) | Biên bản rollback và restore (W11-TV6-02a, 02b) | SHA, revision trước và sau, giờ, lệnh, kết quả smoke sau khôi phục | Có ghi nhận chuyển traffic API 00043 → 00042 → 00045 ngày 01/12; chưa có smoke nghiệp vụ sau rollback và chưa có restore SQL | Chưa đủ bằng chứng nghiệm thu | [Biên bản rollback](../evidence/api-rollback-2026-12-01.md) |
 
 ## Còn thiếu
 
@@ -31,7 +31,7 @@ Các lượt GPS Cloud ngày 02–03/12 đã được cập nhật. Phân công 
 | LT02, LT03 | NF02 | TV4 Quang cùng TV5 | 03/12 | Đã chạy trên Cloud, ghi số liệu trong báo cáo. Còn đối chiếu SQL |
 | LT05 | NF03, NF04 khi tranh tài nguyên | TV1 Khánh cùng TV4 (nếu còn thời gian) | 03/12 | Chưa chạy; script đang viết |
 | LT06 | NF08 (không nằm trong bảng NF01–NF06, NF11, NF12) | TV2 Na (nếu còn thời gian) | 03/12 | Chưa chạy; manifest đang viết |
-| Rollback, restore Cloud SQL | NF12 | TV5 và TV6 | 03/12 | Chưa chạy |
+| Rollback, restore Cloud SQL | NF12 | TV5 và TV6 | 03/12 | Đã có đổi traffic API; còn smoke sau rollback và restore Cloud SQL |
 | Báo cáo chi phí | NF11 | TV5 và TV6 | 03/12 | Chưa có |
 
 Nếu NF05 vẫn trên 150 ms sau LT01, TV5 và TV1 thử từng thay đổi một rồi đo lại; ngưỡng giữ nguyên, ghi "chưa đạt" kèm số liệu.
