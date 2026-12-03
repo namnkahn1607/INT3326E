@@ -46,10 +46,12 @@ export class GpsDeliveryQueue {
   private state: GpsDeliveryState = { ...INITIAL_GPS_DELIVERY }
   private onChange: (state: GpsDeliveryState) => void
   private send: typeof sendLocation
+  private canDispatch: () => boolean
 
-  constructor(onChange: (state: GpsDeliveryState) => void, send = sendLocation) {
+  constructor(onChange: (state: GpsDeliveryState) => void, send = sendLocation, canDispatch = () => true) {
     this.onChange = onChange
     this.send = send
+    this.canDispatch = canDispatch
     window.addEventListener('online', this.onOnline)
     window.addEventListener('offline', this.onOffline)
   }
@@ -59,6 +61,11 @@ export class GpsDeliveryQueue {
     this.running = running
     if (!running) this.clearRetry()
     else void this.flush()
+  }
+
+  suspend() {
+    this.setRunning(false)
+    this.pending?.controller.abort()
   }
 
   enqueue(event: GpsLocationRequest) {
@@ -130,6 +137,7 @@ export class GpsDeliveryQueue {
 
   private async flush() {
     if (!this.live || !this.running || this.blocked || this.pending || this.timer !== undefined || !this.isOnline()) return
+    if (!this.canDispatch()) return
     this.prune()
     const event = this.queue.shift()
     if (!event) { this.notify(); return }
@@ -145,6 +153,10 @@ export class GpsDeliveryQueue {
       this.retryAttempt = 0
     } catch (error) {
       if (!this.live) return
+      if (controller.signal.aborted) {
+        this.queue.unshift(event)
+        return
+      }
       this.state.error = sendError(error)
       const denied = error instanceof ApiError && (error.status === 401 || error.status === 403 || error.code === 'USER_NOT_PROVISIONED')
       const retryable = error instanceof ApiError && (

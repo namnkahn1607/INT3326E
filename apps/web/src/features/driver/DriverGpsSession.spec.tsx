@@ -335,6 +335,64 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(sendLocation).toHaveBeenCalledTimes(1)
   })
 
+  it.each(['DELIVERED', 'PICKED_UP'] as const)('pauses GPS on stale confirmation and rechecks %s before resuming', async status => {
+    setShipment(picked)
+    await render()
+    await position()
+    const orders = vi.mocked(getShipments)
+    orders.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    for (let elapsed = 8_000; elapsed < 56_000; elapsed += 8_000) {
+      await tick(8_000)
+      await position()
+    }
+
+    const send = vi.mocked(sendLocation)
+    send.mockImplementationOnce((_, signal) => new Promise((_, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+    }))
+    await tick(8_000)
+    await position()
+    const [pendingSample, signal] = send.mock.calls.at(-1)!
+    expect(send).toHaveBeenCalledTimes(8)
+    await tick(3_999)
+    expect(signal?.aborted).toBe(false)
+    await tick(1)
+    expect(signal?.aborted).toBe(true)
+    expect(node.textContent).toContain('Đã tạm dừng chia sẻ vị trí vì chưa xác nhận được đơn đang giao.')
+
+    await tick(24_000)
+    expect(locate).toHaveBeenCalledTimes(8)
+    expect(send).toHaveBeenCalledTimes(8)
+    orders.mockResolvedValue({ data: status === 'PICKED_UP' ? [picked] : [],
+      pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await tick(6_000)
+
+    if (status === 'PICKED_UP') {
+      expect(locate).toHaveBeenCalledTimes(9)
+      await position()
+      expect(send.mock.calls[8][0]).toEqual(pendingSample)
+      expect(send.mock.calls[9][0]).toMatchObject({ seq: 9, clientTimestamp: '2026-10-26T03:01:30.000Z' })
+      expect(node.textContent).toContain('Đang chia sẻ vị trí')
+    } else {
+      await tick(16_000)
+      expect(locate).toHaveBeenCalledTimes(8)
+      expect(send).toHaveBeenCalledTimes(8)
+      expect(node.textContent).toContain('Chưa chia sẻ vị trí')
+    }
+  })
+
+  it('counts the GPS confirmation deadline from the last successful refresh', async () => {
+    setShipment(picked)
+    await render()
+    await tick(30_000)
+    vi.mocked(getShipments).mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await tick(34_000)
+    await position()
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+    await tick(26_000)
+    expect(node.textContent).toContain('Đã tạm dừng chia sẻ vị trí vì chưa xác nhận được đơn đang giao.')
+  })
+
   it('validates active orders before flushing on reconnect and keeps original sample timestamps', async () => {
     setShipment(picked)
     await render()

@@ -107,3 +107,8 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   lỗi hoặc mất mạng. Đạt local 138/138 ca Driver/GPS và 52/52 kịch bản Edge
   với Auth/API và tọa độ giả lập. `npm run check` đạt với 649 ca web,
   137 ca cần môi trường riêng được bỏ qua. Chưa kiểm trên thiết bị thật hoặc Cloud.
+- Cổng Driver tạm dừng lấy và gửi GPS nếu quá 60 giây kể từ xác nhận gần nhất
+  còn đơn `PICKED_UP`. Hồi quy local xác nhận API đọc đơn trả `503` liên tục
+  sẽ làm app hủy request GPS đang gửi. Khi API phục hồi, app chỉ gửi lại nếu
+  còn đơn đang giao. Đạt 142/142 ca Driver/GPS và `npm run check` local (653
+  ca web, 137 ca môi trường riêng được bỏ qua). Chưa kiểm trên Cloud.

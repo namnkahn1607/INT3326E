@@ -18,6 +18,9 @@
   sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
   Khi đang giao, app đối chiếu trạng thái mỗi 30 giây, khi lấy lại focus hoặc
   khi có mạng trở lại để phát hiện cập nhật từ phiên khác.
+- Nếu đã 60 giây kể từ lần máy chủ xác nhận còn đơn `PICKED_UP`, cổng Driver tạm
+  dừng lấy và gửi GPS, đồng thời hủy request GPS đang gửi. App vẫn đối chiếu
+  đơn và chỉ tiếp tục khi máy chủ xác nhận còn đơn đang giao.
 - Hàng đợi giữ mẫu trong RAM. Sau khi kết nối lại, app kiểm tra còn đơn đang
   giao trước khi gửi bù. Kết thúc lượt giao, đăng xuất hoặc rời cổng Driver xóa
   mẫu đang chờ. Khi tab chạy nền hoặc bị trình duyệt tạm dừng, nhịp lấy mẫu có
