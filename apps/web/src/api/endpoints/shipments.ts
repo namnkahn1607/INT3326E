@@ -47,6 +47,8 @@ function shipment(value: unknown, detail = false): ShipmentResponse {
   return value as unknown as ShipmentResponse
 }
 
+export function parseShipmentResponse(value: unknown): ShipmentResponse { return shipment(value) }
+
 function history(value: unknown, shipmentId: string): StatusEventResponse {
   const keys = ['id', 'shipmentId', 'action', 'fromStatus', 'toStatus', 'actorUserId', 'actorRole',
     'previousDriverId', 'newDriverId', 'reason', 'occurredAt']

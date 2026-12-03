@@ -18,4 +18,11 @@ chip cho phép bỏ riêng. Customer dùng GET /shipments?search=... theo backen
 đang có. Driver giữ POST /shipments/search để không thay đổi luồng của agent kia.
 
 Kiểm local: 124 test liên quan đạt, gồm hợp đồng GET Customer, tìm kiếm, điều
-hướng và hồi quy các API vận đơn. Các phần tiếp theo được cập nhật sau khi xong.
+hướng và hồi quy các API vận đơn.
+
+## Tổng quan
+
+Đọc `/customer/overview?activeLimit=1`, dùng danh sách active do backend ưu tiên,
+không lọc từ 20 đơn mới nhất. Kiểm tra chặt counts, trạng thái và phân trang.
+Polling 10 giây, dừng khi trang ẩn, cập nhật khi hiện lại, một request tại một
+thời điểm và hủy khi đổi tài khoản. Local 44 test hợp đồng/polling/trang đạt.

@@ -9,6 +9,7 @@ import { shipmentFixture } from './shipment-fixture'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), copy: vi.fn(), userId: 'customer-a', fullName: 'Minh Anh' as string | undefined }))
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(), getShipments: api.list }))
+vi.mock('../../api/endpoints/customer-overview', () => ({ getCustomerOverview: api.list }))
 vi.mock('../../api/endpoints/notifications', () => ({ getNotifications: async () => ({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } }) }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: api.userId, displayName: 'parcelflow.customer', fullName: api.fullName }, logout: vi.fn() }) }))
 let node: HTMLDivElement
@@ -28,9 +29,20 @@ async function mount() {
     <Route path="/customer/shipments" element={<Target />} />
   </Routes></MemoryRouter>))
 }
-const page = (data: unknown[]) => ({ data, pagination: { limit: 20, hasMore: false, nextCursor: null } })
+const page = (data: unknown[]) => ({ activeShipments: { data, limit: 1, hasMore: false } })
 
 describe('Premium Customer home', () => {
+  it('polls the active snapshot, pauses hidden pages and updates when visible again', async () => {
+    vi.useFakeTimers()
+    api.list.mockResolvedValue(page([{ ...shipmentFixture, status: 'PICKED_UP', driverId: shipmentFixture.customerId }]))
+    await mount(); expect(api.list).toHaveBeenCalledTimes(1)
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+    await act(async () => vi.advanceTimersByTimeAsync(30000)); expect(api.list).toHaveBeenCalledTimes(1)
+    api.list.mockResolvedValue(page([]))
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
+    await act(async () => document.dispatchEvent(new Event('visibilitychange')))
+    expect(api.list).toHaveBeenCalledTimes(2); expect(node.querySelector('.pf-shipment-id')).toBeNull()
+  })
   it.each([undefined, '', '   '])('greets the customer naturally when fullName is missing (%s)', async fullName => {
     api.fullName = fullName; api.list.mockResolvedValue(page([])); await mount()
     expect(node.querySelector('h1')?.textContent).toBe('Xin chào, bạn')
@@ -43,7 +55,7 @@ describe('Premium Customer home', () => {
     expect(node.querySelector('.pf-promo-copy.is-active')?.textContent).toContain('Từ nội thành đến liên tỉnh, theo dõi hành trình minh bạch từng chặng.')
     expect(node.querySelector('.pf-promo-copy.is-active a')?.getAttribute('href')).toBe('/customer/create')
     expect(node.querySelector('input[name=trackingNumber]')?.getAttribute('placeholder')).toBe('Nhập mã vận đơn, tên hoặc SĐT người nhận...')
-    expect(api.list).toHaveBeenCalledWith({ limit: 20 }, expect.any(AbortSignal))
+    expect(api.list).toHaveBeenCalledWith({ activeLimit: 1 }, expect.any(AbortSignal))
   })
 
   it('copies the exact displayed tracking number and confirms only after clipboard success', async () => {
