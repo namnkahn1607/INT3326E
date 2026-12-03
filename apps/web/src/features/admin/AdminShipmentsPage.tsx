@@ -36,7 +36,6 @@ function ShipmentList() {
   return <div className="admin-page admin-api-page admin-shipments-page">
     <div className="page-header"><div>
       <h1 className="page-title">Đơn hàng</h1>
-      <p className="page-subtitle">Dữ liệu từ API. Chọn đơn để xem chi tiết hoặc phân công trước khi lấy hàng.</p>
     </div><Link to="/admin/assignment" className="btn btn-primary">Phân công tài xế</Link></div>
     <form ref={searchForm} className="admin-controls-card admin-api-controls" onSubmit={event => { event.preventDefault(); filter('trackingNumber', String(new FormData(event.currentTarget).get('trackingNumber') ?? '').trim()) }}>
       <div><label htmlFor="admin-order-search">Mã vận đơn chính xác</label>

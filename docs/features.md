@@ -1,5 +1,12 @@
 # Danh sách tính năng và trạng thái
 
+TV3 ngày 04/12/2026: đưa bộ frontend local vào nhánh `tuan` từ `develop1@f59e514`:
+phân công chọn tài xế trước, xác nhận trong dialog, tải thêm khi cuộn và xếp các
+đơn đã tải theo khoảng cách; bản đồ rộng, bộ lọc gọn và marker xe theo trạng thái
+GPS tạm quy ước. Giữ các cập nhật Driver trên develop1 bằng merge ba chiều.
+Gate `npm run check` local đạt (201 Worker/shared/load, 2 health, 503 API,
+679 web; 137 ca cần môi trường riêng bị bỏ qua). Chưa deploy Hosting.
+
 Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ đổi trạng thái khi lệnh kiểm tra đã chạy đạt trong đúng môi trường ghi ở cột đó. Cập nhật file này trong cùng PR với thay đổi code.
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
