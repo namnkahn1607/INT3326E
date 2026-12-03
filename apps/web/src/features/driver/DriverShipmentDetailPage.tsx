@@ -132,6 +132,16 @@ function DriverShipmentDetail({ id }: { id: string }) {
           <div><dt>Địa chỉ lấy hàng</dt><dd>{shipment.pickupAddress}</dd></div>
           <div><dt>Địa chỉ giao hàng</dt><dd>{shipment.dropoffAddress}</dd></div>
         </dl>
+        {shipment.status === 'ASSIGNED' && (
+          <a className="btn btn-outline" target="_blank" rel="noreferrer"
+            href={`https://www.google.com/maps/dir/?${new URLSearchParams({
+              api: '1',
+              destination: `${shipment.pickupLocation.lat},${shipment.pickupLocation.lng}`,
+              dir_action: 'navigate',
+            })}`}>
+            Chỉ đường đến điểm lấy
+          </a>
+        )}
         {shipment.status === 'PICKED_UP' && getDirectionsOrigin &&
           <DriverDeliveryDirections destination={shipment.dropoffLocation} getOrigin={() => getDirectionsOrigin(shipment.id)} />}
         <dl className="driver-detail-fields">

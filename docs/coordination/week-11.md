@@ -112,3 +112,13 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   sẽ làm app hủy request GPS đang gửi. Khi API phục hồi, app chỉ gửi lại nếu
   còn đơn đang giao. Đạt 142/142 ca Driver/GPS và `npm run check` local (653
   ca web, 137 ca môi trường riêng được bỏ qua). Chưa kiểm trên Cloud.
+
+## Tuyến đến điểm lấy trên cổng Driver ngày 03/12/2026
+
+- Khi đơn vừa được phân công, nút **Chỉ đường đến điểm lấy** mở riêng Google
+  Maps với tọa độ lấy hàng, không cần khóa Maps Embed.
+- Đạt local 54/54 kịch bản Edge (Auth, API và Google Maps giả lập). Ca 320 px
+  kiểm đúng điểm đến và không gửi GPS hoặc xác nhận lấy hàng khi mở tuyến.
+  `npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ
+  qua). Còn kiểm trên điện thoại thật và Firebase Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
