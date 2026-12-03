@@ -1,5 +1,20 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV3 — API Customer cho đợt nâng cấp 04/12
+
+Người dùng mở phạm vi nâng cấp toàn diện và giao frontend Customer cho agent khác.
+Backend làm riêng trên `tuan`, có profile GET/PATCH và overview đếm toàn bộ đơn,
+giữ contract Auth/Shipments hiện có. 64 test API/PGlite/Firebase fixture đã đạt;
+gate toàn repo chạy lại đạt 201 Worker/shared/load, 2 health, 595 API, 695 web;
+137 ca môi trường riêng skipped. Lượt đầu timeout 5s ở test Worker LT06 cũ
+(chạy riêng 2/2 đạt, không sửa test/timeout). Chưa chạy Cloud hoặc migration. Tài liệu bàn giao tại
+[customer-api-handoff.md](../features/customer-api-handoff.md). Theo yêu cầu người
+dùng, hoàn tất lượt này rồi dừng, agent tiếp nhận phần Customer sau đó.
+
+Integration UI → Nest HTTP → PGlite hiện có đạt 19/19; không sửa frontend. Nhánh
+`tuan` chứa backend để agent tiếp nhận; không tự merge vào workspace frontend,
+không deploy API hoặc bắt đầu sổ địa chỉ/thông báo trong lượt này.
+
 ## TV3 — đăng ký Customer, yêu cầu bổ sung 03/12
 
 Triển khai backend đăng ký và liên kết khách hàng trên nhánh `tuan`, sau khi bộ UI

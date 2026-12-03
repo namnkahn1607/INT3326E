@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+Nâng cấp sản phẩm ngày 04/12/2026 theo yêu cầu người dùng: backend có
+`GET/PATCH /v1/customer/profile` và `GET /v1/customer/overview`. Hồ sơ đọc tên/điện
+thoại nghiệp vụ, chỉ sửa trường được phép; tổng quan tính toàn bộ đơn đúng chủ,
+tìm được đơn đang xử lý ngoài 20 đơn gần nhất. 64 test Nest HTTP/PGlite đạt với
+Firebase fixture, gồm schema enum Cloud riêng. `npm run check` chạy lại đạt:
+201 Worker/shared/load, 2 health, 595 API, 695 web (137 skipped theo điều kiện).
+Lượt đầu timeout ở test Worker LT06 cũ, chạy riêng 2/2 và gate lại đạt mà không
+sửa test/timeout. Chưa kết luận Cloud. Không sửa frontend.
+Integration hiện có UI → Nest HTTP → PGlite đạt 19/19 sau bổ sung module Customer.
+[Contract và roadmap mới](features/product-upgrade.md) · [Bàn giao](features/customer-api-handoff.md).
+
 Đăng ký Customer (yêu cầu bổ sung 03/12/2026): backend có
 `POST /v1/auth/register-customer`, xác minh Firebase, liên kết DATA01 và cấp claim
 CUSTOMER cố định; retry không tạo trùng, không đổi quyền tài khoản hiện có.

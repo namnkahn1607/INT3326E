@@ -42,6 +42,84 @@
     }
   ],
   "paths": {
+    "/customer/profile": {
+      "get": {
+        "tags": ["Customer"],
+        "operationId": "getCustomerProfile",
+        "summary": "Read the signed-in customer's business profile",
+        "description": "CUSTOMER role and BusinessUserGuard required. Identity is derived from the token; no query parameters. Returns the business user ID, not the Firebase UID. Cache-Control: no-store.",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Customer business profile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CustomerProfile" } } } },
+          "400": { "description": "Unexpected query" },
+          "401": { "description": "Missing or invalid Firebase token" },
+          "403": { "description": "Role is not CUSTOMER" },
+          "409": { "description": "Business user is not provisioned" },
+          "503": { "description": "Database unavailable" }
+        }
+      },
+      "patch": {
+        "tags": ["Customer"],
+        "operationId": "updateCustomerProfile",
+        "summary": "Update own name and/or phone",
+        "description": "CUSTOMER role and BusinessUserGuard required. Trim text; name is 2-100 Unicode code points. phone:null clears the phone; omitted fields stay unchanged. Refuses identity, email, role and query overrides. Does not update Firebase credentials. Cache-Control: no-store.",
+        "security": [{ "BearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": {
+          "type": "object", "additionalProperties": false, "minProperties": 1,
+          "properties": {
+            "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+            "phone": { "type": "string", "nullable": true, "pattern": "^\\+?[0-9]{9,15}$" }
+          }
+        } } } },
+        "responses": {
+          "200": { "description": "Saved profile", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CustomerProfile" } } } },
+          "400": { "description": "Invalid fields, body or query" },
+          "401": { "description": "Missing or invalid Firebase token" },
+          "403": { "description": "Role is not CUSTOMER" },
+          "409": { "description": "Business user is not provisioned" },
+          "503": { "description": "Database unavailable" }
+        }
+      }
+    },
+    "/customer/overview": {
+      "get": {
+        "tags": ["Customer"],
+        "operationId": "getCustomerOverview",
+        "summary": "All-time own shipment counters and a bounded active list",
+        "description": "CUSTOMER role and BusinessUserGuard required. Counters cover every shipment owned by the caller. A single SQL snapshot returns counters and active shipments even when they are older than the latest 20 terminal orders. Active order: PICKED_UP, ASSIGNED, CREATED; then earliest deadline (null last), latest creation and descending ID. Overdue counts active shipments whose deadline is before server time. activeShipments.data uses ShipmentResponse without GPS/ETA. Cache-Control: no-store.",
+        "security": [{ "BearerAuth": [] }],
+        "parameters": [{ "name": "activeLimit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 } }],
+        "responses": {
+          "200": { "description": "Consistent overview snapshot", "content": { "application/json": { "schema": {
+            "type": "object", "additionalProperties": false, "required": ["generatedAt", "counts", "activeShipments"],
+            "properties": {
+              "generatedAt": { "type": "string", "format": "date-time" },
+              "counts": { "type": "object", "additionalProperties": false,
+                "required": ["total", "active", "completed", "overdue", "CREATED", "ASSIGNED", "PICKED_UP", "DELIVERED", "DELIVERY_FAILED"],
+                "properties": {
+                  "total": { "type": "integer", "minimum": 0 }, "active": { "type": "integer", "minimum": 0 },
+                  "completed": { "type": "integer", "minimum": 0 }, "overdue": { "type": "integer", "minimum": 0 },
+                  "CREATED": { "type": "integer", "minimum": 0 }, "ASSIGNED": { "type": "integer", "minimum": 0 },
+                  "PICKED_UP": { "type": "integer", "minimum": 0 }, "DELIVERED": { "type": "integer", "minimum": 0 },
+                  "DELIVERY_FAILED": { "type": "integer", "minimum": 0 }
+                }
+              },
+              "activeShipments": { "type": "object", "additionalProperties": false, "required": ["data", "limit", "hasMore"],
+                "properties": {
+                  "data": { "type": "array", "maxItems": 20, "items": { "$ref": "#/components/schemas/ShipmentResponse" } },
+                  "limit": { "type": "integer", "minimum": 1, "maximum": 20 }, "hasMore": { "type": "boolean" }
+                }
+              }
+            }
+          } } } },
+          "400": { "description": "Invalid activeLimit or unexpected query" },
+          "401": { "description": "Missing or invalid Firebase token" },
+          "403": { "description": "Role is not CUSTOMER" },
+          "409": { "description": "Business user is not provisioned" },
+          "503": { "description": "Database unavailable; counters are not replaced with zero" }
+        }
+      }
+    },
     "/auth/register-customer": {
       "post": {
         "tags": ["Auth"],
@@ -1524,6 +1602,16 @@
       }
     },
     "schemas": {
+      "CustomerProfile": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "name", "email", "phone", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^usr_[0-7][0-9A-HJKMNP-TV-Z]{25}$" },
+          "name": { "type": "string" }, "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }, "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "GeocodingSuggestion": {
         "type": "object",
         "additionalProperties": false,
