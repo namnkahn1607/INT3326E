@@ -39,7 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (profile.id !== currentUser.uid) throw new Error('Account mismatch')
           if (!active || version.current !== currentVersion) return
           setToken(jwt)
-          setUser(profile)
+          setUser(profile.role === 'DRIVER' && currentUser.photoURL
+            ? { ...profile, photoURL: currentUser.photoURL }
+            : profile)
         }
       } catch {
         if (active && version.current === currentVersion) {

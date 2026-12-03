@@ -1,15 +1,13 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
-Giao diện Driver từ ngày 21/11/2026 có hai chế độ: **Express · Sáng** và
-**Midnight · Tối**. Bộ chọn trên thanh đầu trang mặc định theo hệ thống và
-lưu lựa chọn riêng cho Driver trên trình duyệt.
+Trên thanh đầu trang Driver, biểu tượng hộp dẫn đến danh sách đơn và biểu tượng
+ghim dẫn đến phần GPS. Bấm ảnh đại diện để mở menu tài khoản với lựa chọn
+giao diện và nút **Đăng xuất**. Ảnh lấy từ hồ sơ Firebase của tài xế. Khi chưa
+có ảnh HTTPS hoặc ảnh tải lỗi, nút hiển thị chữ cái và màu theo tài khoản.
 
-Từ 03/12/2026, thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn,
-ghim để đến phần GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất.
-Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và
-mặt trăng cho **Midnight · Tối**, có dấu tích ở lựa chọn hiện tại. Các nút có
-nhãn khi rê chuột và khi dùng trình đọc màn hình. Có thể mở bộ chọn bằng
-Enter, dùng Tab để đến từng lựa chọn và Escape để đóng.
+Giao diện mặc định theo **Hệ thống**. Tài xế có thể chọn **Express · Sáng**
+hoặc **Midnight · Tối**. Trình duyệt lưu lựa chọn và menu đánh dấu chế độ hiện
+tại. Dùng Enter để mở menu, Tab để đến từng nút và Escape để đóng.
 
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm

@@ -81,7 +81,7 @@
 .driver-toolbar { margin-inline-start: auto; gap: 8px; }
 .driver-nav + .driver-topbar-controls { padding-inline-start: 8px; border-inline-start: 1px solid var(--driver-line); }
 
-.driver-icon-control, .driver-topbar-controls .auth-session button {
+.driver-icon-control {
   position: relative;
   display: grid;
   place-items: center;
@@ -96,57 +96,78 @@
   touch-action: manipulation;
 }
 
-.driver-icon-control:not(:disabled):hover,
-.driver-icon-control[aria-pressed='true'],
-.driver-theme-trigger {
+.driver-icon-control:not(:disabled):hover {
   border-color: transparent;
   background: var(--driver-tint);
   color: var(--driver-accent);
 }
 
-.driver-shell .driver-topbar :is(.driver-icon-control, .auth-session button):focus-visible {
+.driver-shell .driver-topbar :is(.driver-icon-control, .driver-account-menu button):focus-visible {
   outline: 2px solid var(--driver-accent);
   outline-offset: 1px;
 }
 
-.driver-icon-control.driver-theme-trigger:hover, .driver-theme-trigger:has(+ :popover-open) { background: var(--driver-wash); }
-.driver-topbar-controls .auth-session { position: relative; }
-.driver-topbar-controls .auth-session > span:first-child { display: none; }
-.driver-topbar-controls .auth-session button:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--driver-danger-bg);
-  color: var(--driver-danger);
-}
-.driver-topbar-controls .auth-session button:disabled { opacity: .55; cursor: wait; }
-.driver-topbar-controls .auth-session [role='alert'] {
-  position: absolute;
-  z-index: 1;
-  inset: calc(100% + 8px) 0 auto auto;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 8px 12px;
-  border-radius: 9px;
-  background: var(--driver-danger-bg);
-  color: var(--driver-danger);
+.driver-account-trigger { padding: 2px; border-radius: 50%; }
+.driver-icon-control.driver-account-trigger:hover,
+.driver-account-trigger:has(+ :popover-open) { border-color: var(--driver-accent); }
+
+.driver-account-trigger > :is(img, span) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  color: #fff;
+  font-size: .875rem;
+  font-weight: 700;
 }
 
-.driver-theme-options {
-  display: none;
-  inset: 74px max(16px, calc((100% - 1240px) / 2)) auto auto;
+.driver-account-menu {
+  inset: 74px max(12px, calc((100% - 1240px) / 2)) auto auto;
   position-anchor: auto;
   top: calc(anchor(bottom) + 8px);
   right: anchor(right);
+  width: min(228px, calc(100vw - 24px));
   margin: 0;
   padding: 6px;
-  gap: 4px;
   border: 1px solid var(--driver-line);
   border-radius: 15px;
   background: var(--driver-surface);
+  color: var(--driver-ink);
   box-shadow: 0 8px 24px var(--driver-shadow);
 }
 
-.driver-theme-options:popover-open { display: flex; }
-.driver-theme-check { position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; }
+.driver-account-name { display: block; padding: 9px 10px; overflow-wrap: anywhere; }
+.driver-theme-options { padding-block: 6px; border-block: 1px solid var(--driver-line); }
+.driver-theme-options > span { display: block; padding: 4px 10px; color: var(--driver-muted); font-size: .8rem; }
+
+.driver-account-menu :is(.driver-theme-options, .auth-session) > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .875rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.driver-theme-options button:is(:hover, [aria-pressed='true']) { background: var(--driver-tint); color: var(--driver-accent); }
+.driver-theme-options svg { width: 18px; height: 18px; flex: none; }
+.driver-theme-check { margin-inline-start: auto; }
+.driver-account-menu .auth-session { gap: 4px; margin-top: 6px; }
+.driver-account-menu .auth-session :is(button, [role='alert']) { color: var(--driver-danger); }
+.driver-account-menu .auth-session button:hover:not(:disabled) { background: var(--driver-danger-bg); }
+.driver-account-menu .auth-session button:disabled { opacity: .55; cursor: wait; }
+.driver-account-menu .auth-session [role='alert'] { padding: 4px 10px; }
 
 .driver-back {
   display: inline-flex;

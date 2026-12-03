@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './useAuth'
 
-type SessionUser = { uid: string; getIdToken: () => Promise<string> }
+type SessionUser = { uid: string; getIdToken: () => Promise<string>; photoURL?: string }
 type Change = (user: SessionUser | null) => Promise<void>
 const sdk = vi.hoisted(() => ({
   auth: { currentUser: null as SessionUser | null },
@@ -28,7 +28,7 @@ let root: Root
 let node: HTMLDivElement
 function Probe() {
   const { user, loading, error, login, logout } = useAuth()
-  return <div><p>{loading ? 'loading' : user?.role ?? 'signed-out'}{error ? ' error' : ''}</p>
+  return <div><p data-photo-url={user?.photoURL}>{loading ? 'loading' : user?.role ?? 'signed-out'}{error ? ' error' : ''}</p>
     <button onClick={() => void login('user@auth.test', 'password')}>login</button>
     <button onClick={() => void logout()}>logout</button>
   </div>
@@ -68,6 +68,16 @@ describe('Firebase session integration', () => {
       await act(async () => sdk.change!(user()))
       expect(node.querySelector('p')?.textContent).toBe('signed-out error')
     }
+  })
+  it('associates a Firebase photo only with the verified driver session', async () => {
+    const photoURL = 'https://example.test/driver.png'
+    sdk.backend.mockResolvedValueOnce({ uid: 'uid', role: 'DRIVER' })
+    sdk.backend.mockResolvedValueOnce({ uid: 'second-driver', role: 'DRIVER' })
+    await mount()
+    await act(async () => sdk.change!({ ...user(), photoURL }))
+    expect(node.querySelector('p')?.dataset.photoUrl).toBe(photoURL)
+    await act(async () => sdk.change!(user('second-driver')))
+    expect(node.querySelector('p')?.dataset.photoUrl).toBeUndefined()
   })
   it('does not revive a session when an old profile request finishes after logout', async () => {
     let finish!: (value: unknown) => void

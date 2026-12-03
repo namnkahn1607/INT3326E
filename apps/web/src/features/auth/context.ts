@@ -6,6 +6,7 @@ export interface UserProfile {
   role: 'CUSTOMER' | 'DRIVER' | 'ADMIN'
   displayName: string
   fullName?: string
+  photoURL?: string
 }
 
 export interface AuthContextType {

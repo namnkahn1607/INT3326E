@@ -37,6 +37,13 @@ async function text(page) { return page.locator('body').innerText() }
 async function contains(page, value) { await eventually(async () => assert.ok((await text(page)).includes(value), value)) }
 async function check(name, run) { await run(); checks.push(name); console.log(`PASS ${name}`) }
 
+function accountTrigger(page) { return page.getByRole('button', { name: 'Tài khoản tài xế' }) }
+
+async function clickAction(page, action) {
+  if (action === 'Đăng xuất') await accountTrigger(page).click()
+  await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+}
+
 const fixtureSource = `
 import { StrictMode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -59,6 +66,8 @@ export function Review() {
   const [user, setUser] = useState(params.has('signedout') ? null : {
     id: 'driver-review-uid', email: 'driver@example.test',
     displayName: params.has('long') ? 'Driver'.repeat(30) : 'Tài xế thử',
+    fullName: params.has('long') ? 'Driver'.repeat(30) : undefined,
+    photoURL: params.has('photo') ? 'https://driver-avatar.example.test/' + params.get('photo') + '.png' : undefined,
     role: params.get('role') || 'DRIVER',
   })
   return <AuthContext.Provider value={{ user, token: user ? 'local-review-token' : null,
@@ -112,6 +121,11 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   await context.route('**/*', async route => {
     const request = route.request()
     const url = new URL(request.url())
+    if (url.hostname === 'driver-avatar.example.test') {
+      if (url.pathname === '/missing.png') return route.fulfill({ status: 404 })
+      const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=', 'base64')
+      return route.fulfill({ contentType: 'image/png', body: pixel })
+    }
     if (url.origin !== origin) { externalRequests.push(url.origin); await route.abort(); return }
     if (url.pathname.startsWith('/v1/shipments')) {
       assert.equal(request.headers().authorization, 'Bearer local-review-token')
@@ -210,10 +224,9 @@ try {
         const orders = header.getByRole('link', { name: 'Đơn hàng', exact: true })
         const gps = header.getByRole('link', { name: 'GPS', exact: true })
         const brand = await header.getByRole('link', { name: /ParcelFlow/ }).boundingBox()
-        for (const control of [orders, gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
-          header.getByRole('button', { name: 'Đăng xuất', exact: true })]) {
-          assert.equal(await control.innerText(), '')
-          assert.equal(await control.locator('svg').isVisible(), true)
+        assert.equal(await header.getByRole('button', { name: 'Đăng xuất', exact: true }).isVisible(), false)
+        for (const control of [orders, gps, accountTrigger(page)]) {
+          assert.equal(await control.locator('svg, span').isVisible(), true)
           const box = await control.boundingBox()
           assert.ok(box.width >= 44 && box.height >= 44)
           assert.ok(Math.abs(box.y + box.height / 2 - (brand.y + brand.height / 2)) < 1, 'toolbar stays beside the wordmark')
@@ -234,8 +247,9 @@ try {
     await check(`Express and Midnight at ${width}px, including shipment detail`, async () => {
       const { page, context, shipmentRequests } = await reviewPage({ width })
       try {
-        const trigger = page.getByRole('button', { name: 'Giao diện tài xế' })
-        const options = page.getByRole('group', { name: 'Chế độ giao diện', includeHidden: true })
+        const trigger = accountTrigger(page)
+        const account = page.locator('#driver-account-menu')
+        const options = account.getByRole('group', { name: 'Chế độ giao diện' })
         const shell = page.locator('.driver-shell')
         const background = () => shell.evaluate(element => getComputedStyle(element).backgroundColor)
         const system = options.getByRole('button', { name: 'Hệ thống' })
@@ -246,10 +260,9 @@ try {
         await options.waitFor()
         assert.equal(await system.getAttribute('aria-pressed'), 'true')
         for (const option of await options.getByRole('button').all()) {
-          assert.equal(await option.innerText(), '')
           assert.equal(await option.locator('svg').first().isVisible(), true)
         }
-        const menu = await options.boundingBox()
+        const menu = await account.boundingBox()
         const anchor = await trigger.boundingBox()
         assert.ok(menu.x >= 0 && menu.x + menu.width <= width)
         assert.ok(menu.y >= anchor.y + anchor.height)
@@ -297,6 +310,25 @@ try {
       } finally { await context.close() }
     })
   }
+  await check('driver avatar follows the account and falls back when the photo is unavailable', async () => {
+    const { page, context } = await reviewPage({ query: '?photo=valid' })
+    try {
+      const trigger = accountTrigger(page)
+      await eventually(async () => assert.equal(await trigger.locator('img').evaluate(img => img.naturalWidth), 1))
+      await trigger.click()
+      const menu = page.getByRole('group', { name: 'Tài khoản tài xế' })
+      assert.equal(await menu.getByText('driver@example.test').isVisible(), true)
+      await page.keyboard.press('Escape')
+      await page.getByRole('button', { name: 'Đổi tài khoản thử' }).click()
+      assert.equal(await trigger.innerText(), 'SE')
+      await trigger.click()
+      assert.equal(await menu.getByText('second@example.test').isVisible(), true)
+      await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click()
+      await contains(page, 'Đăng nhập thử')
+      await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html?photo=missing`)
+      await eventually(async () => assert.equal(await trigger.innerText(), 'DR'))
+    } finally { await context.close() }
+  })
   await check('keyboard skip link reaches main content', async () => {
     const { page, context } = await reviewPage()
     try {
@@ -432,7 +464,7 @@ try {
         await start(page)
         await page.clock.runFor(8000)
         await contains(page, 'Đang lấy vị trí')
-        await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await clickAction(page, action)
         await page.evaluate(() => window.driverReviewPosition({ coords: { latitude: 10, longitude: 106 }, timestamp: Date.now() }))
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
@@ -540,7 +572,7 @@ try {
         await start(page)
         await page.clock.runFor(16000)
         await contains(page, 'Số mẫu chờ gửi: 2')
-        await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await clickAction(page, action)
         await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
         await context.setOffline(false)
         await page.clock.runFor(16000)
@@ -564,7 +596,7 @@ try {
         await start(page)
         await page.clock.runFor(8000)
         await eventually(() => assert.equal(sent.length, 1))
-        await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await clickAction(page, action)
         await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
         await eventually(() => assert.deepEqual(aborted, ['net::ERR_ABORTED']))
         await page.clock.runFor(24000)
@@ -765,7 +797,7 @@ try {
         await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
         await page.getByRole('button', { name: 'Xác nhận đã lấy hàng', exact: true }).click()
         await eventually(() => assert.equal(shipmentRequests.filter(request => request.method === 'POST').length, 1))
-        await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await clickAction(page, action)
         await eventually(() => assert.deepEqual(shipmentAborted, ['net::ERR_ABORTED']))
         assert.ok(!(await text(page)).includes('Máy chủ đã xác nhận'))
       } finally { await context.close() }

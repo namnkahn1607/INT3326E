@@ -298,3 +298,12 @@ Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Drive
 - Kiểm local 221 test API liên quan đạt qua Nest HTTP/PGlite/Firebase fixture;
   typecheck API/web đạt. Năm file SQL chạy chung và OpenAPI đủ route/schema.
   Không chạy toàn bộ test hoặc chụp ảnh; không triển khai Cloud.
+
+## Menu tài khoản Driver — 04/12/2026
+
+- Ảnh đại diện trên thanh đầu trang mở menu đổi giao diện và Đăng xuất.
+  Nút dùng ảnh hồ sơ Firebase hoặc chữ cái và màu theo tài khoản.
+- Kiểm local đạt `npm run check`, 12 ca AuthContext và 59 kịch bản Edge với
+  Auth/API giả lập, gồm thao tác bàn phím, ảnh lỗi và chuyển tài khoản.
+  PR vào `develop1` theo yêu cầu. Chưa nghiệm thu Cloud.
+  [Hướng dẫn Driver](../features/driver-shipments-handoff.md).
