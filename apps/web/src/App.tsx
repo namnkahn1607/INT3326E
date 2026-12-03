@@ -63,12 +63,12 @@ export default function App() {
       </Route>
 
       {/* Khung tối thiểu Cổng Tài xế (Driver) - Thành viên 4 phụ trách */}
-      <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverLayout /></ProtectedRoute>}>
-        <Route element={<DriverGpsSession />}>
+      <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverGpsSession /></ProtectedRoute>}>
+        <Route element={<DriverLayout />}>
           <Route index element={<DriverPlaceholderPage />} />
           <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
-        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Trang 404 chung */}

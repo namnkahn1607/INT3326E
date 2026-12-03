@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail } from '../../types/shipment-api'
 import { AuthContext, type UserProfile } from '../auth/context'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
@@ -76,8 +77,10 @@ async function render(path = '/driver', user: UserProfile | null = driver, token
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route path="/login" element={<p>Đăng nhập</p>} />
       <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverGpsSession /></ProtectedRoute>}>
-        <Route index element={<DriverPlaceholderPage />} />
-        <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+        <Route element={<DriverLayout />}>
+          <Route index element={<DriverPlaceholderPage />} />
+          <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+        </Route>
       </Route>
     </Routes><Link to={'/driver/shipments/' + assigned.id}>Mở chi tiết</Link></MemoryRouter>
   </AuthContext.Provider></StrictMode>))
@@ -90,6 +93,8 @@ function button(label: string) {
 }
 
 async function click(label: string) { await act(async () => button(label).click()) }
+function gpsButton() { return node.querySelector<HTMLButtonElement>('header button[aria-label="Chia sẻ GPS"]')! }
+async function toggleGps() { await act(async () => gpsButton().click()) }
 async function tick(ms: number) { await act(async () => vi.advanceTimersByTimeAsync(ms)) }
 async function navigate(label: string) {
   await act(async () => [...node.querySelectorAll('a')].find(element => element.textContent?.includes(label))!.click())
@@ -112,12 +117,57 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
   it('does not acquire or request permissions with assigned orders only', async () => {
     await render()
     expect(node.textContent).toContain('Chưa chia sẻ vị trí')
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
+    expect(gpsButton().disabled).toBe(false)
     expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: undefined }, expect.any(AbortSignal))
     await navigate('Mở chi tiết')
     await tick(32_000)
     expect(locate).not.toHaveBeenCalled()
     expect(queryPermission).not.toHaveBeenCalled()
     expect(sendLocation).not.toHaveBeenCalled()
+  })
+
+  it('starts GPS from the toolbar and aborts sending when switched off on another route', async () => {
+    vi.mocked(sendLocation).mockImplementationOnce(() => new Promise(() => {}))
+    await render()
+    await toggleGps()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    expect(queryPermission).not.toHaveBeenCalled()
+    await position()
+    const signal = vi.mocked(sendLocation).mock.calls[0][1]!
+    await navigate('Mở chi tiết')
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    await tick(8000)
+    const late = locate.mock.calls.at(-1)![0]
+    await toggleGps()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
+    expect(signal.aborted).toBe(true)
+    await position(late)
+    await tick(16_000)
+    expect(locate).toHaveBeenCalledTimes(2)
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+    await toggleGps()
+    await position()
+    expect(vi.mocked(sendLocation).mock.calls[1][0].seq).toBe(2)
+  })
+
+  it('locks manual sharing during delivery and unlocks it once the order is finished', async () => {
+    await render('/driver/shipments/' + assigned.id)
+    await toggleGps()
+    await click('Đã lấy hàng')
+    await click('Xác nhận đã lấy hàng')
+    expect(gpsButton().disabled).toBe(true)
+    await toggleGps()
+    await position()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    expect(locate).toHaveBeenCalledTimes(1)
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+    await click('Giao thành công')
+    await click('Xác nhận giao thành công')
+    expect(gpsButton().disabled).toBe(false)
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    await toggleGps()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
   })
 
   it('starts after confirmed pickup, immediately sends measured coordinates and continues across routes', async () => {
@@ -130,6 +180,8 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await click('Xác nhận đã lấy hàng')
     expect(locate).not.toHaveBeenCalled()
     await act(async () => confirm(setShipment(picked)))
+    expect(gpsButton().disabled).toBe(true)
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
     expect(locate).toHaveBeenCalledTimes(1)
     expect(node.textContent).toContain('Đang lấy vị trí')
     await tick(9000)
@@ -139,6 +191,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
       clientTimestamp: new Date().toISOString() }, expect.any(AbortSignal), 'driver-token')
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
     await navigate('Về đơn được phân công')
+    expect(gpsButton().disabled).toBe(true)
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
     await tick(7000)
     expect(locate).toHaveBeenCalledTimes(2)
@@ -318,6 +371,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await click('Giao thành công')
     await click('Xác nhận giao thành công')
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
+    expect(gpsButton().disabled).toBe(true)
     expect(locate).toHaveBeenCalledTimes(1)
     await navigate('Về đơn được phân công')
     await navigate('Tiếp tục giao')
@@ -325,6 +379,8 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     const late = locate.mock.calls.at(-1)![0]
     await finishWithFailure()
     expect(node.textContent).toContain('Chưa chia sẻ vị trí')
+    expect(gpsButton().disabled).toBe(false)
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
     await position(late)
     await tick(16_000)
     expect(locate).toHaveBeenCalledTimes(2)
@@ -355,6 +411,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await tick(1)
     expect(signal?.aborted).toBe(true)
     expect(node.textContent).toContain('Đã tạm dừng chia sẻ vị trí vì chưa xác nhận được đơn đang giao.')
+    expect(gpsButton().disabled).toBe(true)
 
     await tick(24_000)
     expect(locate).toHaveBeenCalledTimes(8)

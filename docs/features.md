@@ -4,6 +4,12 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+UI02 ngày 04/12/2026: Driver bật/tắt GPS bằng nút ghim trên thanh đầu trang.
+Nút bị khóa khi còn đơn `PICKED_UP` và mở khóa khi đơn đang giao cuối cùng
+kết thúc. Đạt local với 154 ca Driver/GPS và 59 kịch bản Edge, dùng Auth/API
+và tọa độ giả lập. `npm run check` đạt local. Còn nghiệm thu trên Hosting.
+[Hướng dẫn GPS](features/driver-dashboard-gps.md#nút-chia-sẻ-gps-trên-thanh-đầu-trang-04122026).
+
 TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
 `backend-service-00045-qwt` và `worker-service-00037-mzz`. Cửa sổ đo đủ 10 phút
 ở 62,5 event/s, API chấp nhận 37.500/37.500 request. **NF05 không đạt** với p95

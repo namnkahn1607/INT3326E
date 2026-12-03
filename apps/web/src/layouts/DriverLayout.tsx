@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router'
+import { Link, Outlet, useLocation, useOutletContext } from 'react-router'
 import { Icon } from '../components/ui/Icon'
 import { SessionControls } from '../features/auth/SessionControls'
 import { useAuth } from '../features/auth/useAuth'
 import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
+import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
 import '../features/driver/driver.css'
 
 const themeChoices = {
@@ -26,9 +27,13 @@ function readTheme(): DriverTheme {
 export function DriverLayout() {
   const { user } = useAuth()
   const { pathname } = useLocation()
+  const gps = useOutletContext<DriverGpsOutlet | null>()
   const [theme, setTheme] = useState(readTheme)
   const themeOptions = useRef<HTMLDivElement>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
+  const gpsTitle = gps?.gpsChecking ? 'Đang kiểm tra đơn đang giao…'
+    : gps?.gpsLocked ? 'GPS bắt buộc khi đang giao hàng'
+      : gps?.gpsEnabled ? 'Tắt chia sẻ GPS' : 'Bật chia sẻ GPS'
 
   function changeTheme(value: DriverTheme) {
     setTheme(value)
@@ -48,9 +53,14 @@ export function DriverLayout() {
           <div className="driver-toolbar">
             {isOverview && <nav aria-label="Điều hướng tài xế" className="driver-nav">
               <a className="driver-icon-control" href="#driver-shipments-title" aria-label="Đơn hàng" title="Đơn hàng"><Icon name="box" /></a>
-              <a className="driver-icon-control" href="#driver-gps-title" aria-label="GPS" title="GPS"><Icon name="pin" /></a>
             </nav>}
             <div className="driver-topbar-controls">
+              {gps && <button type="button" className="driver-icon-control driver-gps-toggle"
+                aria-label="Chia sẻ GPS" aria-pressed={gps.gpsEnabled} title={gpsTitle}
+                disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
+                <Icon name="pin" />
+                {gps.gpsLocked && <Icon name="lock" className="driver-gps-lock" />}
+              </button>}
               <button type="button" className="driver-icon-control driver-theme-trigger"
                 popoverTarget="driver-theme-options" aria-label="Giao diện tài xế" title="Giao diện tài xế">
                 <Icon name="palette" />
@@ -74,7 +84,7 @@ export function DriverLayout() {
 
       <main id="driver-main" className="driver-main" tabIndex={-1}>
         {user?.role === 'DRIVER' && <DriverAssignmentNotice key={user.id} isOverview={isOverview} />}
-        <Outlet />
+        <Outlet context={gps} />
       </main>
     </div>
   )

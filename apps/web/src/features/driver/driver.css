@@ -110,6 +110,8 @@
 }
 
 .driver-icon-control.driver-theme-trigger:hover, .driver-theme-trigger:has(+ :popover-open) { background: var(--driver-wash); }
+.driver-gps-toggle:disabled { cursor: not-allowed; }
+.driver-gps-lock { position: absolute; top: 3px; right: 3px; width: 12px; height: 12px; }
 .driver-topbar-controls .auth-session { position: relative; }
 .driver-topbar-controls .auth-session > span:first-child { display: none; }
 .driver-topbar-controls .auth-session button:hover:not(:disabled) {

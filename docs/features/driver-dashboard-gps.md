@@ -1,5 +1,14 @@
 # Bàn giao GPS cổng Driver
 
+## Nút chia sẻ GPS trên thanh đầu trang (04/12/2026)
+
+- Khi không có đơn đang giao, bấm nút ghim để bật hoặc tắt chia sẻ vị trí
+  trên trang tổng quan hoặc chi tiết đơn. Lần bật có thể cần cấp quyền cho
+  trình duyệt. Tắt GPS dừng lấy mẫu, hủy request đang gửi và xóa hàng đợi.
+- Khi còn ít nhất một đơn `PICKED_UP`, GPS tự bật và nút ghim hiển thị khóa.
+  Sau khi đơn đang giao cuối cùng kết thúc, nút dùng được trở lại. Nếu tài xế
+  đã tự bật GPS trước đó, GPS tiếp tục chạy đến khi tài xế tắt hoặc rời cổng Driver.
+
 ## Chia sẻ vị trí tự động (02/12/2026)
 
 - GPS thật bắt đầu sau khi API xác nhận lấy hàng (`PICKED_UP`). Trình duyệt
@@ -14,17 +23,17 @@
 - Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản và tự tiếp
   tục nếu trình duyệt xác nhận quyền đã cấp. Khi chưa có quyền, bị từ chối hoặc
   trình duyệt không báo được trạng thái quyền, tài xế có thể dùng **Thử lại định vị**.
-- Phiên gửi GPS dùng chung cho trang tổng quan và chi tiết. Cổng Driver tự dừng
-  sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
+- Phiên gửi GPS dùng chung cho trang tổng quan và chi tiết. GPS được bật tự động
+  sẽ dừng sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
   Khi đang giao, app đối chiếu trạng thái mỗi 30 giây, khi lấy lại focus hoặc
   khi có mạng trở lại để phát hiện cập nhật từ phiên khác.
 - Nếu đã 60 giây kể từ lần máy chủ xác nhận còn đơn `PICKED_UP`, cổng Driver tạm
   dừng lấy và gửi GPS, đồng thời hủy request GPS đang gửi. App vẫn đối chiếu
   đơn và chỉ tiếp tục khi máy chủ xác nhận còn đơn đang giao.
-- Hàng đợi giữ mẫu trong RAM. Sau khi kết nối lại, app kiểm tra còn đơn đang
-  giao trước khi gửi bù. Kết thúc lượt giao, đăng xuất hoặc rời cổng Driver xóa
-  mẫu đang chờ. Khi tab chạy nền hoặc bị trình duyệt tạm dừng, nhịp lấy mẫu có
-  thể chậm lại. Mô phỏng vị trí chạy trong bộ kiểm thử local.
+- Hàng đợi giữ mẫu trong RAM. Nếu có đơn đang giao, app kiểm tra lại đơn khi
+  kết nối trở lại rồi mới gửi bù. Dừng chia sẻ, đăng xuất hoặc rời cổng Driver
+  xóa mẫu đang chờ. Khi tab chạy nền hoặc bị trình duyệt tạm dừng, nhịp lấy mẫu
+  có thể chậm lại. Mô phỏng vị trí chạy trong bộ kiểm thử local.
 
 Kiểm local bằng `npm test --workspace=@parcelflow/web -- DriverGpsSession GpsEmitter DriverPlaceholderPage DriverShipments gps-delivery`
 và `node apps/web/scripts/verify-driver-dashboard.mjs` với Edge, API giả lập
