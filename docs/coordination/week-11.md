@@ -177,3 +177,12 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   Maps giả lập ở 320 px trong khi GPS gửi tiếp.
 - Còn kiểm trên Firebase Hosting và điện thoại thật.
   [Bàn giao](../features/driver-shipments-handoff.md#việc-hôm-nay).
+
+## Thanh công cụ bằng biểu tượng trên cổng Driver ngày 03/12/2026
+
+- Dùng biểu tượng cho Đơn hàng, GPS, đổi giao diện và đăng xuất. Ba lựa chọn
+  giao diện có hình riêng và dấu tích ở chế độ hiện tại.
+- Đạt local 55/55 kịch bản Edge với Auth/API giả lập, kiểm bố cục ở
+  320/375/390/1440 px và thao tác bàn phím. `npm run check` đạt local
+  (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa kiểm trên Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md).
