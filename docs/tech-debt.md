@@ -1,12 +1,11 @@
 # Nợ kỹ thuật
 
 Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc; xóa dòng khi đã xử lý (ghi PR vào file tuần).
-
 | Ngày | Khu vực | Nợ | Lý do để sau | Rủi ro | Xem lại khi |
 | --- | --- | --- | --- | --- | --- |
 | 02/12/2026 | Driver/chỉ đường | Chưa kiểm Google Maps Embed trên Hosting và thiết bị thật | Môi trường local chưa có key Maps Embed API | Chưa xác nhận hạn chế theo domain và tuyến Google trả về tại điểm giao thật | Sau khi cấu hình key và triển khai. [Cấu hình và cách kiểm](features/deploy.md#frontend-firebase-hosting) |
-
 | 02/12/2026 | GPS/LT01 | NF05 không đạt, NF01 chờ đối chiếu tiêu chí | Baseline Cloud đủ 10 phút đo có p95 647,20 ms, 37.500/37.500 accepted và số mẫu tương ứng đã commit | Độ trễ vượt ngưỡng 150 ms. Tiêu chí nghiệm thu NF01 v1.4 còn cần xác minh | TV5/TV1 đo lại LT01 sau từng thay đổi cấu hình, TV4/TV6 đối chiếu đặc tả NF01. [Báo cáo](evidence/gps-ingest-load/week-11-baseline.md) |
+| 03/12/2026 | GPS/NF02 | Chưa duy trì được tải đỉnh | LT02 có lỗi HTTP 5xx và k6 bỏ lượt gửi khi đủ 500 VU bận | Chưa chứng minh API chịu được 300 event/s trong 10 phút | Rà HTTP 5xx và năng lực máy phát tải trước khi đo lại. [Báo cáo Cloud](evidence/gps-ingest-load/week-11-peak.md) |
 | 29/11/2026 | ETA/triển khai | Chưa nghiệm thu panel ETA mới trên Hosting/Cloud | API/UI đã tích hợp và QA local đạt. Hosting có bundle ETA mới ngày 30/11, còn kiểm với tài khoản và xác minh revision API | Chưa có bằng chứng cho checkpoint ETA Cloud | Tuần 11: TV5 triển khai và ghi nguồn, TV6 kiểm GPS mới/cũ/thiếu, trạng thái kết thúc và quyền chéo. [Kết quả QA](tv6/week-10.md) |
 | 23/11/2026 | Phân quyền | Chưa chạy trên Cloud ca Customer khác và tài xế khác sau gán lại mở đơn (AC10, 403) | Tài khoản thứ hai đăng nhập được mới có ngày 23/11 | Chưa có bằng chứng Cloud cho ranh giới quyền giữa hai Customer, hai Driver | Tuần 11 (TV6), cùng QA phân quyền chéo |
 | 23/11/2026 | Triển khai frontend | Còn xác nhận giới hạn domain cho key basemap CARTO | Key mới đã chạy trên Hosting 23/11. Ngày 30/11, người thao tác xác nhận đã xóa hai API Access Token CARTO cũ `eyJh…` từng nằm trong bundle | Key basemap có thể bị dùng ngoài domain dự kiến nếu chưa giới hạn | Tuần 11 (TV5) |
