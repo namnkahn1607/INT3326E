@@ -7,6 +7,12 @@ cũ đã tích hợp `develop1@f8ed070`. Chỉ tự đăng ký CUSTOMER; mật k
 ParcelFlow. Test local kiểm role, dữ liệu sai, SQL/Firebase lỗi và retry; không
 tạo tài khoản thật hoặc thay cấu hình Cloud. Đây là phạm vi mới do người dùng giao.
 
+Frontend đăng ký và link Login đã hoàn tất local. Check toàn repo đạt
+201 Worker/shared/load, 2 health, 531 API, 695 web (137 skipped theo điều kiện);
+integration 19/19 và Chrome 390/1440px sáng/tối đạt. Ảnh và giới hạn môi trường
+tại [bàn giao đăng ký](../features/customer-registration.md). Cloud do TV5 triển khai
+API/web và xác nhận quyền custom claims trước lượt nghiệm thu thật.
+
 ## TV3 — tích hợp frontend local ngày 04/12
 
 Theo yêu cầu người dùng, dùng nhánh `tuan` và đích tích hợp `develop1` cho bộ

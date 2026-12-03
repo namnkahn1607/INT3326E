@@ -6,6 +6,7 @@ import { DriverLayout } from './layouts/DriverLayout'
 
 import { NotFoundPage } from './components/ui/NotFoundPage'
 import { LoginPage } from './features/auth/LoginPage'
+import { RegisterPage } from './features/auth/RegisterPage'
 import { HomeRedirect, ProtectedRoute } from './features/auth/ProtectedRoute'
 import { StartupExperience } from './features/auth/StartupExperience'
 
@@ -37,6 +38,7 @@ export default function App() {
   return (
     <StartupExperience><Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       <Route path="/" element={<HomeRedirect />} />
 
       {/* Cổng Khách hàng (Customer) - Tuấn phụ trách */}

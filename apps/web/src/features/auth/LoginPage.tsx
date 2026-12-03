@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { DeliveryRider } from './DeliveryRider'
 import { navigateAfterLogin } from './auth-navigation'
 import { useReducedMotion } from './motion'
@@ -9,6 +9,7 @@ import { Icon } from '../../components/ui/Icon'
 import { useLoginTheme } from './login-theme'
 import './auth.css'
 import './login-experience.css'
+import './registration.css'
 
 function loginError(error: unknown) {
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : ''
@@ -126,6 +127,7 @@ export function LoginPage() {
           </div>
           <p className="auth-description">Đăng nhập để tiếp tục cùng ParcelFlow.</p>
         </div>
+        {location.state?.registrationCompleted === true && <p role="status" className="registration-success">Đã tạo tài khoản. Bạn có thể đăng nhập ngay.</p>}
         <form noValidate onSubmit={submit} aria-busy={busy}>
           <div className="auth-field auth-stagger" style={order(1)}>
             <label htmlFor="auth-email">Email</label>
@@ -164,7 +166,7 @@ export function LoginPage() {
         </form>
         {(error || sessionError) && <p role="alert" tabIndex={-1} ref={alert}>{error || sessionError}</p>}
         {sessionError && <button className="auth-retry" type="button" disabled={busy} onClick={retrySession}>Kiểm tra lại quyền</button>}
-        <p className="auth-help auth-stagger" style={order(4)}>Cần tài khoản hoặc hỗ trợ đăng nhập?<br />Vui lòng liên hệ quản trị viên của nhóm.</p>
+        <p className="auth-help auth-stagger" style={order(4)}>Chưa có tài khoản? <Link to="/register">Đăng ký Customer</Link></p>
       </section>
     </div>
     <p className="auth-page-footer" translate="no">ParcelFlow <span>·</span> Kết nối những điều quan trọng.</p>
