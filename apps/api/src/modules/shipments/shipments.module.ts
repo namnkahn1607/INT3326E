@@ -6,6 +6,7 @@ import { ShipmentsService, shipmentIdempotencyTtlProvider } from './shipments.se
 import { ShipmentsRepository } from './shipments.repository';
 import { ETA_SPEED_KMH, ShipmentsReadRepository } from './shipments-read.repository';
 import { UsersModule } from '../users/users.module';
+import { AutoDispatchModule } from '../auto-dispatch/auto-dispatch.module';
 
 export const etaSpeedKmhProvider = {
   provide: ETA_SPEED_KMH,
@@ -13,7 +14,7 @@ export const etaSpeedKmhProvider = {
 };
 
 @Module({
-  imports: [UsersModule],
+  imports: [UsersModule, AutoDispatchModule],
   controllers: [ShipmentsController],
   providers: [ShipmentsService, ShipmentsRepository, ShipmentsReadRepository, shipmentIdempotencyTtlProvider, etaSpeedKmhProvider],
 })

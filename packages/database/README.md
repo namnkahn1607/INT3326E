@@ -29,3 +29,7 @@ Bộ test áp dụng 001 và 002 lên schema tạm, kiểm tra giữ bản ghi �
 ## Lịch sử
 
 Bản nháp Prisma (cột snake_case) đã bỏ ngày 14/11/2026 vì không app nào dùng và mâu thuẫn với SQL đang chạy; xem lại trong lịch sử git (`git show 0626fd0:packages/database/prisma/schema.prisma`). Bối cảnh merge nhánh GPS: [gps-branch-merge](../../docs/history/gps-branch-merge.md).
+
+## 003 — điều phối tự động
+
+`sql/003-auto-dispatch.sql` tạo policy (mặc định tắt), availability có mode/lease, offers và audit decisions. Áp dụng một lần sau 001/002, cấp quyền app role theo [bàn giao](../../docs/features/auto-dispatch.md). Không tự chạy migration khi API khởi động. Chưa áp dụng Cloud trong lượt này.

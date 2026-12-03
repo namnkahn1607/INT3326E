@@ -39,9 +39,457 @@
     {
       "name": "Notifications",
       "description": "In-app notifications for the owning Customer; read-only."
+    },
+    {
+      "name": "Automatic dispatch",
+      "description": "Opt-in deterministic dispatch with a single offer/decision pipeline. Requires migration 003 and AUTO_DISPATCH_ENABLED; Driver UI/GPS integration is a separate handoff."
     }
   ],
   "paths": {
+    "/admin/auto-dispatch": {
+      "get": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Read automatic dispatch policy",
+        "description": "Requires Firebase ADMIN and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Enable and scan immediately, or disable and cancel pending offers",
+        "description": "Requires Firebase ADMIN and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchPolicy"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchPolicyUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/auto-dispatch/runs": {
+      "post": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Run one optional operator scan; not a separate UI action",
+        "description": "Requires Firebase ADMIN and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        }
+      }
+    },
+    "/admin/auto-dispatch/offers": {
+      "get": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Read up to 20 currently valid pending offers",
+        "description": "Requires Firebase ADMIN and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchOffers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        }
+      }
+    },
+    "/admin/auto-dispatch/shipments/{id}/candidates": {
+      "get": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Preview candidate GPS and load without reserving",
+        "description": "Requires Firebase ADMIN and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchCandidates"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ]
+      }
+    },
+    "/driver/dispatch-availability": {
+      "get": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Read own mode, location-sharing flag and readiness lease",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Update own mode and renew a 45-second readiness lease",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchAvailabilityUpdate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/driver/dispatch-availability/offers": {
+      "get": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Read own pending offers only",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchOffers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        }
+      }
+    },
+    "/driver/dispatch-availability/offers/{offerId}/response": {
+      "post": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Accept or reject through the common decision handler",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Responses are no-store. See docs/features/auto-dispatch.md.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DispatchDecisionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "404": {
+            "description": "Resource not found; offers are scoped to the current Driver"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED, DISPATCH_OFFER_UNAVAILABLE or AUTO_DISPATCH_POLICY_INVALID"
+          },
+          "503": {
+            "description": "Dependency unavailable or automatic runtime disabled"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DispatchDecision"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "offerId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
     "/customer/profile": {
       "get": {
         "tags": ["Customer"],
@@ -1602,6 +2050,369 @@
       }
     },
     "schemas": {
+      "DispatchRules": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "radiusMeters",
+          "gpsMaxAgeSeconds",
+          "maxActiveShipments",
+          "availabilityTtlSeconds",
+          "offerTtlSeconds"
+        ],
+        "properties": {
+          "radiusMeters": {
+            "type": "integer",
+            "enum": [
+              5000
+            ]
+          },
+          "gpsMaxAgeSeconds": {
+            "type": "integer",
+            "enum": [
+              30
+            ]
+          },
+          "maxActiveShipments": {
+            "type": "integer",
+            "enum": [
+              3
+            ]
+          },
+          "availabilityTtlSeconds": {
+            "type": "integer",
+            "enum": [
+              45
+            ]
+          },
+          "offerTtlSeconds": {
+            "type": "integer",
+            "enum": [
+              30
+            ]
+          }
+        }
+      },
+      "DispatchPolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "runtimeEnabled",
+          "updatedByUserId",
+          "updatedAt",
+          "rules"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "runtimeEnabled": {
+            "type": "boolean"
+          },
+          "updatedByUserId": {
+            "type": "string",
+            "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/DispatchRules"
+          }
+        }
+      },
+      "DispatchPolicyUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DispatchAvailabilityUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "sharingLocation"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "CONFIRM",
+              "PAUSED"
+            ]
+          },
+          "sharingLocation": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DispatchAvailability": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "sharingLocation",
+          "available",
+          "expiresAt"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "AUTO",
+              "CONFIRM",
+              "PAUSED"
+            ]
+          },
+          "sharingLocation": {
+            "type": "boolean"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "DispatchOffer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "offerId",
+          "shipmentId",
+          "trackingNumber",
+          "driverId",
+          "driverName",
+          "distanceMeters",
+          "expiresAt",
+          "pickupAddress",
+          "dropoffAddress"
+        ],
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shipmentId": {
+            "type": "string",
+            "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          "trackingNumber": {
+            "type": "string"
+          },
+          "driverId": {
+            "type": "string",
+            "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          "driverName": {
+            "type": "string"
+          },
+          "distanceMeters": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "pickupAddress": {
+            "type": "string"
+          },
+          "dropoffAddress": {
+            "type": "string"
+          }
+        }
+      },
+      "DispatchOffers": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "$ref": "#/components/schemas/DispatchOffer"
+            }
+          }
+        }
+      },
+      "DispatchDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accept"
+        ],
+        "properties": {
+          "accept": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DispatchDecisionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "offerId",
+          "status"
+        ],
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACCEPTED",
+              "REJECTED"
+            ]
+          }
+        }
+      },
+      "DispatchRun": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "assigned",
+          "offered",
+          "waiting"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "COMPLETED",
+              "DISABLED",
+              "BUSY"
+            ]
+          },
+          "assigned": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "shipmentId",
+                "driverId",
+                "distanceMeters"
+              ],
+              "properties": {
+                "shipmentId": {
+                  "type": "string",
+                  "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "driverId": {
+                  "type": "string",
+                  "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "distanceMeters": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "offered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "offerId",
+                "shipmentId",
+                "driverId",
+                "expiresAt"
+              ],
+              "properties": {
+                "offerId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "shipmentId": {
+                  "type": "string",
+                  "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "driverId": {
+                  "type": "string",
+                  "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "expiresAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Unassigned shipments examined in this batch only, not a global queue count."
+          }
+        }
+      },
+      "DispatchCandidates": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "shipmentId",
+          "rules",
+          "candidates"
+        ],
+        "properties": {
+          "shipmentId": {
+            "type": "string",
+            "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/DispatchRules"
+          },
+          "candidates": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "driverId",
+                "distanceMeters",
+                "activeShipmentCount"
+              ],
+              "properties": {
+                "driverId": {
+                  "type": "string",
+                  "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$"
+                },
+                "distanceMeters": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "activeShipmentCount": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
       "CustomerProfile": {
         "type": "object", "additionalProperties": false,
         "required": ["id", "name", "email", "phone", "createdAt", "updatedAt"],

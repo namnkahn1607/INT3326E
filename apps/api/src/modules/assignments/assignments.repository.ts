@@ -28,7 +28,7 @@ export class AssignmentsRepository {
         throw new ApiProblem(409, 'INVALID_STATE_TRANSITION', 'Đơn đã lấy hàng hoặc kết thúc, không thể phân công lại');
       }
       // Khóa cả tài khoản được chọn để role không đổi giữa lúc kiểm tra và commit.
-      const driver = await client.query<{ role: string }>('SELECT role FROM users WHERE id = $1 FOR SHARE', [driverId]);
+      const driver = await client.query<{ role: string }>('SELECT role FROM users WHERE id = $1 FOR UPDATE', [driverId]);
       if (!driver.rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy tài xế');
       if (driver.rows[0].role !== UserRole.DRIVER) invalidField('driverId', 'Tài khoản được chọn phải có quyền DRIVER');
       if (current.driverId === driverId) {
