@@ -38,6 +38,14 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 - Rời route/đổi tài khoản/đăng xuất hủy request và bỏ response muộn. GPS/Auth
   hiện có được giữ; không sửa backend, schema, dependency hoặc contract.
 
+## Chỉ đường đến điểm lấy
+
+- Khi đơn vừa được phân công (`ASSIGNED`), mở chi tiết đơn và bấm **Chỉ đường
+  đến điểm lấy**. Google Maps mở riêng với tọa độ điểm lấy của đơn. Maps dùng
+  vị trí hiện tại của thiết bị nếu có hoặc cho tài xế chọn điểm xuất phát.
+- Nút dùng liên kết Maps URLs và không cần khóa Maps Embed. Bấm nút không xác
+  nhận lấy hàng hoặc bật chia sẻ GPS trong ParcelFlow.
+
 ## Xem đường đến điểm giao
 
 - Khi đơn đang giao (`PICKED_UP`), tài xế bấm **Xem đường đến điểm giao** để
