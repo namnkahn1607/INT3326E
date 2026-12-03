@@ -197,3 +197,10 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Kiểm local: `npm run check` đạt (Worker 201, e2e 2, API 503, web 663; tổng 1.369 test đạt). Có 137 test cần PostgreSQL/Firebase emulator bị bỏ qua vì chưa cấu hình môi trường này.
 - `npm run test:integration --workspace=@parcelflow/web` đạt 18/18 với Nest HTTP và SQL cô lập, Firebase fixture. Không dùng kết quả này thay nghiệm thu Cloud hay điện thoại thật.
 - NF05 vẫn không đạt ngưỡng p95 150 ms; tải đỉnh NF02 và các mục chưa đo vẫn giữ kết luận trong bảng NFR.
+
+## Phục hồi REC01, manifest LT06 và ADR module GPS ngày 03/12/2026 (TV2)
+
+- **Kịch bản REC01 (NF06):** Đã tạo tài liệu quy trình local & Cloud tại [worker-recovery-rec01.md](../features/worker-recovery-rec01.md) và script mô phỏng local [rec01-backlog-drain.mjs](../../infra/pubsub/rec01-backlog-drain.mjs). Chạy local với 3.750 mẫu / 500 Driver đạt 3.750/3.750 committed (`missingEvents: 0`, `nf06LocalPass: true`).
+- **Manifest & đối chiếu LT06 (NF08):** Đã tạo manifest [lt06-manifest.json](../../infra/load/lt06-manifest.json), test tự động [lt06-reconcile.spec.ts](../../infra/load/lt06-reconcile.spec.ts) và hướng dẫn đối chiếu SQL [lt06-manifest-guide.md](../features/lt06-manifest-guide.md). Chạy `lt06-reconcile.spec.ts` đạt 1/1 (giữ đúng 4 dòng `location_history` first-write-wins, `current_locations` tiến đúng tới mẫu mới nhất `evt_lt06_04_new`).
+- **ADR module GPS:** Đã chốt các quyết định kiến trúc (API08 tách ghi `202`, Streaming Pull, transaction + ACK sau commit, phân loại lỗi DLQ vs NACK, gộp ETA01 và `ETA_SPEED_KMH`) tại [adr-gps-module.md](../features/adr-gps-module.md).
+- **Còn thiếu trên Cloud:** Chưa chạy REC01 thực tế (dừng `worker-service` 60 giây trên GCP) và chưa chạy LT06 trên Cloud SQL; cần phối hợp TV5 khi bật DB.
