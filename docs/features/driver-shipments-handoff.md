@@ -2,9 +2,7 @@
 
 Giao diện Driver từ ngày 21/11/2026 có hai chế độ: **Express · Sáng** và
 **Midnight · Tối**. Bộ chọn trên thanh đầu trang mặc định theo hệ thống và
-lưu lựa chọn riêng cho Driver trên trình duyệt. Màn tổng quan đưa một đơn
-đang giao hoặc chờ lấy lên thẻ **Hành trình ưu tiên** khi mở trang đầu và
-chưa lọc. Thẻ hiển thị hai địa chỉ từ đơn được phân công.
+lưu lựa chọn riêng cho Driver trên trình duyệt.
 
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm
@@ -77,6 +75,17 @@ Trong chi tiết đơn **Đang giao**, bấm **Báo giao thất bại** rồi ch
 
 **Hủy xác nhận** quay lại form với lý do đã chọn. **Hủy báo cáo** bỏ lựa chọn
 và nội dung đã nhập.
+
+## Việc hôm nay
+
+- Mở `/driver` để xem **Đang giao** và **Chờ lấy hàng** ở đầu phần đơn được
+  phân công. Mục này lấy tất cả trang của hai trạng thái từ API02 theo phiên
+  Driver, kể cả đơn còn mở từ ngày trước.
+- Trong mỗi nhóm, đơn có hạn giao sớm hơn nằm trên. Đơn chưa có hạn xếp cuối.
+  Nhãn **Quá hạn** phản ánh cờ `isLate` từ lần đọc API. Mỗi dòng hiển thị địa
+  chỉ của điểm tiếp theo và mở chi tiết qua **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
+- **Làm mới danh sách** tải lại cả hai phần. Bộ lọc trạng thái và phân trang
+  áp dụng cho danh sách phía dưới, nơi tài xế cũng xem được đơn đã kết thúc.
 
 ## Xem đường đến điểm giao
 

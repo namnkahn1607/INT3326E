@@ -166,6 +166,14 @@ gửi GPS hoặc xác nhận lấy hàng khi mở tuyến. `npm run check` đạ
 thật và Firebase Hosting.
 [Hành vi](features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
 
+Ngày 03/12/2026, UI02 có mục **Việc hôm nay**. Mục này tải tất cả đơn đang giao
+và chờ lấy của Driver qua API02, xếp theo hạn trong từng nhóm và hiển thị nhãn
+quá hạn từ API. Đạt local với `npm run check` (1.357 test đạt, 137 ca môi trường riêng
+bỏ qua), 17/17 ca tích hợp Nest/PGlite với Firebase giả lập và 53/53 kịch
+bản Edge với Auth/API giả lập ở 320/390/1440 px.
+Còn kiểm trên Firebase Hosting và điện thoại thật.
+[Hành vi](features/driver-shipments-handoff.md#việc-hôm-nay).
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |
