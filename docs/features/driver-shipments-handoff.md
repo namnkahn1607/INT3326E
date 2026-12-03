@@ -2,9 +2,14 @@
 
 Giao diện Driver từ ngày 21/11/2026 có hai chế độ: **Express · Sáng** và
 **Midnight · Tối**. Bộ chọn trên thanh đầu trang mặc định theo hệ thống và
-lưu lựa chọn riêng cho Driver trên trình duyệt. Màn tổng quan đưa một đơn
-đang giao hoặc chờ lấy lên thẻ **Hành trình ưu tiên** khi mở trang đầu và
-chưa lọc. Thẻ hiển thị hai địa chỉ từ đơn được phân công.
+lưu lựa chọn riêng cho Driver trên trình duyệt.
+
+Từ 03/12/2026, thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn,
+ghim để đến phần GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất.
+Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và
+mặt trăng cho **Midnight · Tối**, có dấu tích ở lựa chọn hiện tại. Các nút có
+nhãn khi rê chuột và khi dùng trình đọc màn hình. Có thể mở bộ chọn bằng
+Enter, dùng Tab để đến từng lựa chọn và Escape để đóng.
 
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm
@@ -18,6 +23,14 @@ không cần PR. Không deploy; nghiệm thu backend thật và GPS Cloud vẫn 
 Phạm vi do người dùng yêu cầu trực tiếp; [spec, D1–D5](driver-gps/spec.md),
 [plan](driver-gps/plan.md), [checklist](driver-gps/checklist.md)
 và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
+
+## Tìm đơn theo mã vận đơn
+
+Trong **Đơn được phân công**, dán hoặc nhập mã đầy đủ rồi bấm **Tìm đơn**
+hoặc Enter. Hệ thống bỏ khoảng trắng ở hai đầu, đổi chữ thường thành chữ hoa
+và tìm qua API trên toàn bộ đơn được gán cho tài xế. Nếu đang lọc trạng thái,
+đơn cũng phải khớp trạng thái đã chọn. Bấm **Xem đơn** để mở chi tiết hoặc
+**Xóa tìm kiếm** để quay về danh sách ở trang đầu và giữ bộ lọc trạng thái.
 
 ## Đã làm
 
@@ -37,6 +50,65 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
   đã xác nhận, tránh giữ thông tin liên hệ sau phân công lại. Ý định cũ bị xóa.
 - Rời route/đổi tài khoản/đăng xuất hủy request và bỏ response muộn. GPS/Auth
   hiện có được giữ; không sửa backend, schema, dependency hoặc contract.
+
+## Chỉ đường đến điểm lấy
+
+- Khi đơn vừa được phân công (`ASSIGNED`), mở chi tiết đơn và bấm **Chỉ đường
+  đến điểm lấy**. Google Maps mở riêng với tọa độ điểm lấy của đơn. Maps dùng
+  vị trí hiện tại của thiết bị nếu có hoặc cho tài xế chọn điểm xuất phát.
+- Nút dùng liên kết Maps URLs và không cần khóa Maps Embed. Bấm nút không xác
+  nhận lấy hàng hoặc bật chia sẻ GPS trong ParcelFlow.
+
+## Đơn mới được phân công
+
+- Lần đọc thành công đầu tiên lấy danh sách đơn chờ lấy làm mốc cho tài xế hiện
+  tại. Khi tài xế quay lại tab hoặc có mạng trở lại, danh sách trên tổng quan
+  tải lại với bộ lọc và trang đang xem. Cổng Driver kiểm tra mọi trang đơn chờ
+  lấy qua API hiện có, nên có thể báo cả đơn ngoài trang đang xem.
+- Thông báo **Bạn có … đơn mới được phân công** có liên kết mở từng đơn. Bấm
+  liên kết để bỏ dấu mới của đơn đó, hoặc chọn **Đã xem thông báo** để bỏ hết.
+  Đơn đã được chuyển sang tài xế khác hoặc rời trạng thái chờ lấy sẽ biến mất
+  khỏi thông báo sau lần đọc thành công tiếp theo.
+- Mốc so sánh và trạng thái đã xem được giữ trong bộ nhớ của cổng Driver qua
+  điều hướng giữa tổng quan và chi tiết. Tải lại toàn bộ trang hoặc đổi tài
+  khoản bắt đầu một mốc mới.
+
+## Chọn lý do giao thất bại
+
+Trong chi tiết đơn **Đang giao**, bấm **Báo giao thất bại** rồi chọn
+**Không liên lạc được**, **Sai địa chỉ** hoặc **Người nhận từ chối**. Chọn
+**Lý do khác** để nhập nội dung từ 5 đến 500 ký tự. Bấm **Xem lại báo cáo**
+để kiểm tra lý do, sau đó bấm **Xác nhận giao thất bại** để gửi.
+
+**Hủy xác nhận** quay lại form với lý do đã chọn. **Hủy báo cáo** bỏ lựa chọn
+và nội dung đã nhập.
+
+## Việc hôm nay
+
+- Mở `/driver` để xem **Đang giao** và **Chờ lấy hàng** ở đầu phần đơn được
+  phân công. Mục này lấy tất cả trang của hai trạng thái từ API02 theo phiên
+  Driver, kể cả đơn còn mở từ ngày trước.
+- Trong mỗi nhóm, đơn có hạn giao sớm hơn nằm trên. Đơn chưa có hạn xếp cuối.
+  Nhãn **Quá hạn** phản ánh cờ `isLate` từ lần đọc API. Mỗi dòng hiển thị địa
+  chỉ của điểm tiếp theo và mở chi tiết qua **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
+- **Làm mới danh sách** tải lại cả hai phần. Bộ lọc trạng thái và phân trang
+  áp dụng cho danh sách phía dưới, nơi tài xế cũng xem được đơn đã kết thúc.
+
+## Xem đường đến điểm giao
+
+- Khi đơn đang giao (`PICKED_UP`), tài xế bấm **Xem đường đến điểm giao** để
+  mở tuyến Google Maps ngay trong chi tiết đơn. Điểm xuất phát là mẫu GPS đã
+  kiểm tra của phiên hiện tại, tối đa 30 giây tuổi. Điểm đến lấy từ tọa độ giao
+  của đơn. Nếu chưa có mẫu mới, màn hình hướng dẫn kiểm tra mục chia sẻ vị trí.
+- Tuyến giữ điểm xuất phát lúc mở. Ẩn và mở lại để lấy điểm xuất phát mới.
+  ParcelFlow tiếp tục lấy và gửi GPS theo phiên đang giao khi trang còn hiển
+  thị. Khung bản đồ chỉ gửi tọa độ hai đầu tuyến cho Google khi tài xế mở.
+- Cần [cấu hình Maps Embed API](deploy.md#frontend-firebase-hosting) để hiện nút.
+
+## Gọi người nhận
+
+- Trong chi tiết đơn đang giao (`PICKED_UP`), bấm **Gọi người nhận** cạnh số
+  điện thoại để mở trình gọi của thiết bị với số trên đơn.
 
 ## Kiểm chứng
 

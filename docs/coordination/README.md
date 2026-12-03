@@ -17,3 +17,5 @@ Quy ước chốt tuần:
 | [Week 9](week-09.md) | 16/11–22/11 | Đủ 8 use case bắt buộc | #60 (chờ duyệt) |
 | [Week 10](week-10.md) | 23/11–29/11 | Đã chốt báo cáo; nghiệm thu ETA Cloud chuyển tuần 11 | Nhánh week/10, chờ review |
 | [Week 11](week-11.md) | 30/11–06/12 | Hoàn tất việc tồn, ổn định Cloud và kiểm phục hồi | Chưa |
+
+Kế hoạch hoàn thành dự án 01/12–05/12: [hoan-thanh-du-an.md](hoan-thanh-du-an.md).

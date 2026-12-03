@@ -1,10 +1,18 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { Icon } from '../components/ui/Icon'
 import { SessionControls } from '../features/auth/SessionControls'
+import { useAuth } from '../features/auth/useAuth'
+import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
 import '../features/driver/driver.css'
 
-type DriverTheme = 'system' | 'light' | 'dark'
+const themeChoices = {
+  system: { label: 'Hệ thống', icon: 'monitor' },
+  light: { label: 'Express · Sáng', icon: 'sun' },
+  dark: { label: 'Midnight · Tối', icon: 'moon' },
+} as const
+type DriverTheme = keyof typeof themeChoices
+const themes = Object.keys(themeChoices) as DriverTheme[]
 const themeKey = 'parcelflow:driver-theme'
 
 function readTheme(): DriverTheme {
@@ -16,13 +24,16 @@ function readTheme(): DriverTheme {
 }
 
 export function DriverLayout() {
+  const { user } = useAuth()
   const { pathname } = useLocation()
   const [theme, setTheme] = useState(readTheme)
+  const themeOptions = useRef<HTMLDivElement>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
 
   function changeTheme(value: DriverTheme) {
     setTheme(value)
     try { localStorage.setItem(themeKey, value) } catch { /* Keep the choice for this visit. */ }
+    themeOptions.current?.hidePopover()
   }
 
   return (
@@ -34,25 +45,35 @@ export function DriverLayout() {
             <span className="driver-brand-icon"><Icon name="box" /></span>
             <span><strong translate="no">ParcelFlow</strong><small>CỔNG TÀI XẾ</small></span>
           </Link>
-          {isOverview && <nav aria-label="Điều hướng tài xế" className="driver-nav">
-            <a href="#driver-shipments-title"><Icon name="box" />Đơn hàng</a>
-            <a href="#driver-gps-title"><Icon name="pin" />GPS</a>
-          </nav>}
-          <div className="driver-topbar-controls">
-            <label className="driver-theme-control">
-              <Icon name="sun" />
-              <select aria-label="Giao diện tài xế" value={theme} onChange={event => changeTheme(event.target.value as DriverTheme)}>
-                <option value="system">Hệ thống</option>
-                <option value="light">Express · Sáng</option>
-                <option value="dark">Midnight · Tối</option>
-              </select>
-            </label>
-            <SessionControls />
+          <div className="driver-toolbar">
+            {isOverview && <nav aria-label="Điều hướng tài xế" className="driver-nav">
+              <a className="driver-icon-control" href="#driver-shipments-title" aria-label="Đơn hàng" title="Đơn hàng"><Icon name="box" /></a>
+              <a className="driver-icon-control" href="#driver-gps-title" aria-label="GPS" title="GPS"><Icon name="pin" /></a>
+            </nav>}
+            <div className="driver-topbar-controls">
+              <button type="button" className="driver-icon-control driver-theme-trigger"
+                popoverTarget="driver-theme-options" aria-label="Giao diện tài xế" title="Giao diện tài xế">
+                <Icon name="palette" />
+              </button>
+              <div id="driver-theme-options" ref={themeOptions} className="driver-theme-options"
+                popover="auto" role="group" aria-label="Chế độ giao diện">
+                {themes.map(value => {
+                  const { label, icon } = themeChoices[value]
+                  return <button key={value} type="button" className="driver-icon-control"
+                    aria-label={label} title={label} aria-pressed={theme === value} onClick={() => changeTheme(value)}>
+                    <Icon name={icon} />
+                    {theme === value && <Icon name="check" className="driver-theme-check" />}
+                  </button>
+                })}
+              </div>
+              <SessionControls iconOnly />
+            </div>
           </div>
         </div>
       </header>
 
       <main id="driver-main" className="driver-main" tabIndex={-1}>
+        {user?.role === 'DRIVER' && <DriverAssignmentNotice key={user.id} isOverview={isOverview} />}
         <Outlet />
       </main>
     </div>

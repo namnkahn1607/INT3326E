@@ -46,6 +46,8 @@ import { setTokenReader } from '../../src/features/auth/session'
 import { ProtectedRoute } from '../../src/features/auth/ProtectedRoute'
 import { DriverLayout } from '../../src/layouts/DriverLayout'
 import { DriverPlaceholderPage } from '../../src/features/driver/DriverPlaceholderPage'
+import { DriverGpsPreview } from '../../src/features/driver/DriverGpsPreview'
+import { DriverGpsSession } from '../../src/features/driver/DriverGpsSession'
 import { DriverShipmentDetailPage } from '../../src/features/driver/DriverShipmentDetailPage'
 import '../../src/index.css'
 import '../../src/components/ui/ui.css'
@@ -68,8 +70,15 @@ export function Review() {
         <Route path="/login" element={<h1>Đăng nhập thử</h1>} />
         <Route path="/other" element={<h1>Đã rời trang Driver</h1>} />
         <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverLayout /></ProtectedRoute>}>
-          <Route index element={<DriverPlaceholderPage />} />
-          <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          {params.has('automatic') ? <Route element={<DriverGpsSession />}>
+            <Route index element={<DriverPlaceholderPage />} />
+            <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          </Route> : <>
+            <Route index element={<><DriverPlaceholderPage />
+              {user && <DriverGpsPreview key={user.id} accountId={user.id} token="local-review-token" />}
+            </>} />
+            <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+          </>}
         </Route>
       </Routes></div>
       <aside style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -93,6 +102,7 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   const shipmentAborted = []
   let currentShipment = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',
     status: shipmentMode === 'picked' || shipmentMode === 'deliver-pending' ? 'PICKED_UP' : 'ASSIGNED' }
+  let extraAssignment = null
   let failReads = false
   page.on('pageerror', error => errors.push(error.message))
   page.on('requestfailed', request => {
@@ -110,12 +120,19 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       let body
       if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
-        else if (url.pathname === '/v1/shipments') body = { data: shipmentMode === 'empty' ? [] : [currentShipment],
-          pagination: { limit: 20, hasMore: false, nextCursor: null } }
-        else body = { ...currentShipment, statusHistory: [] }
+        else if (url.pathname === '/v1/shipments') {
+          const statusFilter = url.searchParams.get('status')
+          const shipments = extraAssignment ? [extraAssignment, currentShipment] : [currentShipment]
+          body = { data: shipmentMode === 'empty' ? [] : shipments.filter(item => !statusFilter || item.status === statusFilter),
+            pagination: { limit: Number(url.searchParams.get('limit') || 20), hasMore: false, nextCursor: null } }
+        }
+        else {
+          const shipment = extraAssignment && url.pathname.endsWith('/' + extraAssignment.id) ? extraAssignment : currentShipment
+          body = { ...shipment, statusHistory: [] }
+        }
       } else {
         assert.equal(request.method(), 'POST')
-        assert.ok(/\/(pickup|deliver)$/.test(url.pathname))
+        assert.ok(/\/(pickup|deliver|fail)$/.test(url.pathname))
         if (shipmentMode === 'pending' || shipmentMode === 'deliver-pending') return
         if (shipmentMode === 'unsupported') { status = 404; body = { code: 'NOT_FOUND' } }
         else if (shipmentMode === 'invalid') body = { status: 'OK' }
@@ -124,6 +141,11 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
           currentShipment = { ...currentShipment, status: 'PICKED_UP' }
           body = currentShipment
           if (shipmentMode === 'conflict') { status = 409; body = { code: 'INVALID_STATE_TRANSITION' } }
+        } else if (url.pathname.endsWith('/fail')) {
+          const { reason } = request.postDataJSON()
+          currentShipment = { ...currentShipment, status: 'DELIVERY_FAILED', failureReason: reason, failedByRole: 'DRIVER',
+            failedByUserId: currentShipment.driverId }
+          body = currentShipment
         } else {
           const payload = request.postDataJSON()
           assert.ok(Object.keys(payload).every(key => key === 'proofOfDeliveryNotes'))
@@ -154,7 +176,8 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
   await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html${query}`)
   await page.locator('h1').first().waitFor()
-  return { page, sent, context, aborted, shipmentRequests, shipmentAborted }
+  return { page, sent, context, aborted, shipmentRequests, shipmentAborted,
+    setExtraAssignment: value => { extraAssignment = value } }
 }
 
 async function start(page) { await page.getByRole('button', { name: 'Bắt đầu phát mẫu', exact: true }).click() }
@@ -169,57 +192,108 @@ try {
   await writeFile(path.join(fixture, 'fixture.tsx'), fixtureSource)
   await writeFile(path.join(fixture, 'index.html'), '<!doctype html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driver dashboard local review</title></head><body><div id="root"></div><script type="module" src="./fixture.tsx"></script></body></html>')
   server = await createServer({ root: web, configFile: path.join(web, 'vite.config.ts'),
-    clearScreen: false, logLevel: 'error', define: { 'import.meta.env.VITE_API_URL': JSON.stringify(`${origin}/v1`) },
+    clearScreen: false, logLevel: 'error', define: {
+      'import.meta.env.VITE_API_URL': JSON.stringify(`${origin}/v1`),
+      'import.meta.env.VITE_GOOGLE_MAPS_EMBED_API_KEY': JSON.stringify('maps-review-key'),
+    },
     server: { host: '127.0.0.1', port: 5179, strictPort: true } })
   await server.listen()
   browser = await chromium.launch({ channel: process.env.DRIVER_REVIEW_CHANNEL || 'msedge', headless: true })
 
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 375, 390, 1440]) {
     await check(`layout ${width}px and long account name`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: '?long=1' })
       try {
+        await page.getByRole('region', { name: 'Việc hôm nay' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         await noOverflow(page)
+        const header = page.locator('.driver-topbar')
+        const orders = header.getByRole('link', { name: 'Đơn hàng', exact: true })
+        const gps = header.getByRole('link', { name: 'GPS', exact: true })
+        const brand = await header.getByRole('link', { name: /ParcelFlow/ }).boundingBox()
+        for (const control of [orders, gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
+          header.getByRole('button', { name: 'Đăng xuất', exact: true })]) {
+          assert.equal(await control.innerText(), '')
+          assert.equal(await control.locator('svg').isVisible(), true)
+          const box = await control.boundingBox()
+          assert.ok(box.width >= 44 && box.height >= 44)
+          assert.ok(Math.abs(box.y + box.height / 2 - (brand.y + brand.height / 2)) < 1, 'toolbar stays beside the wordmark')
+        }
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
         assert.equal(await page.getByRole('button', { name: 'Dừng', exact: true }).isDisabled(), true)
         await page.screenshot({ path: path.join(output, `layout-${width}.png`), fullPage: true })
+        for (const [control, fragment] of [[orders, '#driver-shipments-title'], [gps, '#driver-gps-title']]) {
+          await control.click()
+          assert.equal(new URL(page.url()).hash, fragment)
+          assert.equal(await page.locator(fragment).isVisible(), true)
+        }
       } finally { await context.close() }
     })
   }
-  for (const width of [390, 1440]) {
+  for (const width of [320, 390, 1440]) {
     await check(`Express and Midnight at ${width}px, including shipment detail`, async () => {
       const { page, context, shipmentRequests } = await reviewPage({ width })
       try {
-        const select = page.getByLabel('Giao diện tài xế')
+        const trigger = page.getByRole('button', { name: 'Giao diện tài xế' })
+        const options = page.getByRole('group', { name: 'Chế độ giao diện', includeHidden: true })
         const shell = page.locator('.driver-shell')
         const background = () => shell.evaluate(element => getComputedStyle(element).backgroundColor)
-        assert.equal(await select.inputValue(), 'system')
+        const system = options.getByRole('button', { name: 'Hệ thống' })
+        assert.equal(await shell.getAttribute('data-theme'), 'system')
+        assert.equal(await options.isVisible(), false)
+        await trigger.focus()
+        await page.keyboard.press('Enter')
+        await options.waitFor()
+        assert.equal(await system.getAttribute('aria-pressed'), 'true')
+        for (const option of await options.getByRole('button').all()) {
+          assert.equal(await option.innerText(), '')
+          assert.equal(await option.locator('svg').first().isVisible(), true)
+        }
+        const menu = await options.boundingBox()
+        const anchor = await trigger.boundingBox()
+        assert.ok(menu.x >= 0 && menu.x + menu.width <= width)
+        assert.ok(menu.y >= anchor.y + anchor.height)
+        await page.screenshot({ path: path.join(output, `driver-theme-options-${width}.png`) })
+        await page.keyboard.press('Tab')
+        assert.equal(await system.evaluate(element => element === document.activeElement), true)
+        await page.keyboard.press('Escape')
+        await options.waitFor({ state: 'hidden' })
+        assert.equal(await trigger.evaluate(element => element === document.activeElement), true)
+        await trigger.click()
+        await page.getByRole('heading', { level: 1 }).click()
+        await options.waitFor({ state: 'hidden' })
         await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
         const midnight = await background()
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
         const express = await background()
         assert.notEqual(midnight, express)
-        const journey = page.getByRole('link', { name: 'Mở hành trình', exact: true })
+        const journey = page.getByRole('region', { name: 'Việc hôm nay' })
+          .getByRole('link', { name: /^Xem đơn lấy hàng/ })
         await journey.waitFor()
         const beforeSwitch = shipmentRequests.length
-        for (const [theme, expected] of [['light', express], ['dark', midnight]]) {
-          await select.selectOption(theme)
+        for (const [theme, name, expected] of [['light', 'Express · Sáng', express], ['dark', 'Midnight · Tối', midnight]]) {
+          await trigger.click()
+          await options.getByRole('button', { name }).click()
+          await options.waitFor({ state: 'hidden' })
+          assert.equal(await shell.getAttribute('data-theme'), theme)
           assert.equal(await background(), expected)
           await noOverflow(page)
           await page.screenshot({ path: path.join(output, `driver-${theme}-${width}.png`), fullPage: true })
         }
         assert.equal(shipmentRequests.length, beforeSwitch)
         await page.reload()
-        assert.equal(await select.inputValue(), 'dark')
+        assert.equal(await shell.getAttribute('data-theme'), 'dark')
         await journey.click()
         await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).waitFor()
         assert.equal(await background(), midnight)
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `driver-detail-dark-${width}.png`), fullPage: true })
-        await select.selectOption('system')
+        await trigger.click()
+        assert.equal(await options.getByRole('button', { name: 'Midnight · Tối' }).getAttribute('aria-pressed'), 'true')
+        await system.click()
         assert.equal(await background(), express)
         await page.reload()
-        assert.equal(await select.inputValue(), 'system')
+        assert.equal(await shell.getAttribute('data-theme'), 'system')
       } finally { await context.close() }
     })
   }
@@ -230,6 +304,29 @@ try {
       assert.equal(await page.locator(':focus').textContent(), 'Đến nội dung chính')
       await page.keyboard.press('Enter')
       assert.equal(await page.locator(':focus').getAttribute('id'), 'driver-main')
+    } finally { await context.close() }
+  })
+  await check('returning to the Driver app refreshes the list and announces a new assignment at 320px', async () => {
+    const { page, context, setExtraAssignment } = await reviewPage({ width: 320 })
+    try {
+      const newOrder = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261203NEW001',
+        driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED' }
+      const notice = page.getByRole('list', { name: 'Đơn mới được phân công' })
+      await page.waitForLoadState('networkidle')
+      assert.equal(await notice.count(), 0)
+      setExtraAssignment(newOrder)
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await contains(page, 'Bạn có 1 đơn mới được phân công.')
+      assert.equal(await notice.getByRole('link', { name: newOrder.trackingNumber }).getAttribute('href'), '/driver/shipments/' + newOrder.id)
+      await eventually(async () => assert.ok((await page.locator('.driver-shipment-list').innerText()).includes(newOrder.trackingNumber)))
+      await noOverflow(page)
+      await page.screenshot({ path: path.join(output, 'new-driver-assignment-320.png'), fullPage: true })
+      await page.getByRole('button', { name: 'Đã xem thông báo' }).click()
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await page.waitForLoadState('networkidle')
+      assert.equal(await notice.count(), 0)
+      await page.locator('.driver-shipment-list li').filter({ hasText: newOrder.trackingNumber }).getByRole('link').click()
+      await page.getByRole('heading', { name: newOrder.trackingNumber }).waitFor()
     } finally { await context.close() }
   })
   await check('eight-second cadence, acceptance, Stop and restart sequence', async () => {
@@ -444,6 +541,7 @@ try {
         await page.clock.runFor(16000)
         await contains(page, 'Số mẫu chờ gửi: 2')
         await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
+        await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
         await context.setOffline(false)
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
@@ -509,7 +607,7 @@ try {
     })
   }
   await check('Driver pickup and delivery confirmation with real adapters and API mocks', async () => {
-    const { page, context, shipmentRequests } = await reviewPage({ query: '?detail=1' })
+    const { page, context, shipmentRequests } = await reviewPage({ width: 320, query: '?detail=1' })
     try {
       await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
       assert.equal(shipmentRequests.filter(request => request.method === 'POST').length, 0)
@@ -517,14 +615,134 @@ try {
       await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
       await page.getByRole('button', { name: 'Xác nhận đã lấy hàng', exact: true }).click()
       await contains(page, 'Máy chủ đã xác nhận lấy hàng')
+      const call = page.getByRole('link', { name: 'Gọi người nhận', exact: true })
+      await call.waitFor()
+      assert.equal(await call.getAttribute('href'), `tel:${shipmentFixture.recipientPhone}`)
+      await noOverflow(page)
       await page.getByLabel('Ghi chú giao hàng (không bắt buộc)').fill('  Gửi lễ tân  ')
       await page.getByRole('button', { name: 'Giao thành công', exact: true }).click()
       await page.screenshot({ path: path.join(output, 'delivery-confirmation.png'), fullPage: true })
       await page.getByRole('button', { name: 'Xác nhận giao thành công', exact: true }).click()
       await contains(page, 'Máy chủ đã xác nhận giao thành công')
       await contains(page, 'Gửi lễ tân')
+      assert.equal(await call.count(), 0)
       assert.deepEqual(shipmentRequests.filter(request => request.method === 'POST').map(request => request.body), [null, { proofOfDeliveryNotes: 'Gửi lễ tân' }])
       assert.equal(await page.getByRole('button', { name: 'Giao thành công', exact: true }).count(), 0)
+    } finally { await context.close() }
+  })
+  await check('Driver automatically shares browser GPS only during an active delivery', async () => {
+    const { page, context, sent } = await reviewPage({ query: '?automatic=1',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
+    try {
+      await contains(page, 'Chưa chia sẻ vị trí')
+      await noOverflow(page)
+      await page.clock.runFor(16000)
+      assert.equal(sent.length, 0)
+      await page.getByRole('link', { name: /^Xem đơn lấy hàng/ }).click()
+      await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
+      await contains(page, 'App sẽ chia sẻ vị trí')
+      assert.equal(sent.length, 0)
+      await page.getByRole('button', { name: 'Xác nhận đã lấy hàng', exact: true }).click()
+      await contains(page, 'Đang chia sẻ vị trí')
+      await eventually(() => assert.equal(sent.length, 1))
+      assert.equal(sent[0].lat, 10.762622)
+      assert.equal(sent[0].lng, 106.660172)
+      await page.getByRole('link', { name: 'Về đơn được phân công' }).click()
+      await contains(page, 'Đang chia sẻ vị trí')
+      await page.getByRole('link', { name: /^Tiếp tục giao/ }).click()
+      await page.getByRole('button', { name: 'Giao thành công', exact: true }).click()
+      await page.getByRole('button', { name: 'Xác nhận giao thành công', exact: true }).click()
+      await contains(page, 'Chưa chia sẻ vị trí')
+      await page.clock.runFor(16000)
+      assert.equal(sent.length, 1)
+    } finally { await context.close() }
+  })
+  await check('Driver opens pickup directions at 320px without starting GPS sharing', async () => {
+    const { page, context, sent, shipmentRequests } = await reviewPage({ width: 320, query: '?automatic=1&detail=1' })
+    try {
+      const mapRequests = []
+      await context.route('https://www.google.com/maps/dir/?*', async route => {
+        mapRequests.push(new URL(route.request().url()))
+        await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Điểm lấy thử nghiệm</h1>' })
+      })
+      await contains(page, 'Chưa chia sẻ vị trí')
+      await noOverflow(page)
+      assert.deepEqual(mapRequests, [])
+      const [map] = await Promise.all([
+        page.waitForEvent('popup'),
+        page.getByRole('link', { name: 'Chỉ đường đến điểm lấy', exact: true }).click(),
+      ])
+      await map.getByText('Điểm lấy thử nghiệm').waitFor()
+      assert.equal(mapRequests.length, 1)
+      assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.pickupLocation.lat},${shipmentFixture.pickupLocation.lng}`)
+      assert.equal(shipmentRequests.some(request => request.method === 'POST'), false)
+      assert.deepEqual(sent, [])
+    } finally { await context.close() }
+  })
+  await check('Driver views embedded directions at 320px while GPS continues sharing', async () => {
+    const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
+    try {
+      const mapRequests = []
+      await context.route('https://www.google.com/maps/embed/v1/directions?*', async route => {
+        mapRequests.push(new URL(route.request().url()))
+        await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Tuyến thử nghiệm</h1>' })
+      })
+      await contains(page, 'Đang chia sẻ vị trí')
+      await eventually(() => assert.equal(sent.length, 1))
+      assert.deepEqual(mapRequests, [])
+      await page.getByRole('button', { name: 'Xem đường đến điểm giao', exact: true }).click()
+      await page.frameLocator('iframe[title="Google Maps chỉ đường đến điểm giao"]').getByText('Tuyến thử nghiệm').waitFor()
+      await noOverflow(page)
+      assert.equal(mapRequests.length, 1)
+      assert.equal(mapRequests[0].searchParams.get('origin'), '10.762622,106.660172')
+      assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.dropoffLocation.lat},${shipmentFixture.dropoffLocation.lng}`)
+      await context.setGeolocation({ latitude: 10.77, longitude: 106.66, accuracy: 10 })
+      await page.clock.runFor(8000)
+      await eventually(() => assert.equal(sent.length, 2))
+      assert.equal(sent[1].lat, 10.77)
+      assert.equal(mapRequests.length, 1)
+      assert.equal(context.pages().length, 1)
+    } finally { await context.close() }
+  })
+  for (const width of [320, 1440]) {
+    await check(`Driver resumes browser GPS when reopened with an active delivery at ${width}px`, async () => {
+      const { page, context, sent } = await reviewPage({ width, query: '?automatic=1', shipmentMode: 'picked',
+        geolocation: { latitude: 21.0378, longitude: 105.7829, accuracy: 10 }, permissions: ['geolocation'] })
+      try {
+        await contains(page, 'Đang chia sẻ vị trí')
+        await eventually(() => assert.equal(sent.length, 1))
+        assert.equal(sent[0].lat, 21.0378)
+        assert.equal(sent[0].lng, 105.7829)
+        await noOverflow(page)
+      } finally { await context.close() }
+    })
+  }
+  await check('Driver selects and confirms a preset failure reason at 320px', async () => {
+    const { page, context, shipmentRequests } = await reviewPage({ width: 320, query: '?detail=1', shipmentMode: 'picked' })
+    try {
+      await page.getByRole('button', { name: 'Báo giao thất bại' }).click()
+      const firstChoice = page.getByRole('radio', { name: 'Không liên lạc được' })
+      assert.equal(await firstChoice.evaluate(element => element === document.activeElement), true)
+      await firstChoice.press('ArrowDown')
+      const preset = page.getByRole('radio', { name: 'Sai địa chỉ' })
+      assert.equal(await preset.isChecked(), true)
+
+      await page.getByRole('radio', { name: 'Lý do khác' }).check()
+      const customReason = page.getByRole('textbox', { name: 'Nhập lý do' })
+      await customReason.waitFor()
+      await noOverflow(page)
+      await preset.check()
+      assert.equal(await customReason.count(), 0)
+      await page.getByRole('button', { name: 'Xem lại báo cáo' }).click()
+      await contains(page, 'Lý do: Sai địa chỉ')
+      assert.equal(shipmentRequests.filter(request => request.method === 'POST').length, 0)
+      await page.getByRole('button', { name: 'Xác nhận giao thất bại' }).click()
+      await contains(page, 'Máy chủ đã xác nhận giao thất bại.')
+      assert.deepEqual(shipmentRequests.filter(request => request.method === 'POST'), [
+        { method: 'POST', path: `/v1/shipments/${shipmentFixture.id}/fail`, body: { reason: 'Sai địa chỉ' } },
+      ])
+      await noOverflow(page)
     } finally { await context.close() }
   })
   for (const shipmentMode of ['unsupported', 'conflict', 'invalid', 'confirmed-read-error']) {
@@ -557,10 +775,14 @@ try {
   assert.deepEqual(externalRequests, [], 'unexpected external requests')
   const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim()
   const sourceFiles = ['apps/web/src/features/driver/DriverPlaceholderPage.tsx', 'apps/web/src/features/driver/GpsEmitter.tsx',
+    'apps/web/src/features/driver/DriverGpsPreview.tsx', 'apps/web/src/features/driver/DriverGpsSession.tsx',
+    'apps/web/src/features/driver/gps-sampling.ts',
     'apps/web/src/features/driver/gps-delivery.ts', 'apps/web/src/features/driver/gps-sample.ts',
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
+    'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
+    'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverDeliveryDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
     [file, createHash('sha256').update(await readFile(path.join(repo, file))).digest('hex')])))

@@ -14,6 +14,7 @@ Tạo GitHub environment `production` và giới hạn nhánh deploy ở `main`.
 | Variable | `VITE_FIREBASE_APP_ID` | App ID của Firebase Web app |
 | Secret | `VITE_FIREBASE_API_KEY` | API key của Firebase Web app |
 | Secret | `VITE_CARTO_API_KEY`, `VITE_VIETMAP_API_KEY` | Key bản đồ nếu môi trường production sử dụng |
+| Secret | `VITE_GOOGLE_MAPS_EMBED_API_KEY` | Key Maps Embed API cho chỉ đường trên màn hình Driver |
 
 Cấu hình Workload Identity Federation chỉ tin cậy repo `namnkahn1607/INT3326E` trên `refs/heads/main`. Cấp `roles/iam.workloadIdentityUser` cho danh tính liên kết trên service account deploy. Service account cần quyền Artifact Registry Writer trên hai repo `cloud-run-source-deploy` và `worker-repo`, quyền Cloud Run Developer trên `backend-service` và `worker-service`, quyền Service Account User trên các runtime service account tương ứng, và quyền Firebase Hosting Admin trên project. Bật sẵn Firebase Hosting API. Xem [hướng dẫn xác thực GitHub Actions](https://github.com/google-github-actions/auth) và [Firebase CLI](https://firebase.google.com/docs/cli).
 
@@ -27,6 +28,18 @@ Máy build/CI phải có biến frontend phù hợp; `VITE_CARTO_API_KEY` trong
 `apps/web/.env.local` hoặc environment chọn nền CARTO. Thiếu key thì code
 chọn OSM; không coi việc API GPS trả 200 là bằng chứng tile đã tải được.
 Không commit file môi trường hoặc key. Xem [nghiệm thu frontend](../evidence/tv3-tracking-cloud-week8/report.md).
+
+Để bật nút **Xem đường đến điểm giao**, bật Maps Embed API trong project Google Cloud
+đã bật billing. Dùng key dành riêng cho Maps Embed API, giới hạn theo website
+Hosting được sử dụng (ví dụ `https://int3326e.web.app/*`). Khi chạy local, thêm
+origin của Vite vào key thử nghiệm và đặt `VITE_GOOGLE_MAPS_EMBED_API_KEY` trong
+`apps/web/.env.local`. GitHub Actions nhận biến này từ secret của environment
+`production` khi build Hosting. Thiếu key thì nút được ẩn.
+[Cấu hình Maps Embed API](https://developers.google.com/maps/documentation/embed/get-api-key).
+
+Sau khi deploy với key, kiểm trên điện thoại có đơn đang giao. Cấp quyền GPS,
+mở tuyến từ chi tiết đơn, đối chiếu ghim đích và kiểm một mẫu mới đến màn theo
+dõi Customer khi tuyến vẫn mở.
 
 ## API và Worker (Cloud Run)
 
@@ -68,6 +81,26 @@ Tên cũ `PUBSUB_TOPIC` và `PUBSUB_SUBSCRIPTION` không còn được đọc. K
 ### Health
 
 `/healthz` trên Cloud Run bị Google chặn và trả 404 của Google; kiểm bằng `/health` (API và Worker đều có). Health chỉ xác nhận tiến trình HTTP đang chạy, không chứng minh pipeline GPS hoạt động.
+
+### Rollback API về revision trước
+
+1. Ghi lại cấu hình `spec.traffic`, định tuyến thực tế `status.traffic` và URL dịch vụ. Gọi `/health` để lấy kết quả trước khi chuyển.
+2. Chọn revision trước bản đang phục vụ từ danh sách revision. Xác nhận `Ready=True` và kiểm tra tính tương thích với schema và cấu hình hiện tại. Dùng môi trường staging hoặc khung giờ đã được nhóm xác nhận nếu thử trên API dùng chung.
+3. Đặt `PREVIOUS_REVISION` thành tên revision vừa xác nhận rồi chạy lệnh chuyển traffic.
+
+```bash
+gcloud run services describe backend-service --project=int3326e --region=asia-southeast1 \
+  --format='yaml(status.url,spec.traffic,status.traffic)'
+gcloud run revisions list --service=backend-service --project=int3326e --region=asia-southeast1
+gcloud run services update-traffic backend-service --project=int3326e --region=asia-southeast1 \
+  --to-revisions="${PREVIOUS_REVISION}=100"
+```
+
+4. Kiểm tra lại `status.traffic` đến khi revision đích nhận 100%. Gọi `/health` trên URL dịch vụ và đọc kết quả. Nếu có tài khoản và dữ liệu test, chạy thêm một ca đọc tracking API09 để kiểm tra hợp đồng ETA và truy cập dữ liệu.
+5. Khi kết thúc diễn tập hoặc phát hiện lỗi, phục hồi cấu hình bước 1. Nếu ban đầu ghim một revision ở 100%, dùng lại lệnh chuyển traffic với tên revision ban đầu. Nếu ban đầu trỏ vào latest, dùng `--to-latest`. Nếu có chia traffic, phục hồi đúng từng tỷ lệ và mục tiêu. Kiểm tra lại `spec.traffic`, `status.traffic` và `/health` sau khi phục hồi.
+
+Xem [báo cáo kiểm tra ngày 01/12/2026](../evidence/api-rollback-2026-12-01.md)
+và [tài liệu định tuyến Cloud Run](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration).
 
 ### API08 trả 503 khi publish GPS
 

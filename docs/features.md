@@ -4,6 +4,37 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
+`backend-service-00045-qwt` và `worker-service-00037-mzz`. Cửa sổ đo đủ 10 phút
+ở 62,5 event/s, API chấp nhận 37.500/37.500 request. **NF05 không đạt** với p95
+647,20 ms so với ngưỡng dưới 150 ms. Cloud SQL xác nhận đủ 45.000 mẫu commit
+trong cả lượt, gồm 37.500 mẫu của cửa sổ đo. Kết luận NF01 chờ đối chiếu tiêu
+chí đặc tả v1.4. [Báo cáo baseline](evidence/gps-ingest-load/week-11-baseline.md).
+
+UI02 ngày 03/12/2026: Driver tìm đơn theo mã vận đơn đầy đủ, kết hợp với bộ
+lọc trạng thái. Đạt local với 18/18 ca web Nest/PGlite và 3/3 kịch bản Edge
+với Auth/API giả lập ở 320, 390 và 1440 px. Còn nghiệm thu trên Hosting.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-theo-mã-vận-đơn).
+
+AC07/UI02 ngày 03/12/2026: Driver có thể chọn nhanh lý do giao thất bại hoặc
+nhập lý do khác. Kiểm tra local đạt 38/38 ca Driver UI và adapter với API giả lập.
+Edge local đạt 54/54 kịch bản với Auth/API giả lập, gồm ca chọn bằng bàn phím
+và xác nhận ở 320 px. Còn kiểm trên Hosting.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md#chọn-lý-do-giao-thất-bại).
+
+TV4 tuần 11 (30/11/2026) đã xác minh trên Cloud đủ 500 Driver test có claim
+`DRIVER` và liên kết với `parcelflow.users`. Hai Driver thử đăng nhập và gọi
+API đọc đơn thành công trên `backend-service-00043-tjb`. Ngày 01/12, chạy thử
+LT01 trên Cloud với `backend-service-00045-qwt` và `worker-service-00037-mzz`:
+11.251/11.251 accepted trong 3 phút đo ở 62,5 event/s, p95 714,02 ms. Hai
+timeout xảy ra khi khởi động.
+[Báo cáo chạy thử](evidence/gps-ingest-load/week-11-rehearsal.md).
+
+TV4 đo tải GPS trên Cloud ngày 02–03/12/2026. LT01 đủ 10 phút, API nhận
+37.500/37.500 mẫu, p95 647,20 ms nên NF05 chưa đạt ngưỡng dưới 150 ms. LT02
+và LT03 đã chạy ở khung tải đỉnh. Kết quả NF02 và các mốc xả backlog có trong
+[báo cáo tải Cloud](evidence/gps-ingest-load/week-11-peak.md).
+
 TV6 tuần 10 (29/11/2026): AC09 và quyền chéo AC10 đạt local trên
 `develop@3459351` với PostgreSQL 16 UTF-8 và Firebase giả lập. Tích hợp web
 qua Nest/PGlite đạt 17/17. Cloud smoke đạt health 200, thiếu hoặc sai token
@@ -40,6 +71,12 @@ local với Edge và Auth/API giả lập (49 kịch bản đạt, bố cục 32
 Xem [bàn giao Driver](features/driver-shipments-handoff.md). Chưa kiểm giao
 diện mới trên Cloud. Trạng thái nghiệm thu AC03 và AC04 giữ theo bảng bên dưới.
 
+UI02 ngày 03/12/2026: cổng Driver làm mới danh sách khi tài xế quay lại tab
+hoặc kết nối lại. Các đơn vừa được phân công sau lần đọc đầu hiện trong thông
+báo có liên kết mở chi tiết. Đạt local ở 320 px trên Edge với Auth/API giả lập.
+`npm run check` đạt local (1.357 test đạt, 137 ca cần môi trường riêng bỏ qua).
+[Hành vi và phạm vi thông báo](features/driver-shipments-handoff.md#đơn-mới-được-phân-công).
+
 TV3 tuần 9 (18/11/2026): công cụ đo API09 và kiểm UI dưới polling đã có,
 local đạt sampler 11 test, smoke Nest/PGlite 5 kịch bản, 500 hook ở chu kỳ
 5s/10s và browser Customer/Admin 390/1440px. `npm run check` đạt: 177
@@ -69,16 +106,23 @@ health e2e 2); 116 ca PostgreSQL/Firebase emulator bỏ qua do thiếu cấu hì
 
 | AC | Hành vi | API / thành phần | Lệnh kiểm tra | Trạng thái |
 | --- | --- | --- | --- | --- |
-| AC01 | Customer tạo đơn, chống tạo trùng bằng `Idempotency-Key`, ghi đơn, lịch sử và thông báo trong một transaction | API01, DATA02 | `npm test --workspace=@parcelflow/api -- shipments.postgres` | local |
-| AC02 | Admin gán và gán lại tài xế trước khi lấy hàng; khóa dòng chống gán cạnh tranh | API04, API11 | `npm test --workspace=@parcelflow/api -- assignments.postgres` | local |
-| AC03 | Tài xế được gán lấy hàng rồi giao hàng; gọi lặp không ghi thêm; sai người hoặc sai bước bị chặn | API05, API06 | `npm test --workspace=@parcelflow/api -- assignments.postgres shipment-flow` | local |
-| AC04 | Driver gửi GPS; Worker ghi lịch sử và vị trí hiện tại, mẫu đầu tiên thắng, không lùi vị trí, ACK sau commit | API08, EVT01, DATA04, DATA05 | `npm test -- gps-writer gps-duplicate-order` (cần `WORKER_TEST_DATABASE_URL`, thiếu thì bị bỏ qua) | local; pipeline Cloud đã đối chiếu W707, chưa nghiệm thu toàn bộ AC04 |
-| AC05 | Customer chủ đơn xem vị trí tài xế gần real-time, ẩn hoặc hiện theo trạng thái, nhãn vị trí cũ | API09, UI01 | `npm test --workspace=@parcelflow/api -- assignments.postgres`, `npm run test:integration --workspace=@parcelflow/web`; web UI mock: `npm test --workspace=@parcelflow/web -- tracking` | local (API09 Nest/PGlite, bản đồ UI mock; Cloud chưa xác nhận) |
-| AC06 | Lịch sử trạng thái đúng thứ tự, đúng người thực hiện, đúng phạm vi quyền | API02, API03 | `npm test --workspace=@parcelflow/api -- shipment-flow` (TC06.1) | local |
-| AC07 | Báo giao thất bại sau khi lấy hàng; phát hiện giao trễ | API07 | Web: `npm test --workspace=@parcelflow/web -- DriverShipments AdminShipmentDetailPage ShipmentTrackingJourney`; API: `npm test --workspace=@parcelflow/api -- assignments.postgres` | API07 đã tích hợp PR #51; đạt local, bằng chứng Cloud tuần 9 xem docs/tv6/week-09.md |
-| AC08 | Thông báo tạo cùng lúc đổi trạng thái; người dùng chỉ đọc thông báo của mình | API10, DATA06 | `npm test --workspace=@parcelflow/api -- notifications`; web: `npm run test:integration --workspace=@parcelflow/web` | local (frontend đã nối API10; Nest/PGlite, Firebase mock; Cloud chưa kiểm UI mới) |
-| AC09 | ETA Haversine 20 km/h khi đơn đang giao và vị trí còn mới; không sửa hạn giao | ETA01, API09 | API: `npm test --workspace=@parcelflow/api -- assignments.postgres`; web: `npm test --workspace=@parcelflow/web -- ShipmentEta`, `npm run test:integration --workspace=@parcelflow/web` | local: UI đã hiển thị ETA qua Nest/PGlite; Cloud tuần 10 chưa kiểm |
-| AC10 | Phân quyền 3 role; sai quyền 403, chưa liên kết user 409, không token 401 | AUTH01 | `npm test --workspace=@parcelflow/api -- auth shipment-flow` (TC10.x) | local |
+| AC01 | Customer tạo đơn, chống tạo trùng bằng `Idempotency-Key`, ghi đơn, lịch sử và thông báo trong một transaction | API01, DATA02 | `npm test --workspace=@parcelflow/api -- shipments.postgres` | local; Cloud 01/12 đạt (key lặp, key xung đột 409, thiếu key 400), xem [tuần 11](tv6/week-11.md) |
+| AC02 | Admin gán và gán lại tài xế trước khi lấy hàng; khóa dòng chống gán cạnh tranh | API04, API11 | `npm test --workspace=@parcelflow/api -- assignments.postgres` | local; Cloud 01/12 đạt (gán song song, gán lại trước và sau lấy hàng), xem [tuần 11](tv6/week-11.md) |
+| AC03 | Tài xế được gán lấy hàng rồi giao hàng; gọi lặp không ghi thêm; sai người hoặc sai bước bị chặn | API05, API06 | `npm test --workspace=@parcelflow/api -- assignments.postgres shipment-flow` | local; Cloud 01/12 đạt (gọi lặp, sai bước 409, tài xế cũ 403), xem [tuần 11](tv6/week-11.md) |
+| AC04 | Driver gửi GPS; Worker ghi lịch sử và vị trí hiện tại, mẫu đầu tiên thắng, không lùi vị trí, ACK sau commit | API08, EVT01, DATA04, DATA05 | `npm test -- gps-writer gps-duplicate-order` (cần `WORKER_TEST_DATABASE_URL`, thiếu thì bị bỏ qua) | local; Cloud 01/12 đạt qua API (mẫu cũ không kéo lùi vị trí hiện tại, mẫu tương lai quá 60 giây bị 400); lịch sử trong SQL đối chiếu W707 ngày 18/11, xem [tuần 11](tv6/week-11.md) |
+| AC05 | Customer chủ đơn xem vị trí tài xế gần real-time, ẩn hoặc hiện theo trạng thái, nhãn vị trí cũ | API09, UI01 | `npm test --workspace=@parcelflow/api -- assignments.postgres`, `npm run test:integration --workspace=@parcelflow/web`; web UI mock: `npm test --workspace=@parcelflow/web -- tracking` | local; Cloud 01/12 đạt (hiện vị trí khi đang giao, ẩn sau khi giao, nhãn GPS cũ), xem [tuần 11](tv6/week-11.md) |
+| AC06 | Lịch sử trạng thái đúng thứ tự, đúng người thực hiện, đúng phạm vi quyền | API02, API03 | `npm test --workspace=@parcelflow/api -- shipment-flow` (TC06.1) | local; Cloud 01/12 đạt (đủ mốc, đúng thứ tự và người thực hiện), xem [tuần 11](tv6/week-11.md) |
+| AC07 | Báo giao thất bại sau khi lấy hàng; phát hiện giao trễ | API07 | Web: `npm test --workspace=@parcelflow/web -- DriverShipments AdminShipmentDetailPage ShipmentTrackingJourney`; API: `npm test --workspace=@parcelflow/api -- assignments.postgres` | local; Cloud đạt: báo thất bại 23/11 ([tuần 9](tv6/week-09.md)), giao trễ 01/12 ([tuần 11](tv6/week-11.md)) |
+| AC08 | Thông báo tạo cùng lúc đổi trạng thái; người dùng chỉ đọc thông báo của mình | API10, DATA06 | `npm test --workspace=@parcelflow/api -- notifications`; web: `npm run test:integration --workspace=@parcelflow/web` | local; Cloud đạt 23/11 ([tuần 9](tv6/week-09.md)) và 01/12 (mỗi sự kiện một thông báo, Customer khác không thấy), xem [tuần 11](tv6/week-11.md) |
+| AC09 | ETA Haversine 20 km/h khi đơn đang giao và vị trí còn mới; không sửa hạn giao | ETA01, API09 | API: `npm test --workspace=@parcelflow/api -- assignments.postgres`; web: `npm test --workspace=@parcelflow/web -- ShipmentEta`, `npm run test:integration --workspace=@parcelflow/web` | local; Cloud 01/12 đạt (GPS mới, cũ, thiếu, đơn kết thúc; hạn giao giữ nguyên), xem [tuần 11](tv6/week-11.md) |
+| AC10 | Phân quyền 3 role; sai quyền 403, chưa liên kết user 409, không token 401 | AUTH01 | `npm test --workspace=@parcelflow/api -- auth shipment-flow` (TC10.x) | local; Cloud 01/12 đạt (Customer khác, Driver chưa gán, Driver cũ và mới sau gán lại, không token 401), xem [tuần 11](tv6/week-11.md) |
+
+UI02 ngày 03/12/2026: Driver có nút **Gọi người nhận** cạnh số điện thoại
+trong chi tiết đơn đang giao. Kiểm local 53/53 kịch bản Edge với Auth/API
+giả lập, gồm ca 320 px kiểm đúng liên kết `tel:` và nút ẩn sau khi giao.
+`npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ
+qua). Còn kiểm mở trình gọi trên điện thoại thật và Firebase Hosting.
+[Hành vi](features/driver-shipments-handoff.md#gọi-người-nhận).
 
 Phần client AC04/UI02: emitter lọc mẫu sai/cũ/accuracy, buffer RAM có giới hạn,
 gửi bù có backoff, tách buffer/token theo tài khoản và dọn khi rời trang. Đạt
@@ -86,6 +130,56 @@ local: bộ emitter/dashboard/queue/adapter 113/113; Edge 47/47 với Auth/API m
 layout 320/390/1440 px. Xem [bàn giao emitter tuần 8](features/gps-emitter-reliability-handoff.md)
 và [báo cáo browser](evidence/gps-emitter-reliability/report.json). Không nâng
 trạng thái Cloud của AC04 hoặc checkpoint tuần 8 từ các kiểm tra này.
+
+AC04/UI02 ngày 02/12/2026: cổng Driver tự gửi vị trí thật sau khi API xác nhận
+lấy hàng, giữ phiên khi chuyển trang và dừng khi kết thúc đơn đang giao cuối
+cùng. Mở lại app tiếp tục nếu còn đơn đang giao và đã có quyền định vị. Đạt
+local 135/135 ca Driver/GPS và 52/52 kịch bản Edge với Auth/API và tọa độ giả
+lập. `npm run check` và 17/17 ca tích hợp web Nest/PGlite đạt local. Bộ check
+bỏ qua 137 ca cần môi trường riêng. Thay đổi này chưa được triển khai hoặc
+kiểm trên Cloud.
+[Hành vi và cách kiểm](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+
+UI02 ngày 02/12/2026: Driver xem tuyến Google Maps từ mẫu vị trí mới nhất đến
+tọa độ giao ngay trong chi tiết đơn đang giao. Đạt local 44/44 ca Driver
+liên quan và 53/53 kịch bản Edge với Auth, API, tọa độ và Google Maps giả lập.
+Ca Edge 320 px xác nhận GPS gửi tiếp khi tuyến vẫn mở. `npm run check` đạt
+local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Chưa kiểm với key
+Maps Embed thật, trên điện thoại thật hoặc trên Hosting.
+[Hành vi](features/driver-shipments-handoff.md#xem-đường-đến-điểm-giao).
+
+AC04/UI02 ngày 02/12/2026: cổng Driver tự thử lại tối đa ba lần khi định vị lỗi
+tạm thời và chỉ báo đang chia sẻ sau khi API xác nhận mẫu. Trạng thái gửi lỗi
+và mất mạng hiển thị riêng. Đạt local 138/138 ca Driver/GPS và 52/52 kịch bản
+Edge với Auth/API và tọa độ giả lập. Chưa kiểm bản sửa trên thiết bị thật hoặc Cloud.
+
+AC04/UI02 ngày 02/12/2026: tự tạm dừng lấy và gửi GPS sau 60 giây không xác
+nhận được còn đơn đang giao. App hủy request GPS đang gửi và chỉ tiếp tục khi
+máy chủ xác nhận còn đơn `PICKED_UP`. Đạt local 142/142 ca Driver/GPS và
+`npm run check` (653 ca web). Chưa kiểm bản sửa trên thiết bị thật hoặc Cloud.
+
+UI02 ngày 03/12/2026: chi tiết đơn vừa được phân công có nút mở Google Maps
+đến tọa độ điểm lấy. Đạt local 54/54 kịch bản Edge với Auth, API và Google
+Maps giả lập. Ca mới ở 320 px kiểm đúng tọa độ và xác nhận ParcelFlow không
+gửi GPS hoặc xác nhận lấy hàng khi mở tuyến. `npm run check` đạt local
+(1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Còn kiểm trên điện thoại
+thật và Firebase Hosting.
+[Hành vi](features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
+
+Ngày 03/12/2026, UI02 có mục **Việc hôm nay**. Mục này tải tất cả đơn đang giao
+và chờ lấy của Driver qua API02, xếp theo hạn trong từng nhóm và hiển thị nhãn
+quá hạn từ API. Đạt local với `npm run check` (1.357 test đạt, 137 ca môi trường riêng
+bỏ qua), 17/17 ca tích hợp Nest/PGlite với Firebase giả lập và 53/53 kịch
+bản Edge với Auth/API giả lập ở 320/390/1440 px.
+Còn kiểm trên Firebase Hosting và điện thoại thật.
+[Hành vi](features/driver-shipments-handoff.md#việc-hôm-nay).
+
+UI02 ngày 03/12/2026: thanh đầu trang Driver dùng biểu tượng cho Đơn hàng,
+GPS, đổi giao diện và đăng xuất. Bộ chọn đánh dấu chế độ hiện tại và lưu
+lựa chọn qua lần tải lại. Đạt local 55/55 kịch bản Edge với Auth/API giả lập,
+gồm bố cục 320/375/390/1440 px, chuyển chế độ và điều khiển bằng bàn phím.
+`npm run check` đạt local (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua).
+Chưa kiểm trên Cloud. [Bàn giao](features/driver-shipments-handoff.md).
 
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 

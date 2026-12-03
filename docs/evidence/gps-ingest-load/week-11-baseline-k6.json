@@ -1,0 +1,84 @@
+{
+  "setup": {
+    "runnerCommit": "57739243f9c464d0cf24ae3dce92926883b7affd",
+    "k6Version": "2.4.0",
+    "k6StartUtc": "2026-12-02T08:00:00.0848545Z",
+    "k6EndUtc": "2026-12-02T08:12:01.1710241Z",
+    "k6Exit": 99,
+    "revisions": {
+      "backend-service": "backend-service-00045-qwt",
+      "worker-service": "worker-service-00037-mzz"
+    },
+    "ntpOffsetMs": [
+      1.8777,
+      -4.647799999999999,
+      4.7036999999999995,
+      2.8298
+    ]
+  },
+  "generatedAt": "2026-12-02T08:12:01.083Z",
+  "measurement": "HTTP ingest only; Worker/SQL and end-to-end latency are not measured",
+  "workload": {
+    "profile": "LT01",
+    "baseUrl": "https://backend-service-wcvss3dnxa-as.a.run.app/v1",
+    "drivers": 500,
+    "intervalSeconds": null,
+    "warmupSeconds": 120,
+    "durationSeconds": 600,
+    "timeoutSeconds": 7,
+    "httpP95LimitMs": 150,
+    "nominalEventsPerSecond": 62.5,
+    "model": "constant-arrival-rate"
+  },
+  "results": {
+    "offered": 45000,
+    "accepted": 45000,
+    "errors": 0,
+    "errorsByReason": {
+      "transport": 0,
+      "invalid_202": 0,
+      "http_4xx": 0,
+      "http_5xx": 0,
+      "other_http": 0
+    },
+    "incomplete": 0,
+    "offeredPerSecond": 62.43220856729359,
+    "acceptedPerSecond": 62.43220856729359,
+    "httpP95Ms": 658.742025,
+    "droppedIterations": 0,
+    "elapsedSeconds": 720.7818053
+  },
+  "measuredResults": {
+    "offered": 37500,
+    "accepted": 37500,
+    "errors": 0,
+    "errorsByReason": {
+      "transport": 0,
+      "invalid_202": 0,
+      "http_4xx": 0,
+      "http_5xx": 0,
+      "other_http": 0
+    },
+    "incomplete": 0,
+    "offeredPerSecond": 62.5,
+    "acceptedPerSecond": 62.5,
+    "httpP95Ms": 647.1958
+  },
+  "measuredLatency": {
+    "thresholds": {
+      "p(95)<150": {
+        "ok": false
+      }
+    },
+    "type": "trend",
+    "contains": "time",
+    "values": {
+      "med": 569.63865,
+      "max": 4219.8225,
+      "p(95)": 647.1958,
+      "p(99)": 1210.8727760000008,
+      "avg": 588.4417203306692,
+      "min": 522.0686
+    }
+  }
+}
