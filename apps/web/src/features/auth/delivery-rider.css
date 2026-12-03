@@ -1,0 +1,19 @@
+.delivery-photo { position: relative; width: 100%; aspect-ratio: 1.45; isolation: isolate; }
+.delivery-photo-motion { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; }
+.delivery-photo-motion img { display: block; width: auto; height: 96%; max-width: 85%; object-fit: contain; }
+.delivery-photo-shadow { position: absolute; bottom: 1%; left: 26%; width: 48%; height: 4%; border-radius: 50%; background: rgb(0 0 0 / 25%); }
+.delivery-route { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; color: #83749b; }
+.delivery-route path { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 8; opacity: .45; }
+.delivery-route circle { stroke: currentColor; stroke-width: 1.5; fill: var(--auth-route-fill, #17151c); }
+.auth-story .delivery-photo-motion { animation: delivery-photo-arrive 900ms cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--auth-entry-delay, 0ms) + 160ms); }
+.auth-intro .delivery-photo { aspect-ratio: 1.7; }
+.auth-intro .delivery-photo-motion img { height: 100%; }
+@keyframes delivery-photo-arrive {
+  0% { transform: translateX(-48px); opacity: 0; }
+  55% { opacity: 1; }
+  78% { transform: translateX(0) translateY(-2px); }
+  100% { transform: translateX(0) translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-story .delivery-photo-motion { animation: none; }
+}

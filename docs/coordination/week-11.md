@@ -9,6 +9,9 @@ code Driver mới trên `develop1@f59e514`; không đưa `.env.example`, script 
 đạt: 201 Worker/shared/load, 2 health, 503 API, 679 web; 137 skipped theo điều kiện
 môi trường. Không thay API, Worker, SQL, IAM hoặc deploy Cloud.
 
+Chia hai commit chức năng: Admin/phân công/bản đồ và đăng nhập/intro/theme.
+Integration sau nhập code đạt 18/18 (UI → Nest HTTP → PGlite, Firebase fixture).
+
 Mục lục [Điều phối theo tuần](README.md).
 
 Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu ETA và phân quyền, chuẩn bị kịch bản phục hồi. Phần dưới ghi điều phối các việc tồn sau khi chốt tuần 10 ngày 30/11.

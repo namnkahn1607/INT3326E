@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextType, type UserProfile } from './context'
 import { LoginPage } from './LoginPage'
+import { setLoginTheme } from './login-theme'
 
 let root: Root
 let node: HTMLDivElement
@@ -29,21 +30,52 @@ async function fill() { await change('#auth-email', 'test@example.com'); await c
 const submit = () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 
 beforeEach(() => {
+  setLoginTheme('dark')
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
   auth = { user: null, token: null, loading: false, error: null, login: vi.fn().mockResolvedValue(undefined), refresh: vi.fn().mockResolvedValue(undefined), logout: vi.fn() }
   from = undefined
 })
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })
+afterEach(async () => {
+  await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals(); vi.restoreAllMocks()
+  setLoginTheme('dark'); localStorage.removeItem('parcelflow:login-theme')
+})
 
 describe('ParcelFlow login', () => {
+  it('preserves form input and an independent light preference across remounts without signing in', async () => {
+    localStorage.setItem('parcelflow:admin-theme', 'dark'); localStorage.setItem('parcelflow:customer-theme', 'light')
+    await render(); await fill()
+    const toggle = node.querySelector<HTMLButtonElement>('.auth-theme-toggle')!
+    await act(async () => toggle.click())
+    expect(node.querySelector('.auth-login')?.getAttribute('data-theme')).toBe('light')
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle.getAttribute('aria-label')).toBe('Chuyển sang giao diện tối')
+    expect(node.querySelector<HTMLInputElement>('#auth-password')?.value).toBe('test-password')
+    expect(localStorage.getItem('parcelflow:login-theme')).toBe('light')
+    expect(localStorage.getItem('parcelflow:admin-theme')).toBe('dark')
+    expect(localStorage.getItem('parcelflow:customer-theme')).toBe('light')
+    await act(async () => root.render(<></>)); await render()
+    expect(node.querySelector('.auth-login')?.getAttribute('data-theme')).toBe('light')
+    expect(auth.login).not.toHaveBeenCalled()
+    localStorage.removeItem('parcelflow:admin-theme'); localStorage.removeItem('parcelflow:customer-theme')
+  })
+  it('still switches both ways when browser storage is blocked', async () => {
+    await render()
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    await act(async () => node.querySelector<HTMLButtonElement>('.auth-theme-toggle')!.click())
+    expect(node.querySelector('.auth-login')?.getAttribute('data-theme')).toBe('light')
+    await act(async () => node.querySelector<HTMLButtonElement>('.auth-theme-toggle')!.click())
+    expect(node.querySelector('.auth-login')?.getAttribute('data-theme')).toBe('dark')
+    expect(auth.login).not.toHaveBeenCalled()
+  })
   it('provides Vietnamese labels and only supported actions', async () => {
     await render()
     expect(node.querySelector('h1')?.textContent).toBe('Chào mừng trở lại')
     expect(node.querySelector('label[for="auth-email"]')).not.toBeNull()
     expect(node.querySelector('label[for="auth-password"]')).not.toBeNull()
     expect(node.textContent).not.toMatch(/Quên mật khẩu|Ghi nhớ đăng nhập|Google|Đăng ký/)
-    expect(node.querySelector('.auth-story svg')).not.toBeNull()
+    expect(node.querySelector<HTMLImageElement>('.auth-story .delivery-photo img')?.src).toContain('offline.webp')
   })
   it('validates missing fields, focuses the first invalid input, and does not call auth', async () => {
     await render(); await act(async () => { submit() })
