@@ -132,7 +132,7 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
         }
       } else {
         assert.equal(request.method(), 'POST')
-        assert.ok(/\/(pickup|deliver)$/.test(url.pathname))
+        assert.ok(/\/(pickup|deliver|fail)$/.test(url.pathname))
         if (shipmentMode === 'pending' || shipmentMode === 'deliver-pending') return
         if (shipmentMode === 'unsupported') { status = 404; body = { code: 'NOT_FOUND' } }
         else if (shipmentMode === 'invalid') body = { status: 'OK' }
@@ -141,6 +141,11 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
           currentShipment = { ...currentShipment, status: 'PICKED_UP' }
           body = currentShipment
           if (shipmentMode === 'conflict') { status = 409; body = { code: 'INVALID_STATE_TRANSITION' } }
+        } else if (url.pathname.endsWith('/fail')) {
+          const { reason } = request.postDataJSON()
+          currentShipment = { ...currentShipment, status: 'DELIVERY_FAILED', failureReason: reason, failedByRole: 'DRIVER',
+            failedByUserId: currentShipment.driverId }
+          body = currentShipment
         } else {
           const payload = request.postDataJSON()
           assert.ok(Object.keys(payload).every(key => key === 'proofOfDeliveryNotes'))
@@ -665,6 +670,33 @@ try {
       } finally { await context.close() }
     })
   }
+  await check('Driver selects and confirms a preset failure reason at 320px', async () => {
+    const { page, context, shipmentRequests } = await reviewPage({ width: 320, query: '?detail=1', shipmentMode: 'picked' })
+    try {
+      await page.getByRole('button', { name: 'Báo giao thất bại' }).click()
+      const firstChoice = page.getByRole('radio', { name: 'Không liên lạc được' })
+      assert.equal(await firstChoice.evaluate(element => element === document.activeElement), true)
+      await firstChoice.press('ArrowDown')
+      const preset = page.getByRole('radio', { name: 'Sai địa chỉ' })
+      assert.equal(await preset.isChecked(), true)
+
+      await page.getByRole('radio', { name: 'Lý do khác' }).check()
+      const customReason = page.getByRole('textbox', { name: 'Nhập lý do' })
+      await customReason.waitFor()
+      await noOverflow(page)
+      await preset.check()
+      assert.equal(await customReason.count(), 0)
+      await page.getByRole('button', { name: 'Xem lại báo cáo' }).click()
+      await contains(page, 'Lý do: Sai địa chỉ')
+      assert.equal(shipmentRequests.filter(request => request.method === 'POST').length, 0)
+      await page.getByRole('button', { name: 'Xác nhận giao thất bại' }).click()
+      await contains(page, 'Máy chủ đã xác nhận giao thất bại.')
+      assert.deepEqual(shipmentRequests.filter(request => request.method === 'POST'), [
+        { method: 'POST', path: `/v1/shipments/${shipmentFixture.id}/fail`, body: { reason: 'Sai địa chỉ' } },
+      ])
+      await noOverflow(page)
+    } finally { await context.close() }
+  })
   for (const shipmentMode of ['unsupported', 'conflict', 'invalid', 'confirmed-read-error']) {
     await check(`Driver action recovery ${shipmentMode} without automatic POST retry`, async () => {
       const { page, context, shipmentRequests } = await reviewPage({ query: '?detail=1', shipmentMode })
