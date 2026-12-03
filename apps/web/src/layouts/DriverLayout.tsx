@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
 import { Icon } from '../components/ui/Icon'
 import { SessionControls } from '../features/auth/SessionControls'
+import { useAuth } from '../features/auth/useAuth'
+import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
 import '../features/driver/driver.css'
 
 type DriverTheme = 'system' | 'light' | 'dark'
@@ -16,6 +18,7 @@ function readTheme(): DriverTheme {
 }
 
 export function DriverLayout() {
+  const { user } = useAuth()
   const { pathname } = useLocation()
   const [theme, setTheme] = useState(readTheme)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
@@ -53,6 +56,7 @@ export function DriverLayout() {
       </header>
 
       <main id="driver-main" className="driver-main" tabIndex={-1}>
+        {user?.role === 'DRIVER' && <DriverAssignmentNotice key={user.id} isOverview={isOverview} />}
         <Outlet />
       </main>
     </div>

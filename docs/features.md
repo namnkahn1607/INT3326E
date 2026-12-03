@@ -60,6 +60,12 @@ local với Edge và Auth/API giả lập (49 kịch bản đạt, bố cục 32
 Xem [bàn giao Driver](features/driver-shipments-handoff.md). Chưa kiểm giao
 diện mới trên Cloud. Trạng thái nghiệm thu AC03 và AC04 giữ theo bảng bên dưới.
 
+UI02 ngày 03/12/2026: cổng Driver làm mới danh sách khi tài xế quay lại tab
+hoặc kết nối lại. Các đơn vừa được phân công sau lần đọc đầu hiện trong thông
+báo có liên kết mở chi tiết. Đạt local ở 320 px trên Edge với Auth/API giả lập.
+`npm run check` đạt local (1.357 test đạt, 137 ca cần môi trường riêng bỏ qua).
+[Hành vi và phạm vi thông báo](features/driver-shipments-handoff.md#đơn-mới-được-phân-công).
+
 TV3 tuần 9 (18/11/2026): công cụ đo API09 và kiểm UI dưới polling đã có,
 local đạt sampler 11 test, smoke Nest/PGlite 5 kịch bản, 500 hook ở chu kỳ
 5s/10s và browser Customer/Admin 390/1440px. `npm run check` đạt: 177
