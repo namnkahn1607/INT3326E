@@ -320,7 +320,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
     expect(locate).toHaveBeenCalledTimes(1)
     await navigate('Về đơn được phân công')
-    await navigate('Mở hành trình')
+    await navigate('Tiếp tục giao')
     await tick(8000)
     const late = locate.mock.calls.at(-1)![0]
     await finishWithFailure()

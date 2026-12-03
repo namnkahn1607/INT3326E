@@ -280,21 +280,24 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
 
     await mount('/driver', 'driver1')
     await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
-    expect(node.textContent).not.toContain(target.trackingNumber)
+    expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(target.trackingNumber)
+    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain(target.trackingNumber))
     await fill('trackingNumber', '  ' + target.trackingNumber.toLowerCase() + '  ')
     await click('Tìm đơn')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
     const lookup = '/v1/shipments?limit=20&trackingNumber=' + target.trackingNumber
-    expect(requests.at(-1)).toMatchObject({ method: 'GET', path: lookup, status: 200 })
+    expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
     await follow('Xem đơn')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
     await fill('trackingNumber', target.trackingNumber); await click('Tìm đơn')
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với mã vận đơn'))
-    expect(requests.at(-1)).toMatchObject({ method: 'GET', path: lookup, status: 200 })
+    expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()
+    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.'))
+    expect(node.textContent).not.toContain(target.trackingNumber)
   })
 
   it('shows delivered orders in Customer history and the same lifecycle to Customer and Admin', async () => {
@@ -335,15 +338,19 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     session.actor = 'admin'
     await assignShipment(own.id, userId(3)); await assignShipment(other.id, userId(4))
     await mount('/driver', 'driver1')
-    await eventually(() => expect(node.textContent).toContain(own.trackingNumber))
+    await eventually(() => {
+      expect(node.querySelector('.driver-today')?.textContent).toContain(own.trackingNumber)
+      expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber)
+    })
     expect(node.textContent).not.toContain(other.trackingNumber)
-    await follow('Xem đơn')
+    await follow('Xem đơn lấy hàng ' + own.trackingNumber)
     await eventually(() => expect(node.textContent).toContain('Lịch sử trạng thái'))
     await click('Đã lấy hàng'); await click('Xác nhận đã lấy hàng')
     await eventually(() => expect(node.textContent).toContain('Máy chủ đã xác nhận lấy hàng.'))
     const pickups = requests.filter(request => request.path.endsWith('/pickup'))
     expect(pickups).toHaveLength(1); expect(pickups[0].status).toBe(200)
     expect((await server.query('SELECT status FROM shipments WHERE id=$1', [own.id])).rows[0].status).toBe('PICKED_UP')
+    await eventually(() => expect(node.querySelector('#driver-delivery-notes')).not.toBeNull())
     await act(async () => {
       const notes = node.querySelector<HTMLTextAreaElement>('#driver-delivery-notes')!
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(notes, '  Giao tận tay  ')
@@ -358,6 +365,12 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     expect((await server.query('SELECT status, "proofOfDeliveryNotes" FROM shipments WHERE id=$1', [own.id])).rows[0]).toEqual({
       status: 'DELIVERED',
       proofOfDeliveryNotes: 'Giao tận tay',
+    })
+    await follow('← Về đơn được phân công')
+    await eventually(() => {
+      expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn đang giao.')
+      expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.')
+      expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber)
     })
   })
   it('removes the old Driver access after a real reassignment', async () => {
