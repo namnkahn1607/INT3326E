@@ -19,6 +19,11 @@ LT01 trên Cloud với `backend-service-00045-qwt` và `worker-service-00037-mzz
 timeout xảy ra khi khởi động.
 [Báo cáo chạy thử](evidence/gps-ingest-load/week-11-rehearsal.md).
 
+TV4 đo tải GPS trên Cloud ngày 02–03/12/2026. LT01 đủ 10 phút, API nhận
+37.500/37.500 mẫu, p95 647,20 ms nên NF05 chưa đạt ngưỡng dưới 150 ms. LT02
+và LT03 đã chạy ở khung tải đỉnh. Kết quả NF02 và các mốc xả backlog có trong
+[báo cáo tải Cloud](evidence/gps-ingest-load/week-11-peak.md).
+
 TV6 tuần 10 (29/11/2026): AC09 và quyền chéo AC10 đạt local trên
 `develop@3459351` với PostgreSQL 16 UTF-8 và Firebase giả lập. Tích hợp web
 qua Nest/PGlite đạt 17/17. Cloud smoke đạt health 200, thiếu hoặc sai token
