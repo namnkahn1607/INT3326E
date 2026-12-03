@@ -246,6 +246,26 @@ describe('GPS delivery buffer', () => {
     expect(send).toHaveBeenCalledTimes(2)
   })
 
+  it('checks confirmation again before retrying a buffered sample', async () => {
+    queue.dispose()
+    let confirmed = true
+    queue = new GpsDeliveryQueue(changed, send, () => confirmed)
+    send.mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE'))
+    const event = sample()
+    queue.setRunning(true)
+    queue.enqueue(event)
+    await tick()
+    confirmed = false
+    await tick(1000)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(state.queuedCount).toBe(1)
+
+    confirmed = true
+    queue.setRunning(true)
+    await tick()
+    expect(send.mock.calls.map(([body]) => body)).toEqual([event, event])
+  })
+
   it.each(['resolve', 'reject'] as const)('disposes pending work and ignores a late %s after account/route cleanup', async outcome => {
     const pending = deferred()
     send.mockReturnValueOnce(pending.promise)

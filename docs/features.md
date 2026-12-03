@@ -129,6 +129,11 @@ tạm thời và chỉ báo đang chia sẻ sau khi API xác nhận mẫu. Trạ
 và mất mạng hiển thị riêng. Đạt local 138/138 ca Driver/GPS và 52/52 kịch bản
 Edge với Auth/API và tọa độ giả lập. Chưa kiểm bản sửa trên thiết bị thật hoặc Cloud.
 
+AC04/UI02 ngày 02/12/2026: tự tạm dừng lấy và gửi GPS sau 60 giây không xác
+nhận được còn đơn đang giao. App hủy request GPS đang gửi và chỉ tiếp tục khi
+máy chủ xác nhận còn đơn `PICKED_UP`. Đạt local 142/142 ca Driver/GPS và
+`npm run check` (653 ca web). Chưa kiểm bản sửa trên thiết bị thật hoặc Cloud.
+
 Một số test chỉ chạy trên PostgreSQL thật, thiếu biến thì bị bỏ qua (vẫn báo đạt, nên đọc số "skipped"):
 
 | Biến | Test |
