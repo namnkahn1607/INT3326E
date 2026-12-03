@@ -18,6 +18,14 @@ export class ShipmentsController {
     return this.shipments.list(request.businessUser!, query);
   }
 
+  @Post('search')
+  @Roles(UserRole.DRIVER)
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  search(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>, @Body() body: unknown) {
+    return this.shipments.search(request.businessUser!, query, body);
+  }
+
   @Get(':id')
   @Roles(UserRole.CUSTOMER, UserRole.DRIVER, UserRole.ADMIN)
   @Header('Cache-Control', 'no-store')

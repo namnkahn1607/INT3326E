@@ -91,6 +91,24 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   gồm nhập mã, kết quả rỗng, xóa tìm kiếm và mở chi tiết. Còn kiểm trên Hosting.
 - `npm run check` đạt local (1.357 test đạt, 137 ca cần môi trường riêng bỏ qua).
 
+## Mở rộng tìm kiếm đơn trên cổng Driver ngày 03/12/2026
+
+- Ô tìm kiếm nhận mã vận đơn đầy đủ hoặc một phần địa chỉ lấy hàng, địa chỉ
+  giao hàng hay tên người nhận. Có thể nhập có dấu hoặc không dấu. Danh sách
+  kết quả áp dụng bộ lọc trạng thái và có phân trang.
+- Tích hợp local đạt 18/18 ca với Nest/PGlite và Firebase giả lập, gồm tìm
+  đơn ngoài trang đầu, phân trang, kết hợp trạng thái, cursor sai từ khóa
+  và phạm vi theo tài xế được phân công.
+- Edge đạt 58/58 kịch bản với Auth/API giả lập, gồm nhập từ khóa, kết quả
+  rỗng và xóa tìm kiếm ở 320, 390 và 1440 px. Còn kiểm trên Firebase Hosting.
+- `npm run check` đạt local với 1.369 ca đạt và 137 ca cần PostgreSQL thật hoặc
+  Firebase emulator được bỏ qua.
+- Ngày 04/12, cập nhật PR #97 theo `develop1`. Giữ tìm kiếm mã, tên và số điện
+  thoại qua GET, và tìm kiếm địa chỉ của Driver qua POST. Kiểm lại local đạt
+  22/22 ca tích hợp Nest/PGlite với Firebase giả lập và 58/58 kịch bản Edge
+  với Auth/API giả lập, gồm kiểm cursor POST và quyền của Driver. `npm run check`
+  đạt local với 1.739 ca đạt và 137 ca cần môi trường riêng được bỏ qua.
+
 ## Chọn nhanh lý do giao thất bại ngày 03/12/2026
 
 - Chi tiết đơn đang giao có ba lý do chọn nhanh và mục **Lý do khác** để

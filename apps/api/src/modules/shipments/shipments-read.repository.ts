@@ -31,10 +31,15 @@ export class ShipmentsReadRepository {
           AND ($8::text IS NULL OR strpos(lower(s."trackingCode"), lower($8)) > 0
             OR strpos(lower(s."recipientName"), lower($8)) > 0
             OR ($9::text IS NOT NULL AND strpos(s."recipientPhone", $9) > 0))
+          AND ($10::text IS NULL OR s."trackingCode" = upper($10) OR EXISTS (
+            SELECT 1 FROM unnest(ARRAY[s."pickupAddress", s."deliveryAddress", s."recipientName"]) AS fields(value)
+            WHERE strpos(lower(translate(regexp_replace(normalize(fields.value, NFD), '[\u0300-\u036f]', '', 'g'), 'Đđ', 'Dd')), $10) > 0
+          ))
         ORDER BY s."createdAt" DESC, s.id DESC LIMIT $7`,
       [...shipmentScope(actor), query.status, query.trackingNumber, query.after?.createdAt ?? null,
         query.after?.id ?? null, query.limit + 1, query.search ?? null,
-        query.search && /^\+?[\d\s().-]+$/.test(query.search) ? query.search.replace(/\D/g, '') || null : null]);
+        query.search && /^\+?[\d\s().-]+$/.test(query.search) ? query.search.replace(/\D/g, '') || null : null,
+        query.driverSearch ?? null]);
       const hasMore = result.rows.length > query.limit;
       const page = result.rows.slice(0, query.limit);
       const last = page.at(-1);

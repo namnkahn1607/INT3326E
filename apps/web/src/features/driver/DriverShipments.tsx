@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
+import { getShipments } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
+import { characterCount } from '../../utils'
 import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
@@ -12,23 +13,23 @@ import { watchDriverResume } from './driver-resume'
 export function DriverShipments() {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
   const [searchDraft, setSearchDraft] = useState('')
-  const [trackingNumber, setTrackingNumber] = useState('')
-  const [invalidTrackingNumber, setInvalidTrackingNumber] = useState(false)
+  const [search, setSearch] = useState('')
+  const [searchTooLong, setSearchTooLong] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
   const [reload, setReload] = useState(0)
   const cursor = cursors.at(-1)
 
-  function applyTrackingSearch(value: string) {
-    const normalized = value.trim().toUpperCase()
-    if (normalized && !isTrackingNumber(normalized)) {
-      setInvalidTrackingNumber(true)
+  function applySearch(value: string) {
+    const keyword = value.trim()
+    if (characterCount(keyword) > 255) {
+      setSearchTooLong(true)
       searchInput.current?.focus()
       return
     }
-    setSearchDraft(normalized)
-    setTrackingNumber(normalized)
-    setInvalidTrackingNumber(false)
+    setSearchDraft(keyword)
+    setSearch(keyword)
+    setSearchTooLong(false)
     setCursors([undefined])
     setReload(previous => previous + 1)
   }
@@ -39,29 +40,28 @@ export function DriverShipments() {
       <h2 id="driver-shipments-title">Đơn được phân công</h2>
     </div>
     <DriverToday key={reload} />
-    <form className="driver-shipment-search" role="search" aria-label="Tìm đơn theo mã vận đơn" onSubmit={event => {
+    <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
       event.preventDefault()
-      applyTrackingSearch(searchDraft)
+      applySearch(searchDraft)
     }}>
       <div className="driver-shipment-search-field">
-        <label htmlFor="driver-tracking-number">Mã vận đơn</label>
-        <input ref={searchInput} id="driver-tracking-number" name="trackingNumber" role="searchbox" enterKeyHint="search"
-          placeholder="Nhập đầy đủ mã vận đơn" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-          value={searchDraft} aria-invalid={invalidTrackingNumber || undefined}
-          aria-describedby={invalidTrackingNumber ? 'driver-tracking-error' : undefined} onChange={event => {
+        <label htmlFor="driver-shipment-search">Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận</label>
+        <input ref={searchInput} id="driver-shipment-search" name="search" role="searchbox" enterKeyHint="search"
+          autoComplete="off" spellCheck={false} value={searchDraft} aria-invalid={searchTooLong || undefined}
+          aria-describedby={searchTooLong ? 'driver-shipment-search-error' : undefined} onChange={event => {
             setSearchDraft(event.target.value)
-            setInvalidTrackingNumber(false)
+            setSearchTooLong(false)
           }} />
       </div>
       <div className="driver-shipment-search-actions">
         <button type="submit" className="btn btn-primary">Tìm đơn</button>
-        {(searchDraft || trackingNumber) && <button type="button" className="btn btn-outline" onClick={() => {
-          applyTrackingSearch('')
+        {(searchDraft || search) && <button type="button" className="btn btn-outline" onClick={() => {
+          applySearch('')
           searchInput.current?.focus()
         }}>Xóa tìm kiếm</button>}
       </div>
-      {invalidTrackingNumber && <p id="driver-tracking-error" className="driver-shipment-search-error" role="alert">
-        Hãy nhập đầy đủ mã vận đơn, ví dụ PF20261203ABC234.
+      {searchTooLong && <p id="driver-shipment-search-error" className="driver-shipment-search-error" role="alert">
+        Từ khóa tìm kiếm tối đa 255 ký tự.
       </p>}
     </form>
     <div className="driver-shipment-controls">
@@ -75,8 +75,8 @@ export function DriverShipments() {
       </select>
       <button type="button" className="btn btn-outline" onClick={() => setReload(value => value + 1)}>Làm mới danh sách</button>
     </div>
-    <DriverShipmentList key={status + ':' + trackingNumber + ':' + cursor + ':' + reload} status={status || undefined}
-      trackingNumber={trackingNumber || undefined} cursor={cursor}
+    <DriverShipmentList key={status + ':' + search + ':' + cursor + ':' + reload} status={status || undefined}
+      search={search || undefined} cursor={cursor}
       pageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
       onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
   </section>
@@ -89,8 +89,8 @@ function ShipmentStops({ shipment }: { shipment: ShipmentResponse }) {
   </dl>
 }
 
-function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrevious, onNext, onRetry }: {
-  status?: ShipmentStatus; trackingNumber?: string; cursor?: string; pageNumber: number
+function DriverShipmentList({ status, search, cursor, pageNumber, onPrevious, onNext, onRetry }: {
+  status?: ShipmentStatus; search?: string; cursor?: string; pageNumber: number
   onPrevious: () => void; onNext: (cursor: string) => void; onRetry: () => void
 }) {
   const [page, setPage] = useState<ShipmentPage | null>(null)
@@ -103,7 +103,7 @@ function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrev
       if (reading) return
       reading = true
       try {
-        const value = await getShipments({ status, cursor, limit: 20, ...(trackingNumber ? { trackingNumber } : {}) }, signal)
+        const value = await getShipments({ status, cursor, limit: 20, ...(search ? { search } : {}) }, signal)
         if (!signal.aborted) {
           setPage(value)
           setError(null)
@@ -117,17 +117,16 @@ function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrev
     const stopWatching = watchDriverResume(refresh)
     void refresh()
     return () => { controller.abort(); stopWatching() }
-  }, [status, trackingNumber, cursor])
+  }, [status, search, cursor])
 
   if (error) return <div className="driver-list-message" role="alert"><p>{error}</p>
     <button type="button" className="btn btn-outline" onClick={onRetry}>Thử tải lại danh sách</button></div>
   if (!page) return <p className="driver-list-message" role="status">Đang tải đơn được phân công…</p>
-  const emptyMessage = trackingNumber ? 'Không tìm thấy đơn khớp với mã vận đơn' + (status ? ' và trạng thái đã chọn.' : '.')
+  const emptyMessage = search ? 'Không tìm thấy đơn khớp với từ khóa' + (status ? ' và trạng thái đã chọn.' : '.')
     : status ? 'Không có đơn phù hợp trạng thái đã chọn.' : 'Chưa có đơn trên trang này.'
   return <>
-    {!trackingNumber && <p className="driver-list-count" role="status">{page.data.length} đơn trên trang {pageNumber}.</p>}
-    {trackingNumber && page.data.length > 0 && <p className="driver-list-count" role="status">Tìm thấy đơn khớp mã vận đơn.</p>}
-    {page.data.length === 0 ? <p className="driver-list-message" role={trackingNumber ? 'status' : undefined}>{emptyMessage}</p> :
+    {(!search || page.data.length > 0) && <p className="driver-list-count" role="status">{page.data.length} đơn trên trang {pageNumber}.</p>}
+    {page.data.length === 0 ? <p className="driver-list-message" role={search ? 'status' : undefined}>{emptyMessage}</p> :
       <ul className="driver-shipment-list">{page.data.map(item => <li key={item.id}>
         <div className="driver-card-heading">
           <h3 translate="no">{item.trackingNumber}</h3><StatusBadge status={item.status} />
@@ -139,7 +138,7 @@ function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrev
             aria-label={'Xem đơn ' + item.trackingNumber}>Xem đơn</Link>
         </div>
       </li>)}</ul>}
-    {!trackingNumber && <nav className="driver-shipment-actions" aria-label="Phân trang đơn tài xế">
+    {(!search || pageNumber > 1 || page.pagination.hasMore) && <nav className="driver-shipment-actions" aria-label="Phân trang đơn tài xế">
       <button type="button" className="btn btn-outline" disabled={pageNumber === 1} onClick={onPrevious}>Trang trước</button>
       <span>Trang {pageNumber}</span>
       <button type="button" className="btn btn-outline" disabled={!page.pagination.hasMore}

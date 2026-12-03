@@ -10,7 +10,7 @@ import type { ShipmentResponseDto } from './dto/shipment-response.dto';
 import { shipmentIdentifiers } from './shipment-identifiers';
 import { ShipmentsRepository } from './shipments.repository';
 import { ShipmentsReadRepository } from './shipments-read.repository';
-import { parseShipmentId, parseShipmentListQuery } from './dto/shipment-list-query';
+import { parseShipmentId, parseShipmentListQuery, parseShipmentSearch } from './dto/shipment-list-query';
 
 export const SHIPMENT_IDEMPOTENCY_TTL = Symbol('SHIPMENT_IDEMPOTENCY_TTL');
 export const shipmentIdempotencyTtlProvider = {
@@ -35,6 +35,11 @@ export class ShipmentsService {
 
   list(actor: BusinessUser, query: Record<string, unknown>) {
     return this.reads.list(actor, parseShipmentListQuery(query, actor));
+  }
+
+  search(actor: BusinessUser, query: Record<string, unknown>, body: unknown) {
+    if (actor.role !== UserRole.DRIVER) throw new ApiProblem(403, 'FORBIDDEN_RESOURCE', 'Không có quyền truy cập');
+    return this.reads.list(actor, parseShipmentListQuery(query, actor, parseShipmentSearch(body)));
   }
 
   detail(actor: BusinessUser, id: string, query: Record<string, unknown>) {

@@ -1747,6 +1747,51 @@
         "x-acceptance": "Đã kiểm thử HTTP/SQL trên máy; chưa chạy migration hoặc deploy Cloud. Xem docs/tv1-assignment-week6.md."
       }
     },
+    "/shipments/search": {
+      "post": {
+        "tags": ["Shipments"],
+        "summary": "Tìm đơn được phân công cho tài xế",
+        "description": "Chỉ DRIVER. So khớp mã vận đơn đầy đủ hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
+        "operationId": "searchDriverShipments",
+        "parameters": [
+          { "$ref": "#/paths/~1shipments/get/parameters/0" },
+          { "$ref": "#/paths/~1shipments/get/parameters/1" },
+          { "$ref": "#/paths/~1shipments/get/parameters/2" },
+          { "$ref": "#/paths/~1shipments/get/parameters/4" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["search"],
+                "additionalProperties": false,
+                "properties": {
+                  "search": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "Từ khóa sau khi bỏ khoảng trắng hai đầu."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/paths/~1shipments/get/responses/200" },
+          "400": { "$ref": "#/components/responses/400BadRequest" },
+          "401": { "$ref": "#/components/responses/401Unauthorized" },
+          "403": { "$ref": "#/components/responses/403Forbidden" },
+          "409": { "$ref": "#/components/responses/409Conflict" },
+          "429": { "$ref": "#/components/responses/429TooManyRequests" },
+          "503": { "$ref": "#/components/responses/503ServiceUnavailable" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-implementation-status": "implemented-local"
+      }
+    },
     "/shipments/{id}": {
       "get": {
         "tags": [
