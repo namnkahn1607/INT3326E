@@ -1,5 +1,20 @@
 # Hợp đồng API
 
+## Ảnh đại diện Driver — bổ sung 04/12/2026
+
+Hai endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
+Ảnh thuộc tài xế của phiên hiện tại. Cả hai từ chối query thừa và trả ảnh
+với `Cache-Control: no-store` cùng `X-Content-Type-Options: nosniff`.
+
+| Method/path | Request | Response |
+| --- | --- | --- |
+| `GET /drivers/me/avatar` | Không query | 200 binary `image/webp`; 404 khi chưa có ảnh |
+| `PUT /drivers/me/avatar` | Multipart duy nhất field `file` | 200 binary `image/webp` đã lưu |
+
+Nhận JPG, PNG hoặc WebP đến 2 MiB và chuẩn hóa về WebP 256×256, bỏ metadata.
+Lỗi nội dung trả 400, vượt dung lượng 413, MIME không hỗ trợ 415.
+API cần SQL `005-driver-avatars.sql`. [OpenAPI](../openapi.json).
+
 ## Hồ sơ và ảnh đại diện Customer — bổ sung 04/12/2026
 
 Base `/v1`, Firebase + CUSTOMER + BusinessUserGuard như các API tự phục vụ.

@@ -10,11 +10,20 @@ SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migra
 | `sql/003-customer-account.sql` | `customer_default_addresses`, `notification_read_receipts` | Bổ sung Customer ngày 04/12/2026 |
 | `sql/004-customer-profile-settings.sql` | `customer_profile_settings` | Tên cửa hàng, ảnh đại diện riêng tư của Customer |
 | `sql/005-manual-dispatch-offers.sql` | Mở rộng `auto_dispatch_offers` cho đề nghị thủ công | Phản hồi 30 giây |
+| `sql/005-driver-avatars.sql` | `driver_avatars` | Ảnh đại diện riêng tư của Driver |
+
+## 005 — Ảnh đại diện Driver
+
+Áp dụng `sql/005-driver-avatars.sql` một lần trước khi triển khai API đổi ảnh.
+Bảng tham chiếu `users` của 001, lưu một ảnh WebP tối đa 512 KiB cho mỗi tài xế.
+Cấp cho tài khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE`
+trên bảng `driver_avatars`.
 
 ## Bổ sung Customer ngày 04/12/2026
 
 Database mới áp dụng 001, 002, `003-auto-dispatch.sql`, `003-customer-account.sql`,
-rồi `004-customer-profile-settings.sql`. Hai file 003 được phát triển độc lập,
+rồi `004-customer-profile-settings.sql`, `005-manual-dispatch-offers.sql` và
+`005-driver-avatars.sql`. Các file trùng số được phát triển độc lập,
 tạo các bảng khác nhau; cần đối chiếu theo tên file đầy đủ khi triển khai.
 Database đã có 001/002 chỉ áp dụng từng file bổ sung chưa chạy một lần theo
 quy trình triển khai SQL hiện có. Không chạy lại 001 trên dữ

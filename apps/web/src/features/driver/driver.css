@@ -143,7 +143,7 @@
 .driver-icon-control.driver-account-trigger:hover,
 .driver-account-trigger:has(+ :popover-open) { border-color: var(--driver-accent); }
 
-.driver-account-trigger > :is(img, span) {
+:is(.driver-account-trigger, .driver-profile-photo) > :is(img, span) {
   display: grid;
   place-items: center;
   width: 100%;
@@ -161,6 +161,8 @@
   top: calc(anchor(bottom) + 8px);
   right: anchor(right);
   width: min(228px, calc(100vw - 24px));
+  max-height: calc(100dvh - 86px);
+  overflow-y: auto;
   margin: 0;
   padding: 6px;
   border: 1px solid var(--driver-line);
@@ -174,7 +176,8 @@
 .driver-theme-options { padding-block: 6px; border-block: 1px solid var(--driver-line); }
 .driver-theme-options > span { display: block; padding: 4px 10px; color: var(--driver-muted); font-size: .8rem; }
 
-.driver-account-menu :is(.driver-theme-options, .auth-session) > button {
+.driver-account-menu :is(.driver-theme-options, .auth-session, .driver-profile) > button,
+.driver-account-menu > .driver-profile-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -192,8 +195,16 @@
   cursor: pointer;
 }
 
-.driver-theme-options button:is(:hover, [aria-pressed='true']) { background: var(--driver-tint); color: var(--driver-accent); }
-.driver-theme-options svg { width: 18px; height: 18px; flex: none; }
+.driver-account-menu :is(.driver-profile-toggle, .driver-profile button, .driver-theme-options button):is(:hover:not(:disabled), [aria-pressed='true'], [aria-expanded='true']) {
+  background: var(--driver-tint);
+  color: var(--driver-accent);
+}
+.driver-account-menu :is(.driver-profile-toggle, .driver-profile, .driver-theme-options) svg { width: 18px; height: 18px; flex: none; }
+.driver-profile { padding: 10px 0 8px; }
+.driver-profile-photo { width: 56px; height: 56px; margin: 0 auto 6px; }
+.driver-profile > p { margin: 4px 10px; font-size: .75rem; color: var(--driver-muted); }
+.driver-profile > p[role='alert'] { color: var(--driver-danger); }
+.driver-profile > button:disabled { opacity: .55; cursor: wait; }
 .driver-theme-check { margin-inline-start: auto; }
 .driver-account-menu .auth-session { gap: 4px; margin-top: 6px; }
 .driver-account-menu .auth-session :is(button, [role='alert']) { color: var(--driver-danger); }

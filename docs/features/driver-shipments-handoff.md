@@ -7,6 +7,16 @@ Bấm ảnh đại diện để mở menu tài khoản: Hệ thống, Express ·
 Midnight · Tối và Đăng xuất. Ảnh lấy từ Firebase sau khi backend xác minh
 đúng tài khoản Driver; thiếu ảnh HTTPS hoặc ảnh lỗi thì dùng chữ cái/màu.
 
+Bấm ảnh đại diện → **Profile** → **Đổi ảnh đại diện**
+để chọn ảnh JPG, PNG hoặc WebP tối đa 2 MiB. Ảnh cập nhật ngay khi lưu thành
+công và hiển thị lại sau khi đăng nhập. Khi chưa tải ảnh lên, nút ưu tiên ảnh
+HTTPS từ hồ sơ Firebase, sau đó dùng chữ cái và màu theo tài khoản.
+Menu cũng có lựa chọn giao diện và nút **Đăng xuất**.
+
+Khi triển khai, áp dụng một lần SQL `005-driver-avatars.sql` và cấp cho tài
+khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE` trên bảng
+`driver_avatars`. [Hướng dẫn SQL](../../packages/database/README.md).
+
 Logo ParcelFlow đổi theo sáng/tối, nhãn CỔNG TÀI XẾ nằm dưới và căn trái.
 Các điều khiển có vùng bấm tối thiểu 44px. Dùng Enter mở menu, Tab chọn
 và Escape đóng. Lựa chọn giao diện được lưu trên trình duyệt.

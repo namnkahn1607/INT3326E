@@ -19,6 +19,7 @@ const origin = 'http://127.0.0.1:5179'
 const errors = []
 const externalRequests = []
 const checks = []
+const avatarPixel = Buffer.from('UklGRjIAAABXRUJQVlA4ICYAAABQAQCdASoBAAEAAUAmJQBOgCgAAP7w+ivih5rewdyeRzvSowAAAA==', 'base64')
 let server
 let browser
 
@@ -120,6 +121,7 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
     status: shipmentMode === 'picked' || shipmentMode === 'deliver-pending' ? 'PICKED_UP' : 'ASSIGNED' }
   let extraAssignment = null
   let failReads = false
+  let avatar = null
   page.on('pageerror', error => errors.push(error.message))
   page.on('requestfailed', request => {
     if (request.url() === `${origin}/v1/locations`) aborted.push(request.failure()?.errorText)
@@ -134,6 +136,16 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       return route.fulfill({ contentType: 'image/png', body: pixel })
     }
     if (url.origin !== origin) { externalRequests.push(url.origin); await route.abort(); return }
+    if (url.pathname === '/v1/drivers/me/avatar') {
+      assert.equal(request.headers().authorization, 'Bearer local-review-token')
+      if (request.method() === 'PUT') {
+        assert.match(request.headers()['content-type'], /^multipart\/form-data; boundary=/)
+        assert.match(request.postData(), /name="file"; filename="avatar.webp"/)
+        avatar = avatarPixel
+      }
+      return avatar ? route.fulfill({ contentType: 'image/webp', body: avatar })
+        : route.fulfill({ status: 404, json: { code: 'RESOURCE_NOT_FOUND' } })
+    }
     if (url.pathname.startsWith('/v1/shipments')) {
       assert.equal(request.headers().authorization, 'Bearer local-review-token')
       shipmentRequests.push({ method: request.method(), path: url.pathname + url.search, body: request.postDataJSON() })
@@ -322,6 +334,8 @@ try {
         assert.ok(menu.y >= anchor.y + anchor.height)
         await page.screenshot({ path: path.join(output, `driver-theme-options-${width}.png`) })
         await page.keyboard.press('Tab')
+        assert.equal(await account.getByRole('button', { name: 'Profile' }).evaluate(element => element === document.activeElement), true)
+        await page.keyboard.press('Tab')
         assert.equal(await system.evaluate(element => element === document.activeElement), true)
         await page.keyboard.press('Escape')
         await options.waitFor({ state: 'hidden' })
@@ -385,6 +399,31 @@ try {
       await contains(page, 'Đăng nhập thử')
       await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html?photo=missing`)
       await eventually(async () => assert.equal(await trigger.innerText(), 'DR'))
+    } finally { await context.close() }
+  })
+  await check('Profile replaces the Driver avatar and displays the stored photo after reload at 320px', async () => {
+    const { page, context } = await reviewPage({ width: 320, height: 640 })
+    try {
+      const trigger = accountTrigger(page)
+      await trigger.click()
+      const profile = page.getByRole('button', { name: 'Profile', exact: true })
+      await profile.press('Enter')
+      assert.equal(await profile.getAttribute('aria-expanded'), 'true')
+      const change = page.getByRole('button', { name: 'Đổi ảnh đại diện' })
+      const choose = async (file) => {
+        const [picker] = await Promise.all([page.waitForEvent('filechooser'), change.click()])
+        await picker.setFiles(file)
+      }
+      await choose({ name: 'avatar.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
+      assert.equal(await page.locator('#driver-profile [role=alert]').textContent(), 'Chọn ảnh JPG, PNG hoặc WebP.')
+      await choose({ name: 'avatar.webp', mimeType: 'image/webp', buffer: avatarPixel })
+      await page.locator('#driver-profile').getByText('Đã cập nhật ảnh đại diện.').waitFor()
+      const displayed = () => eventually(async () => assert.equal(await trigger.locator('img').evaluate(img => img.naturalWidth), 1))
+      await displayed()
+      await noOverflow(page)
+      await page.screenshot({ path: path.join(output, 'driver-profile-320.png') })
+      await page.reload()
+      await displayed()
     } finally { await context.close() }
   })
   await check('keyboard skip link reaches main content', async () => {
@@ -941,7 +980,8 @@ try {
     'apps/web/src/features/driver/gps-delivery.ts', 'apps/web/src/features/driver/gps-sample.ts',
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
     'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
-    'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/scripts/verify-driver-dashboard.mjs',
+    'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/src/api/endpoints/driver-avatar.ts',
+    'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverDeliveryDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']

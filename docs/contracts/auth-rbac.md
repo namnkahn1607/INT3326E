@@ -1,5 +1,9 @@
 # Hợp đồng Auth và RBAC
 
+`GET` và `PUT /v1/drivers/me/avatar` yêu cầu Firebase hợp lệ, role DRIVER
+và BusinessUserGuard. API lấy ID tài xế từ liên kết tài khoản nghiệp vụ và
+chỉ đọc hoặc ghi ảnh của tài xế đó.
+
 ## Customer tự phục vụ — bổ sung 04/12/2026
 
 `/v1/customers/me`, `/v1/customers/me/settings`, `/v1/customers/me/avatar`, `/v1/customers/me/default-address`,
