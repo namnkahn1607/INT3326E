@@ -77,3 +77,15 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
 - Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
   [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).
+
+## Kết quả baseline LT01 ngày 02/12/2026
+
+- TV4 chạy Cloud lúc 15:00–15:12 ICT với 500 Driver, 62,5 event/s, khởi động
+  2 phút và đo 10 phút. NTP lệch tối đa 4,70 ms trước khi chạy.
+- API chấp nhận 45.000/45.000 request cả lượt, gồm 37.500/37.500 trong cửa sổ
+  đo. K6 ghi 0 lỗi và 0 lượt bỏ. **NF05 không đạt**, p95 647,20 ms so với ngưỡng
+  dưới 150 ms.
+- Worker nhận đủ 45.000 event ID, Pub/Sub đếm 45.000 ACK và backlog về 0 ở
+  mốc 15:14. Cloud SQL xác nhận 45.000 event đã commit, gồm 37.500 mẫu của
+  cửa sổ đo. Kết luận NF01 chờ đối chiếu tiêu chí đặc tả v1.4.
+  [Báo cáo và số liệu](../evidence/gps-ingest-load/week-11-baseline.md).

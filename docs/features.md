@@ -4,12 +4,19 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
+`backend-service-00045-qwt` và `worker-service-00037-mzz`. Cửa sổ đo đủ 10 phút
+ở 62,5 event/s, API chấp nhận 37.500/37.500 request. **NF05 không đạt** với p95
+647,20 ms so với ngưỡng dưới 150 ms. Cloud SQL xác nhận đủ 45.000 mẫu commit
+trong cả lượt, gồm 37.500 mẫu của cửa sổ đo. Kết luận NF01 chờ đối chiếu tiêu
+chí đặc tả v1.4. [Báo cáo baseline](evidence/gps-ingest-load/week-11-baseline.md).
+
 TV4 tuần 11 (30/11/2026) đã xác minh trên Cloud đủ 500 Driver test có claim
 `DRIVER` và liên kết với `parcelflow.users`. Hai Driver thử đăng nhập và gọi
 API đọc đơn thành công trên `backend-service-00043-tjb`. Ngày 01/12, chạy thử
 LT01 trên Cloud với `backend-service-00045-qwt` và `worker-service-00037-mzz`:
 11.251/11.251 accepted trong 3 phút đo ở 62,5 event/s, p95 714,02 ms. Hai
-timeout xảy ra khi khởi động. Lượt baseline 10 phút đo và kết luận NF05 còn mở.
+timeout xảy ra khi khởi động.
 [Báo cáo chạy thử](evidence/gps-ingest-load/week-11-rehearsal.md).
 
 TV6 tuần 10 (29/11/2026): AC09 và quyền chéo AC10 đạt local trên
