@@ -1,5 +1,19 @@
 # Danh sách tính năng và trạng thái
 
+## Layout Customer thống nhất — 04/12/2026
+
+Đã triển khai local: mọi trang `/customer` dùng layout chung sáng, navbar ba
+tab, CTA than đậm và avatar dropdown. Đường dẫn Lịch sử chuyển về Đơn hàng,
+giữ bộ lọc. Có hồ sơ từ tài khoản hiện có, badge chưa đọc và địa chỉ mặc định
+lưu riêng từng tài khoản trên trình duyệt theo lựa chọn người dùng. Địa chỉ
+điền sẵn vào form tạo đơn; giao diện dùng tiếng Việt và ẩn mã tài khoản nội bộ.
+Tổng quan đã chỉnh theo ảnh: lời chào `fullName`/“bạn”, hero tiếng Việt,
+copy mã vận đơn có phản hồi và giữ bốn bước giao hàng. Các lời gọi API và tìm
+kiếm hiện có giữ nguyên; tìm theo tên/SĐT chờ Customer API.
+Kiểm local đạt `npm run check`: 201/2/531/727 test, 137 skipped; Chrome fixture
+390/768/1366px đạt; integration Nest/PGlite 19/19. Firebase/địa chỉ là fixture.
+Chưa deploy hoặc nâng trạng thái Cloud. [Chi tiết và kiểm tra](features/customer-frontend.md#layout-customer-thống-nhất--04122026).
+
 Đăng ký Customer (yêu cầu bổ sung 03/12/2026): backend có
 `POST /v1/auth/register-customer`, xác minh Firebase, liên kết DATA01 và cấp claim
 CUSTOMER cố định; retry không tạo trùng, không đổi quyền tài khoản hiện có.

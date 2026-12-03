@@ -121,7 +121,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     onSave({ ...draft, street: draft.street.trim(), area: administrativeAddress(draft.divisions), details: draft.details.trim() })
   }
   const divisions = draft.divisions ?? { province: null, district: null, ward: null }
-  return createPortal(<div className="pf-dark" data-theme={theme}><dialog ref={dialog} className="shipment-address-dialog customer-api-page" aria-labelledby="address-modal-title"
+  return createPortal(<div className="pf-dark customer-dialog-surface" data-theme={theme}><dialog ref={dialog} className="shipment-address-dialog customer-api-page" aria-labelledby="address-modal-title"
     onCancel={event => { event.preventDefault(); close() }} onKeyDown={containFocus}>
     <form onSubmit={save} noValidate>
       <header className="shipment-address-dialog-header"><div><p className="customer-section-kicker">{kind === 'pickup' ? 'Bên gửi' : 'Bên nhận'}</p>

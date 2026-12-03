@@ -222,3 +222,22 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Kiểm local: `npm run check` đạt (Worker 201, e2e 2, API 503, web 663; tổng 1.369 test đạt). Có 137 test cần PostgreSQL/Firebase emulator bị bỏ qua vì chưa cấu hình môi trường này.
 - `npm run test:integration --workspace=@parcelflow/web` đạt 18/18 với Nest HTTP và SQL cô lập, Firebase fixture. Không dùng kết quả này thay nghiệm thu Cloud hay điện thoại thật.
 - NF05 vẫn không đạt ngưỡng p95 150 ms; tải đỉnh NF02 và các mục chưa đo vẫn giữ kết luận trong bảng NFR.
+
+## Layout Customer thống nhất — 04/12/2026
+
+- TV3 chỉnh riêng cổng Customer: navbar ba tab, dropdown hồ sơ/địa chỉ/đăng xuất,
+  redirect Lịch sử giữ bộ lọc và design system sáng, CTA `#18181B`.
+- Theo yêu cầu bổ sung, dấu thông báo đã đọc và địa chỉ lấy hàng mặc định lưu
+  riêng từng tài khoản trên trình duyệt; chờ API để đồng bộ nhiều thiết bị.
+  Giữ guard, payload tạo đơn và luồng xác nhận; không thay backend hoặc Cloud.
+- Nội dung chuyển sang tiếng Việt tự nhiên; lịch sử Customer ẩn ID nội bộ,
+  Admin giữ dữ liệu đối soát. Giữ các commit đăng ký đã có trên `develop1`.
+- Làm trên nhánh `tuan-frontend`; chỉ merge `develop1` khi người dùng yêu cầu.
+  [Bàn giao và giới hạn kiểm chứng](../evidence/customer-layout-20261204/report.md).
+- Yêu cầu Tổng quan theo ảnh: đổi nội dung hero, lời chào dùng `fullName` hoặc
+  “bạn”, giữ API và truy vấn cũ. Thêm copy mã vận đơn với phản hồi rõ ràng,
+  kiểm local 1366/390px và giữ bốn bước ngang. Không làm Customer API đang
+  được giao cho agent BE; chờ nối tìm kiếm tên/SĐT sau khi có hợp đồng.
+- Kiểm local: `npm run check` đạt (201/2/531/727, 137 skipped), Chrome fixture
+  390/768/1366px không tràn ngang; copy đúng mã và badge 3 → ẩn sau khi đọc.
+  Integration Nest HTTP/PGlite 19/19, Firebase và địa chỉ fixture; chưa Cloud.

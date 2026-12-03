@@ -197,7 +197,8 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     expect(await effects()).toEqual({ shipments: 1, events: 2, notifications: 2 })
     await mount('/customer/shipments/' + shipment.id)
     await eventually(() => expect(node.querySelector('.shipment-history')?.textContent).toContain('Đã gán lại tài xế'))
-    expect(node.querySelector('.shipment-history')?.textContent).toContain(userId(4))
+    expect(node.querySelector('.shipment-history')?.textContent).toContain('Người thực hiện: Quản trị viên')
+    expect(node.querySelector('.shipment-history')?.textContent).not.toContain(userId(4))
     for (const [actor, expected] of [['driver1', 403], ['driver2', 200], ['other', 403]] as const) {
       const response = await fetch(server.base + '/shipments/' + shipment.id, { headers: { Authorization: 'Bearer ' + actor } })
       expect(response.status).toBe(expected)

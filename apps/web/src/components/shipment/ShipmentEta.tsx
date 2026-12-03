@@ -4,8 +4,8 @@ import type { gpsFreshness } from './gps-freshness'
 
 const unavailable = {
   NOT_PICKED_UP: 'Chưa lấy hàng, chưa có ước tính thời gian tới.',
-  LOCATION_MISSING: 'Chưa có GPS để ước tính thời gian tới.',
-  LOCATION_STALE: 'GPS đã cũ, chưa thể ước tính thời gian tới.',
+  LOCATION_MISSING: 'Chưa có vị trí tài xế để ước tính thời gian tới.',
+  LOCATION_STALE: 'Vị trí chưa được cập nhật gần đây, chưa thể ước tính thời gian tới.',
   CONFIG_INVALID: 'Tạm thời chưa có ước tính thời gian tới.',
 }
 

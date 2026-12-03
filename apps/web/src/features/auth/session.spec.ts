@@ -5,6 +5,11 @@ import { apiClient } from '../../api/client'
 afterEach(() => { setTokenReader(async () => null); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 
 describe('Authenticated client boundary', () => {
+  it('keeps an optional friendly name from the verified profile and supports older responses without one', () => {
+    const account = { uid: 'uid', role: 'CUSTOMER', email: 'parcelflow.customer@example.test' }
+    expect(parseAccount({ ...account, fullName: ' Minh Anh ' }).fullName).toBe('Minh Anh')
+    for (const fullName of [undefined, null, '', '   ', 123]) expect(parseAccount({ ...account, fullName }).fullName).toBeUndefined()
+  })
   it.each(['CUSTOMER', 'DRIVER', 'ADMIN'])('reads a verified backend %s profile', role => {
     expect(parseAccount({ uid: 'uid', role, email: 'user@example.test' })).toMatchObject({ id: 'uid', role })
   })

@@ -111,7 +111,8 @@ describe('Customer Create journey (mock address dialog/API)', () => {
   })
   it('retains editable saved addresses after a definitive missing endpoint response', async () => {
     api.create.mockRejectedValue(new ApiError(404, 'RESOURCE_NOT_FOUND')); await valid(); await submit()
-    expect(node.querySelector('[role="alert"]')?.textContent).toContain('POST /v1/shipments, HTTP 404')
+    expect(node.querySelector('[role="alert"]')?.textContent).toContain('Dịch vụ tạo đơn đang tạm gián đoạn')
+    expect(node.querySelector('[role="alert"]')?.textContent).not.toMatch(/API|HTTP|POST|backend/)
     expect(node.textContent).not.toContain('Yêu cầu bị từ chối')
     expect(node.querySelector<HTMLButtonElement>('#shipment-pickupLocation')!.disabled).toBe(false)
     await open('pickup'); expect(api.value!.street).toBe('144 Xuan Thuy')
@@ -163,7 +164,7 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     await open('pickup'); expect(api.value!.street).toBe('')
   })
   it.each([[401, 'UNAUTHENTICATED', 'đăng nhập'], [403, 'FORBIDDEN_RESOURCE', 'không có quyền'],
-    [409, 'USER_NOT_PROVISIONED', 'chưa được liên kết'], [409, 'IDEMPOTENCY_KEY_CONFLICT', 'dữ liệu khác']])(
+    [409, 'USER_NOT_PROVISIONED', 'chưa sẵn sàng sử dụng'], [409, 'IDEMPOTENCY_KEY_CONFLICT', 'dữ liệu khác']])(
     'shows safe recovery for %s %s', async (status, code, message) => {
       api.create.mockRejectedValue(new ApiError(status, code)); await valid(); await submit()
       expect(node.querySelector('[role="alert"]')!.textContent).toContain(message)
