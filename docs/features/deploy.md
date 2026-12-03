@@ -177,3 +177,10 @@ npm run test:gps-pubsub
 ```
 
 Chế độ Cloud: `npm run test:gps-pubsub -- --cloud --project int3326e` với ADC. Xem [kiểm thử pipeline GPS](../history/gps-pipeline-validation.md).
+
+## Migration cho đề nghị phân công
+
+Áp dụng `005-manual-dispatch-offers.sql` sau `003-auto-dispatch.sql` và trước
+khi deploy API/web có luồng phản hồi 30 giây. Kiểm tra quyền API trên
+`auto_dispatch_offers`. Cổng Admin gửi đề nghị thủ công cả khi
+`AUTO_DISPATCH_ENABLED=false`. [Các bước điều phối tự động](auto-dispatch.md#triển-khai-do-tv5-thực-hiện).

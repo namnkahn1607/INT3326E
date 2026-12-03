@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { HttpException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import type { Pool, PoolClient } from 'pg';
 import { ApiProblem } from '../../common/api-problem';
@@ -7,6 +6,7 @@ import { invalidField } from '../shipments/dto/create-shipment.dto';
 import { SHIPMENT_PROJECTION, shipmentResponse, type ShipmentRow } from '../shipments/shipment-response.mapper';
 import type { BusinessUser } from '../users/entities/user.entity';
 import { USER_DATABASE } from '../users/user-database.provider';
+import { recordAssignment } from './record-assignment';
 
 @Injectable()
 export class AssignmentsRepository {
@@ -41,19 +41,7 @@ export class AssignmentsRepository {
       // Lấy giờ máy chủ sau khi có khóa để không tính cả thời gian request phải chờ.
       const clock = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
       const occurredAt = new Date(clock.rows[0].now).toISOString();
-      const action = current.status === 'CREATED' ? 'ASSIGNED' : 'REASSIGNED';
-      await client.query(`UPDATE shipments SET "driverId"=$2, status='ASSIGNED', "updatedAt"=$3 WHERE id=$1`,
-        [id, driverId, occurredAt]);
-      const eventId = randomUUID();
-      await client.query(`INSERT INTO shipment_status_events
-        (id,"shipmentId",action,"fromStatus","toStatus","actorUserId","actorRole","previousDriverId","newDriverId",reason,"occurredAt")
-        VALUES ($1,$2,$3,$4,'ASSIGNED',$5,'ADMIN',$6,$7,NULL,$8)`,
-      [eventId, id, action, current.status, actor.id, current.driverId, driverId, occurredAt]);
-      await client.query(`INSERT INTO notifications
-        (id,"customerId","shipmentId","statusEventId",kind,title,body,"createdAt")
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [randomUUID(), current.senderId, id, eventId, action,
-        action === 'ASSIGNED' ? 'Đã phân công tài xế' : 'Đã thay đổi tài xế',
-        `Đơn ${current.trackingCode} đã được ${action === 'ASSIGNED' ? 'phân công' : 'đổi'} tài xế.`, occurredAt]);
+      await recordAssignment(client, { ...current, status: current.status }, driverId, actor.id, occurredAt);
       const updated = await client.query<ShipmentRow>(`SELECT ${SHIPMENT_PROJECTION} FROM shipments s WHERE s.id=$1`, [id]);
       const response = shipmentResponse(updated.rows[0]);
       // Chỉ trả thành công khi cả ba bước ghi đã commit. Nếu mất phản hồi, không tự gán lại.

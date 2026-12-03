@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type UIEvent } from 
 import { useSearchParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { getDrivers } from '../../api/endpoints/drivers'
-import { assignShipment, getShipmentById, getShipments, isShipmentId } from '../../api/endpoints/shipments'
+import { getManualOffer, sendManualOffer, type ManualDispatchOffer } from '../../api/endpoints/driver-assignments'
+import { getShipmentById, getShipments, isShipmentId } from '../../api/endpoints/shipments'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { Icon } from '../../components/ui/Icon'
 import type { DriverResponse } from '../../types/driver-api'
@@ -98,7 +99,7 @@ function Assignment() {
       onClose={closeReview} onLock={setBusy} onInvalidate={() => setSelectedDriver(null)} onDirectoryRefresh={directory.refresh}
       onAssigned={(result, driver) => {
         setReview(null); setBusy(false); setSelectedDriver(null); setParams({})
-        setNotice('Máy chủ đã xác nhận phân công đơn ' + result.trackingNumber + ' cho ' + driver.name + '.')
+        setNotice('Đã gửi đề nghị đơn ' + result.trackingNumber + ' cho ' + driver.name + '. Hạn phản hồi ' + formatDateTime(result.expiresAt) + '.')
         state.refresh(); directory.refresh()
       }} />}
   </div>
@@ -143,7 +144,7 @@ type Phase = 'loading' | 'review' | 'submitting' | 'reconciling' | 'blocked'
 
 function AssignmentDialog({ id, driver, onClose, onLock, onInvalidate, onAssigned, onDirectoryRefresh }: {
   id: string; driver: DriverResponse; onClose: () => void; onLock: (locked: boolean) => void
-  onInvalidate: () => void; onAssigned: (result: ShipmentResponse, driver: DriverResponse) => void; onDirectoryRefresh: () => void
+  onInvalidate: () => void; onAssigned: (result: ManualDispatchOffer, driver: DriverResponse) => void; onDirectoryRefresh: () => void
 }) {
   const [detail, setDetail] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
@@ -187,9 +188,12 @@ function AssignmentDialog({ id, driver, onClose, onLock, onInvalidate, onAssigne
     setPhase('reconciling'); onLock(true); setIntentValid(false); onInvalidate(); setError(undefined); setNotice(reason)
     try {
       const value = await getShipmentById(id, controller.signal)
+      const offer = await getManualOffer(id, controller.signal).catch(() => null)
       if (!controller.signal.aborted) {
         setDetail(value); setPhase('review'); onDirectoryRefresh()
-        setNotice(reason + ' Đã đọc lại trạng thái hiện tại. Chọn lại tài xế và xác nhận mới nếu vẫn muốn phân công.')
+        setNotice(offer?.driverId === driver.id
+          ? 'Máy chủ đã nhận đề nghị. Đang chờ tài xế phản hồi.'
+          : reason + ' Đã đọc lại trạng thái hiện tại. Chọn lại tài xế và xác nhận mới nếu vẫn muốn phân công.')
       }
     } catch (cause) {
       if (!controller.signal.aborted) { setError(cause); setPhase('blocked'); setNotice(reason + ' Chưa đọc được kết quả hiện tại; thao tác ghi đang bị khóa.') }
@@ -202,7 +206,7 @@ function AssignmentDialog({ id, driver, onClose, onLock, onInvalidate, onAssigne
     writing.current = controller
     setPhase('submitting'); setError(undefined); setNotice(''); onLock(true)
     try {
-      const result = await assignShipment(id, driver.id, controller.signal)
+      const result = await sendManualOffer(id, driver.id, controller.signal)
       if (!mounted.current) return
       onAssigned(result, driver)
     } catch (cause) {

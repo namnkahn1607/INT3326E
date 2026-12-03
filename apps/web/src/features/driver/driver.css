@@ -494,3 +494,17 @@
   .driver-shipment-controls { grid-template-columns: minmax(0, 1fr); }
   .driver-shipment-controls .btn { justify-self: start; }
 }
+.driver-order-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.driver-assignment-actions {
+  display: grid;
+  gap: .5rem;
+}
+
+.driver-assignment-actions p {
+  margin: 0;
+}

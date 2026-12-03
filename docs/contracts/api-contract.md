@@ -289,3 +289,17 @@ API hiện trả ProblemDetails cho lỗi qua ApiExceptionFilter; không còn d�
 ## Nâng cấp tự động phân công (04/12/2026)
 
 ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định tắt, cần migration 003; chưa nghiệm thu Cloud.
+
+### Đề nghị phân công 30 giây
+
+| Endpoint | Quyền và kết quả |
+| --- | --- |
+| `POST /v1/shipments/:id/assignment-offers` | Admin gửi `{ "driverId": "usr_…" }`. HTTP 200 trả `offerId`, `shipmentId`, `driverId`, `trackingNumber`, `expiresAt`. Lặp cùng tài xế khi còn chờ trả đề nghị đang có, giữ nguyên hạn. |
+| `GET /v1/shipments/:id/assignment-offers` | Admin đối chiếu xác nhận gửi với `{offer: ...}`. `offer` bằng `null` khi không có đề nghị thủ công còn hiệu lực. |
+| `GET /v1/driver/dispatch-availability/offers?view=pending\|history` | Driver đọc tối đa 20 lượt của mình. Bộ lọc tùy chọn `cursor` (UUID `nextCursor`) và `trackingNumber` (mã đầy đủ). Mỗi lượt có `offerId`, `shipmentId`, `trackingNumber`, `status`, `expiresAt`, `serverNow`, `resolvedAt`, `pickupAddress`, `dropoffAddress`. Địa chỉ chỉ có trong lượt đang chờ. |
+| `POST /v1/driver/dispatch-availability/offers/:offerId/response` | Driver gửi `{"accept":true}` hoặc `{"accept":false}`. Cùng quyết định có thể lặp an toàn. Lượt hết hạn, bị thay thế hoặc không còn hợp lệ trả 409, lượt của tài xế khác trả 404. |
+
+`GET /v1/shipments?driverView=active\|history` dành cho Driver. `active` gồm
+`ASSIGNED` và `PICKED_UP`, `history` gồm `DELIVERED` và `DELIVERY_FAILED`.
+Cursor gắn với lựa chọn này. API04 `POST /shipments/:id/assign` giữ hợp đồng
+phân công trực tiếp cho các tích hợp cũ. Cổng Admin dùng endpoint đề nghị mới.

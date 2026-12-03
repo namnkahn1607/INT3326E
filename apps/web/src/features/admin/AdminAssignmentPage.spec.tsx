@@ -3,19 +3,23 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getDrivers } from '../../api/endpoints/drivers'
-import { assignShipment, getShipmentById, getShipments } from '../../api/endpoints/shipments'
+import { getManualOffer, sendManualOffer, type ManualDispatchOffer } from '../../api/endpoints/driver-assignments'
+import { getShipmentById, getShipments } from '../../api/endpoints/shipments'
 import { ApiError } from '../../api/client'
 import { shipmentFixture } from '../customer/shipment-fixture'
-import type { ShipmentDetail, ShipmentResponse } from '../../types/shipment-api'
+import type { ShipmentDetail } from '../../types/shipment-api'
 import { AdminAssignmentPage } from './AdminAssignmentPage'
 
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'admin' } }) }))
 vi.mock('../../api/endpoints/drivers', () => ({ getDrivers: vi.fn() }))
-vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(), getShipments: vi.fn(), getShipmentById: vi.fn(), assignShipment: vi.fn() }))
+vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(), getShipments: vi.fn(), getShipmentById: vi.fn() }))
+vi.mock('../../api/endpoints/driver-assignments', () => ({ getManualOffer: vi.fn(), sendManualOffer: vi.fn() }))
 const d1 = { id: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', name: 'Tài xế An', activeShipmentCount: 3,
   currentLocation: null, lastLocationUpdatedAt: null, locationClientTimestamp: null, isLocationStale: null }
 const d2 = { ...d1, id: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAY', name: 'Tài xế Bình' }
 const detail: ShipmentDetail = { ...shipmentFixture, status: 'CREATED', statusHistory: [] }
+const offer: ManualDispatchOffer = { offerId: 'c4de9ba8-7112-403c-aaa7-3e573d9b6740',
+  shipmentId: detail.id, driverId: d1.id, trackingNumber: detail.trackingNumber, expiresAt: '2026-12-04T10:00:30.000Z' }
 const page = <T,>(data: T[], nextCursor: string | null = null) => ({ data, pagination: { limit: 20, hasMore: !!nextCursor, nextCursor } })
 const originalShow = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal')
 const originalClose = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close')
@@ -35,7 +39,8 @@ beforeEach(() => {
   vi.mocked(getShipments).mockResolvedValue(page([detail]))
   vi.mocked(getDrivers).mockResolvedValue(page([d1, d2]))
   vi.mocked(getShipmentById).mockResolvedValue(detail)
-  vi.mocked(assignShipment).mockResolvedValue({ ...shipmentFixture, status: 'ASSIGNED', driverId: d1.id })
+  vi.mocked(sendManualOffer).mockResolvedValue(offer)
+  vi.mocked(getManualOffer).mockResolvedValue(null)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
 })
 afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })
@@ -58,7 +63,7 @@ describe('Admin assignment integration — mocked endpoints', () => {
     await click(d1.name); await click(detail.trackingNumber)
     expect(button(detail.trackingNumber).getAttribute('aria-pressed')).toBe('true')
     expect(node.querySelector('.admin-shipment-detail,dialog')).toBeNull()
-    expect(getShipmentById).not.toHaveBeenCalled(); expect(assignShipment).not.toHaveBeenCalled()
+    expect(getShipmentById).not.toHaveBeenCalled(); expect(sendManualOffer).not.toHaveBeenCalled()
     await confirm()
     const dialog = node.querySelector<HTMLDialogElement>('dialog')!
     expect(dialog.open).toBe(true)
@@ -68,7 +73,7 @@ describe('Admin assignment integration — mocked endpoints', () => {
     expect(dialog.closest('.assignment-order-item')).toBeNull()
     expect(node.querySelector('.assignment-orders .admin-shipment-detail')).toBeNull()
     expect(getDrivers).toHaveBeenCalledTimes(1); expect(getShipmentById).toHaveBeenCalledTimes(1)
-    expect(assignShipment).not.toHaveBeenCalled()
+    expect(sendManualOffer).not.toHaveBeenCalled()
     await click('Hủy')
     expect(node.querySelector('dialog')).toBeNull()
     expect(button(detail.trackingNumber).getAttribute('aria-pressed')).toBe('true')
@@ -80,9 +85,9 @@ describe('Admin assignment integration — mocked endpoints', () => {
     vi.mocked(getShipments).mockResolvedValueOnce(page([detail])).mockResolvedValue(page([]))
     await ready(); await confirm(); await click('Xác nhận phân công')
     expect(node.querySelector('dialog')).toBeNull()
-    expect(node.querySelector('.assignment-success')?.textContent).toContain('Máy chủ đã xác nhận')
+    expect(node.querySelector('.assignment-success')?.textContent).toContain('Đã gửi đề nghị')
     expect(node.textContent).toContain(detail.trackingNumber)
-    expect(getShipmentById).toHaveBeenCalledTimes(1); expect(assignShipment).toHaveBeenCalledTimes(1)
+    expect(getShipmentById).toHaveBeenCalledTimes(1); expect(sendManualOffer).toHaveBeenCalledTimes(1)
     expect(button('Xác nhận lựa chọn').disabled).toBe(true)
   })
   it('defers a deep-linked order read until a driver and confirmation are chosen', async () => {
@@ -108,24 +113,24 @@ describe('Admin assignment integration — mocked endpoints', () => {
     expect(getShipmentById).not.toHaveBeenCalled()
     await confirm()
     expect(getShipmentById).toHaveBeenCalledWith(shipmentFixture.id, expect.any(AbortSignal))
-    expect(assignShipment).not.toHaveBeenCalled()
+    expect(sendManualOffer).not.toHaveBeenCalled()
     await click('Xác nhận phân công')
-    expect(assignShipment).toHaveBeenCalledTimes(1)
-    expect(assignShipment).toHaveBeenCalledWith(shipmentFixture.id, d1.id, expect.any(AbortSignal))
-    expect(node.textContent).toContain('Máy chủ đã xác nhận'); expect(node.textContent).not.toContain('Đang online')
+    expect(sendManualOffer).toHaveBeenCalledTimes(1)
+    expect(sendManualOffer).toHaveBeenCalledWith(shipmentFixture.id, d1.id, expect.any(AbortSignal))
+    expect(node.textContent).toContain('Đã gửi đề nghị'); expect(node.textContent).not.toContain('Đang online')
   })
   it('blocks duplicate submits and closing the dialog while a write is pending', async () => {
-    let finish!: (value: ShipmentResponse) => void
-    vi.mocked(assignShipment).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    let finish!: (value: ManualDispatchOffer) => void
+    vi.mocked(sendManualOffer).mockImplementation(() => new Promise(resolve => { finish = resolve }))
     await ready(); await confirm()
     await act(async () => { button('Xác nhận phân công').click(); button('Xác nhận phân công').click() })
-    expect(assignShipment).toHaveBeenCalledTimes(1)
+    expect(sendManualOffer).toHaveBeenCalledTimes(1)
     expect(button('Đang phân công').disabled).toBe(true)
     expect(button('Đóng cửa sổ').disabled).toBe(true); expect(button('Hủy').disabled).toBe(true)
     const event = new Event('cancel', { cancelable: true })
     await act(async () => node.querySelector('dialog')!.dispatchEvent(event))
     expect(event.defaultPrevented).toBe(true); expect(node.querySelector('dialog[open]')).not.toBeNull()
-    await act(async () => finish({ ...shipmentFixture, status: 'ASSIGNED', driverId: d1.id }))
+    await act(async () => finish(offer))
   })
   it('allows explicit reassignment but blocks the current-driver no-op', async () => {
     vi.mocked(getShipmentById).mockResolvedValue({ ...detail, status: 'ASSIGNED', driverId: d1.id })
@@ -134,7 +139,7 @@ describe('Admin assignment integration — mocked endpoints', () => {
     expect(node.textContent).toContain('đã là tài xế hiện hành')
     await click('Hủy'); await click(d2.name); await confirm()
     expect(node.querySelector('#assignment-review-title')?.textContent).toBe('Gán lại tài xế')
-    await click('Hủy'); expect(assignShipment).not.toHaveBeenCalled()
+    await click('Hủy'); expect(sendManualOffer).not.toHaveBeenCalled()
   })
   it.each(['PICKED_UP', 'DELIVERED', 'DELIVERY_FAILED'] as const)('does not allow assigning %s', async status => {
     vi.mocked(getShipmentById).mockResolvedValue({ ...detail, status, driverId: d1.id })
@@ -145,29 +150,29 @@ describe('Admin assignment integration — mocked endpoints', () => {
   it.each([new ApiError(409, 'CONFLICT'), new ApiError(0, 'REQUEST_TIMEOUT'), new ApiError(0, 'NETWORK_ERROR'),
     new ApiError(503, 'SERVICE_UNAVAILABLE'), new ApiError(0, 'INVALID_RESPONSE')])('reconciles %s with GET only and invalidates the previous selection', async error => {
     await ready(); await confirm()
-    vi.mocked(assignShipment).mockRejectedValue(error)
+    vi.mocked(sendManualOffer).mockRejectedValue(error)
     vi.mocked(getShipmentById).mockResolvedValue({ ...detail, status: 'ASSIGNED', driverId: d2.id })
     await click('Xác nhận phân công')
-    expect(assignShipment).toHaveBeenCalledTimes(1); expect(getShipmentById).toHaveBeenCalledTimes(2)
+    expect(sendManualOffer).toHaveBeenCalledTimes(1); expect(getShipmentById).toHaveBeenCalledTimes(2)
     expect(node.textContent).toContain('Đã đọc lại trạng thái hiện tại')
-    expect(node.textContent).not.toContain('Máy chủ đã xác nhận')
+    expect(node.textContent).not.toContain('Đã gửi đề nghị')
     expect(button('Xác nhận phân công').disabled).toBe(true)
     await click('Hủy'); expect(button('Xác nhận lựa chọn').disabled).toBe(true)
   })
   it('keeps writes locked when reconciliation fails; retry reads without repeating the POST', async () => {
     await ready(); await confirm()
-    vi.mocked(assignShipment).mockRejectedValue(new ApiError(0, 'REQUEST_TIMEOUT'))
+    vi.mocked(sendManualOffer).mockRejectedValue(new ApiError(0, 'REQUEST_TIMEOUT'))
     vi.mocked(getShipmentById).mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
     await click('Xác nhận phân công')
     expect(button('Xác nhận phân công').disabled).toBe(true)
     vi.mocked(getShipmentById).mockResolvedValue(detail); await click('Đọc lại chi tiết')
-    expect(assignShipment).toHaveBeenCalledTimes(1); expect(button('Xác nhận phân công').disabled).toBe(true)
+    expect(sendManualOffer).toHaveBeenCalledTimes(1); expect(button('Xác nhận phân công').disabled).toBe(true)
     await click('Hủy'); await click(d1.name); await confirm()
-    expect(assignShipment).toHaveBeenCalledTimes(1)
+    expect(sendManualOffer).toHaveBeenCalledTimes(1)
     expect(button('Xác nhận phân công').disabled).toBe(false)
   })
   it('shows USER_NOT_PROVISIONED as an account issue without trying conflict reconciliation', async () => {
-    await ready(); await confirm(); vi.mocked(assignShipment).mockRejectedValue(new ApiError(409, 'USER_NOT_PROVISIONED'))
+    await ready(); await confirm(); vi.mocked(sendManualOffer).mockRejectedValue(new ApiError(409, 'USER_NOT_PROVISIONED'))
     await click('Xác nhận phân công')
     expect(node.textContent).toContain('Tài khoản chưa được liên kết')
     expect(getShipmentById).toHaveBeenCalledTimes(1)
@@ -177,7 +182,7 @@ describe('Admin assignment integration — mocked endpoints', () => {
     vi.mocked(getShipments).mockRejectedValue(new ApiError(404, 'RESOURCE_NOT_FOUND'))
     await mount('/admin/assignment?shipmentId=bad')
     expect(node.textContent).toContain('API chưa được triển khai')
-    expect(getShipmentById).not.toHaveBeenCalled(); expect(assignShipment).not.toHaveBeenCalled()
+    expect(getShipmentById).not.toHaveBeenCalled(); expect(sendManualOffer).not.toHaveBeenCalled()
   })
   it('appends drivers independently without discarding the chosen driver or order', async () => {
     vi.mocked(getDrivers).mockResolvedValueOnce(page([d1], 'opaque+/=')).mockResolvedValue(page([d2]))
@@ -218,7 +223,7 @@ describe('Admin assignment integration — mocked endpoints', () => {
     await act(async () => finish(detail))
     expect(node.querySelector('dialog')?.textContent).toContain(second.trackingNumber)
     expect(node.querySelector('dialog')?.textContent).not.toContain(detail.trackingNumber)
-    expect(assignShipment).not.toHaveBeenCalled()
+    expect(sendManualOffer).not.toHaveBeenCalled()
   })
   it('restores focus when canceling and allows a fresh read on reopening', async () => {
     await ready()
@@ -229,17 +234,17 @@ describe('Admin assignment integration — mocked endpoints', () => {
     await act(async () => node.querySelector('dialog')!.dispatchEvent(event))
     expect(node.querySelector('dialog')).toBeNull(); expect(document.activeElement).toBe(trigger)
     await confirm(); expect(getShipmentById).toHaveBeenCalledTimes(2)
-    expect(assignShipment).not.toHaveBeenCalled()
+    expect(sendManualOffer).not.toHaveBeenCalled()
   })
   it('aborts a pending write on leaving the page without replay or late success', async () => {
-    let finish!: (value: ShipmentResponse) => void
-    vi.mocked(assignShipment).mockImplementation(() => new Promise(resolve => { finish = resolve }))
+    let finish!: (value: ManualDispatchOffer) => void
+    vi.mocked(sendManualOffer).mockImplementation(() => new Promise(resolve => { finish = resolve }))
     await ready(); await confirm(); await click('Xác nhận phân công')
-    const writeSignal = vi.mocked(assignShipment).mock.calls[0][2]!
+    const writeSignal = vi.mocked(sendManualOffer).mock.calls[0][2]!
     await act(async () => root.render(<p>Đã rời trang phân công</p>))
     expect(writeSignal.aborted).toBe(true)
-    await act(async () => finish({ ...detail, status: 'ASSIGNED', driverId: d1.id }))
+    await act(async () => finish(offer))
     expect(node.textContent).toBe('Đã rời trang phân công')
-    expect(assignShipment).toHaveBeenCalledTimes(1); expect(getShipmentById).toHaveBeenCalledTimes(1)
+    expect(sendManualOffer).toHaveBeenCalledTimes(1); expect(getShipmentById).toHaveBeenCalledTimes(1)
   })
 })

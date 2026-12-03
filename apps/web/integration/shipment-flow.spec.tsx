@@ -73,7 +73,7 @@ beforeEach(async () => {
     }
     const response = await nativeFetch(input, init)
     record.status = response.status
-    if (loseAssignmentResponse && record.method === 'POST' && url.pathname.endsWith('/assign')) {
+    if (loseAssignmentResponse && record.method === 'POST' && url.pathname.endsWith('/assignment-offers')) {
       loseAssignmentResponse = false
       await response.text()
       throw new TypeError('Isolated lost response after server commit')
@@ -139,7 +139,7 @@ async function assignment(id: string, driver = 'driver1', canSubmit = true) {
   await eventually(() => expect(node.querySelector('.assignment-dialog .admin-shipment-detail')).not.toBeNull())
   expect(button('Xác nhận phân công').disabled).toBe(!canSubmit)
 }
-const assignmentPosts = () => requests.filter(request => request.method === 'POST' && request.path.endsWith('/assign'))
+const assignmentPosts = () => requests.filter(request => request.method === 'POST' && request.path.endsWith('/assignment-offers'))
 async function effects() {
   const result = await server.query(`SELECT
     (SELECT count(*)::int FROM shipments) AS shipments,
@@ -185,8 +185,15 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
   it('assigns and reassigns through the UI, updates history and enforces Driver ownership', async () => {
     const shipment = await create()
     await assignment(shipment.id); await click('Xác nhận phân công')
-    await eventually(() => expect(node.textContent).toContain('Máy chủ đã xác nhận'))
+    await eventually(() => expect(node.textContent).toContain('Đã gửi đề nghị'))
     expect(node.querySelector('dialog')).toBeNull()
+    expect(await effects()).toEqual({ shipments: 1, events: 0, notifications: 0 })
+    await mount('/driver?view=pending', 'driver1')
+    await eventually(() => expect(button('Chấp nhận').disabled).toBe(false))
+    await click('Chấp nhận')
+    await eventually(() => expect(node.textContent).toContain('Đã chấp nhận đơn'))
+    await click('Đơn đang xử lý')
+    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain(shipment.trackingNumber))
     await assignment(shipment.id, 'driver1', false)
     expect(assignmentPosts()).toHaveLength(1)
     await click('Hủy'); await click('driver2'); await click('Xác nhận lựa chọn')
@@ -194,6 +201,10 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     await click('Xác nhận phân công')
     await eventually(() => expect(node.querySelector('.admin-api-message[role=status]')?.textContent).toContain('driver2'))
     expect(assignmentPosts()).toHaveLength(2)
+    await mount('/driver?view=pending', 'driver2')
+    await eventually(() => expect(button('Chấp nhận').disabled).toBe(false))
+    await click('Chấp nhận')
+    await eventually(() => expect(node.textContent).toContain('Đã chấp nhận đơn'))
     expect(await effects()).toEqual({ shipments: 1, events: 2, notifications: 2 })
     await mount('/customer/shipments/' + shipment.id)
     await eventually(() => expect(node.querySelector('.shipment-history')?.textContent).toContain('Đã gán lại tài xế'))
@@ -209,11 +220,11 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     const shipment = await create(); await assignment(shipment.id)
     loseAssignmentResponse = true
     await click('Xác nhận phân công')
-    await eventually(() => expect(node.textContent).toContain('Đã đọc lại trạng thái hiện tại'))
-    expect(node.textContent).not.toContain('Máy chủ đã xác nhận')
+    await eventually(() => expect(node.textContent).toContain('Máy chủ đã nhận đề nghị'))
     expect(button('Xác nhận phân công').disabled).toBe(true)
     expect(assignmentPosts()).toHaveLength(1)
-    expect(await effects()).toEqual({ shipments: 1, events: 1, notifications: 1 })
+    expect(await effects()).toEqual({ shipments: 1, events: 0, notifications: 0 })
+    expect((await server.query('SELECT status FROM auto_dispatch_offers')).rows).toEqual([{ status: 'PENDING' }])
   })
 
   it('rolls back a SQL write failure and blocks double-submit while recovering through GET', async () => {
@@ -235,9 +246,33 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     expect(button('Xác nhận phân công').disabled).toBe(true)
     failDetail = false
     await click('Đọc lại chi tiết')
-    await eventually(() => expect(node.textContent).toContain('Đã đọc lại trạng thái hiện tại'))
+    await eventually(() => expect(node.textContent).toContain('Máy chủ đã nhận đề nghị'))
     expect(assignmentPosts()).toHaveLength(1)
-    expect(await effects()).toEqual({ shipments: 1, events: 1, notifications: 1 })
+    expect(await effects()).toEqual({ shipments: 1, events: 0, notifications: 0 })
+    expect((await server.query('SELECT status FROM auto_dispatch_offers')).rows).toEqual([{ status: 'PENDING' }])
+  })
+
+  it('shows rejection and timeout in the Driver history without assigning either shipment', async () => {
+    const rejected = await create()
+    const expired = await create()
+    await assignment(rejected.id); await click('Xác nhận phân công')
+    await eventually(() => expect(node.textContent).toContain('Đã gửi đề nghị'))
+    await mount('/driver?view=pending', 'driver1')
+    await eventually(() => expect(button('Từ chối').disabled).toBe(false))
+    await click('Từ chối')
+    await eventually(() => expect(node.textContent).toContain('Đã từ chối đơn'))
+
+    await assignment(expired.id); await click('Xác nhận phân công')
+    await eventually(() => expect(node.textContent).toContain('Đã gửi đề nghị'))
+    await server.query('UPDATE auto_dispatch_offers SET "expiresAt"=clock_timestamp() WHERE "shipmentId"=$1', [expired.id])
+    await mount('/driver?view=history', 'driver1')
+    await eventually(() => {
+      expect(node.textContent).toContain('Đã từ chối')
+      expect(node.textContent).toContain('Hết thời gian phản hồi')
+      expect(node.textContent).toContain(rejected.trackingNumber)
+      expect(node.textContent).toContain(expired.trackingNumber)
+    })
+    expect(await effects()).toEqual({ shipments: 2, events: 0, notifications: 0 })
   })
 
   it('reads current state after a real 409 when pickup happens after review', async () => {
@@ -305,7 +340,7 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await click('Tìm đơn')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
-    const lookup = '/v1/shipments?limit=20&trackingNumber=' + target.trackingNumber
+    const lookup = '/v1/shipments?limit=20&trackingNumber=' + target.trackingNumber + '&driverView=active'
     expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
     await follow('Xem đơn')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
@@ -389,8 +424,9 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await eventually(() => {
       expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn đang giao.')
       expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.')
-      expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber)
     })
+    await click('Lịch sử')
+    await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber))
   })
   it('removes the old Driver access after a real reassignment', async () => {
     const order = await create(); session.actor = 'admin'; await assignShipment(order.id, userId(3))

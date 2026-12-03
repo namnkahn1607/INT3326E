@@ -14,6 +14,7 @@ export interface ShipmentListQuery {
   status: ShipmentStatus | null;
   trackingNumber: string | null;
   search?: string | null;
+  driverView?: 'active' | 'history';
   after: ShipmentCursor | null;
 }
 
@@ -22,8 +23,9 @@ export function parseShipmentId(id: string): string {
   return id;
 }
 
-function cursorScope(actor: BusinessUser, query: Pick<ShipmentListQuery, 'status' | 'trackingNumber' | 'search'>): string {
-  return JSON.stringify([actor.role, actor.id, query.status, query.trackingNumber, ...(query.search ? [query.search] : [])]);
+function cursorScope(actor: BusinessUser, query: ShipmentListQuery): string {
+  return JSON.stringify([actor.role, actor.id, query.status, query.trackingNumber,
+    ...(query.search ? [query.search] : []), ...(query.driverView ? [{ driverView: query.driverView }] : [])]);
 }
 
 export function encodeShipmentCursor(actor: BusinessUser, query: ShipmentListQuery, after: ShipmentCursor): string {
@@ -31,7 +33,7 @@ export function encodeShipmentCursor(actor: BusinessUser, query: ShipmentListQue
 }
 
 export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser): ShipmentListQuery {
-  if (Object.keys(raw).some(key => !['limit', 'cursor', 'status', 'trackingNumber', 'search'].includes(key))) {
+  if (Object.keys(raw).some(key => !['limit', 'cursor', 'status', 'trackingNumber', 'search', 'driverView'].includes(key))) {
     invalidField('query', 'Tham số truy vấn không được hỗ trợ');
   }
   let limit = 20;
@@ -47,8 +49,12 @@ export function parseShipmentListQuery(raw: Record<string, unknown>, actor: Busi
   if (raw.trackingNumber !== undefined && (typeof raw.trackingNumber !== 'string' || !TRACKING_NUMBER.test(raw.trackingNumber))) {
     invalidField('trackingNumber', 'Phải nhập đầy đủ mã vận đơn đúng định dạng');
   }
+  const driverView = raw.driverView;
+  if (driverView !== undefined && (actor.role !== UserRole.DRIVER || (driverView !== 'active' && driverView !== 'history'))) {
+    invalidField('driverView', 'Chỉ tài xế có thể chọn active hoặc history');
+  }
   const query: ShipmentListQuery = { limit, status: raw.status as ShipmentStatus ?? null,
-    trackingNumber: raw.trackingNumber as string ?? null, after: null };
+    trackingNumber: raw.trackingNumber as string ?? null, after: null, driverView };
   if (raw.search !== undefined) {
     if (typeof raw.search !== 'string' || Array.from(raw.search.trim()).length < 1 || Array.from(raw.search.trim()).length > 100 || raw.search.includes(String.fromCharCode(0))) {
       invalidField('search', 'Cần từ 1 đến 100 ký tự tìm kiếm');

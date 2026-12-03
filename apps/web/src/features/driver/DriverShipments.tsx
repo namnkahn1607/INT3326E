@@ -1,18 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
+import { DriverAssignmentList } from './DriverAssignmentList'
 import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
 export function DriverShipments() {
+  const [params, setParams] = useSearchParams()
+  const view = params.get('view') === 'pending' ? 'pending' : params.get('view') === 'history' ? 'history' : 'active'
+  const trackingNumber = params.get('trackingNumber')
+  const initialTrackingNumber = view === 'pending' && isTrackingNumber(trackingNumber) ? trackingNumber : ''
+  return <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
+    <div className="driver-panel-title">
+      <span className="driver-glyph"><Icon name="box" /></span>
+      <h2 id="driver-shipments-title">Đơn hàng</h2>
+    </div>
+    <nav className="driver-order-tabs" aria-label="Nhóm đơn hàng">
+      {([['active', 'Đơn đang xử lý'], ['pending', 'Đơn được gán'], ['history', 'Lịch sử']] as const).map(([value, label]) =>
+        <button key={value} type="button" className={'btn ' + (view === value ? 'btn-primary' : 'btn-outline')}
+          aria-current={view === value ? 'page' : undefined} onClick={() => setParams(value === 'active' ? {} : { view: value })}>
+          {label}
+        </button>)}
+    </nav>
+    <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber} />
+  </section>
+}
+
+function DriverShipmentView({ view, initialTrackingNumber }: { view: 'active' | 'pending' | 'history'; initialTrackingNumber: string }) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
-  const [searchDraft, setSearchDraft] = useState('')
-  const [trackingNumber, setTrackingNumber] = useState('')
+  const [searchDraft, setSearchDraft] = useState(initialTrackingNumber)
+  const [trackingNumber, setTrackingNumber] = useState(initialTrackingNumber)
   const [invalidTrackingNumber, setInvalidTrackingNumber] = useState(false)
   const searchInput = useRef<HTMLInputElement>(null)
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
@@ -33,12 +55,8 @@ export function DriverShipments() {
     setReload(previous => previous + 1)
   }
 
-  return <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
-    <div className="driver-panel-title">
-      <span className="driver-glyph"><Icon name="box" /></span>
-      <h2 id="driver-shipments-title">Đơn được phân công</h2>
-    </div>
-    <DriverToday key={reload} />
+  return <>
+    {view === 'active' && <DriverToday key={reload} />}
     <form className="driver-shipment-search" role="search" aria-label="Tìm đơn theo mã vận đơn" onSubmit={event => {
       event.preventDefault()
       applyTrackingSearch(searchDraft)
@@ -64,22 +82,29 @@ export function DriverShipments() {
         Hãy nhập đầy đủ mã vận đơn, ví dụ PF20261203ABC234.
       </p>}
     </form>
+    {view !== 'pending' && <>
+    {view === 'history' && <h3>Đơn đã kết thúc</h3>}
     <div className="driver-shipment-controls">
       <label htmlFor="driver-shipment-status">Trạng thái đơn</label>
       <select id="driver-shipment-status" value={status} onChange={event => {
         setStatus(event.target.value as ShipmentStatus | ''); setCursors([undefined])
       }}>
         <option value="">Tất cả trạng thái</option>
-        {(['ASSIGNED', 'PICKED_UP', 'DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
+        {(view === 'active' ? ['ASSIGNED', 'PICKED_UP'] as const : ['DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
           <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
       </select>
       <button type="button" className="btn btn-outline" onClick={() => setReload(value => value + 1)}>Làm mới danh sách</button>
     </div>
     <DriverShipmentList key={status + ':' + trackingNumber + ':' + cursor + ':' + reload} status={status || undefined}
-      trackingNumber={trackingNumber || undefined} cursor={cursor}
+      view={view} trackingNumber={trackingNumber || undefined} cursor={cursor}
       pageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
       onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
-  </section>
+    </>}
+    {view !== 'active' && <>
+      {view === 'history' && <h3>Lượt gán đã kết thúc</h3>}
+      <DriverAssignmentList key={trackingNumber + ':' + reload} view={view} trackingNumber={trackingNumber || undefined} />
+    </>}
+  </>
 }
 
 function ShipmentStops({ shipment }: { shipment: ShipmentResponse }) {
@@ -89,7 +114,8 @@ function ShipmentStops({ shipment }: { shipment: ShipmentResponse }) {
   </dl>
 }
 
-function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrevious, onNext, onRetry }: {
+function DriverShipmentList({ view, status, trackingNumber, cursor, pageNumber, onPrevious, onNext, onRetry }: {
+  view: 'active' | 'history'
   status?: ShipmentStatus; trackingNumber?: string; cursor?: string; pageNumber: number
   onPrevious: () => void; onNext: (cursor: string) => void; onRetry: () => void
 }) {
@@ -103,7 +129,7 @@ function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrev
       if (reading) return
       reading = true
       try {
-        const value = await getShipments({ status, cursor, limit: 20, ...(trackingNumber ? { trackingNumber } : {}) }, signal)
+        const value = await getShipments({ status, cursor, limit: 20, driverView: view, ...(trackingNumber ? { trackingNumber } : {}) }, signal)
         if (!signal.aborted) {
           setPage(value)
           setError(null)
@@ -117,7 +143,7 @@ function DriverShipmentList({ status, trackingNumber, cursor, pageNumber, onPrev
     const stopWatching = watchDriverResume(refresh)
     void refresh()
     return () => { controller.abort(); stopWatching() }
-  }, [status, trackingNumber, cursor])
+  }, [view, status, trackingNumber, cursor])
 
   if (error) return <div className="driver-list-message" role="alert"><p>{error}</p>
     <button type="button" className="btn btn-outline" onClick={onRetry}>Thử tải lại danh sách</button></div>

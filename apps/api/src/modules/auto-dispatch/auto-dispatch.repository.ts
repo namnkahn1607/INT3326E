@@ -3,11 +3,18 @@ import { HttpException, Inject, Injectable, Logger, ServiceUnavailableException 
 import type { Pool, PoolClient, QueryResultRow } from 'pg';
 import { ApiProblem } from '../../common/api-problem';
 import { logDependencyFailure } from '../../common/dependency-diagnostics';
+import { recordAssignment } from '../assignments/record-assignment';
+import { invalidField } from '../shipments/dto/create-shipment.dto';
 import { USER_DATABASE } from '../users/user-database.provider';
 import { DISPATCH_RULES, rankDrivers, type DispatchCandidate, type DispatchMode } from './dispatch-algorithm';
 
 interface Policy extends QueryResultRow { enabled: boolean; updatedByUserId: string | null; updatedAt: Date; cursorCreatedAt: Date | null; cursorShipmentId: string | null }
-interface Order extends QueryResultRow { id: string; senderId: string; trackingCode: string; pickupLat: number; pickupLng: number; createdAt: Date }
+interface Order extends QueryResultRow {
+  id: string; senderId: string; trackingCode: string; pickupLat: number; pickupLng: number;
+  createdAt: Date; updatedAt: Date; status: string; driverId: string | null;
+}
+const manualOfferValid = `s.status IN ('CREATED','ASSIGNED') AND s."updatedAt"=o."shipmentUpdatedAt"
+  AND s."driverId" IS DISTINCT FROM o."driverId"`;
 const candidatesSql = `SELECT d.id, c.lat, c.lng, c."clientTimestamp", c."receivedAt", a."expiresAt", a.mode,
   ((SELECT count(*) FROM shipments s WHERE s."driverId"=d.id AND s.status IN ('ASSIGNED','PICKED_UP')) +
    (SELECT count(*) FROM auto_dispatch_offers o WHERE o."driverId"=d.id AND o.status='PENDING'
@@ -35,7 +42,8 @@ export class AutoDispatchRepository {
     await this.transaction(async client => {
       await client.query('SELECT id FROM auto_dispatch_policy WHERE id=true FOR UPDATE');
       await client.query('UPDATE auto_dispatch_policy SET enabled=$1,"updatedByUserId"=$2,"updatedAt"=clock_timestamp(),"cursorCreatedAt"=NULL,"cursorShipmentId"=NULL WHERE id=true', [enabled, actorId]);
-      if (!enabled) await client.query(`UPDATE auto_dispatch_offers SET status='CANCELLED',"resolvedAt"=clock_timestamp() WHERE status='PENDING'`);
+      if (!enabled) await client.query(`UPDATE auto_dispatch_offers SET status='CANCELLED',"resolvedAt"=clock_timestamp()
+        WHERE status='PENDING' AND "offerSource"='AUTO'`);
     });
     return this.policy();
   }
@@ -75,10 +83,10 @@ export class AutoDispatchRepository {
       if (!policy || !policy.enabled) { await client.query('COMMIT'); return { status: policy ? 'DISABLED' : 'BUSY', assigned: [], offered: [], waiting: 0 }; }
       const actor = await client.query("SELECT id FROM users WHERE id=$1 AND role='ADMIN' FOR SHARE", [policy.updatedByUserId]);
       if (!actor.rows[0]) throw new ApiProblem(409, 'AUTO_DISPATCH_POLICY_INVALID', 'The policy owner must be an Admin');
-      await client.query(`UPDATE auto_dispatch_offers SET status='EXPIRED',"resolvedAt"=clock_timestamp()
+      await client.query(`UPDATE auto_dispatch_offers SET status='EXPIRED',"resolvedAt"="expiresAt"
         WHERE status='PENDING' AND "expiresAt"<=clock_timestamp()`);
       await client.query(`UPDATE auto_dispatch_offers o SET status='CANCELLED',"resolvedAt"=clock_timestamp()
-        WHERE o.status='PENDING' AND (NOT EXISTS (SELECT 1 FROM shipments s WHERE s.id=o."shipmentId" AND s.status='CREATED')
+        WHERE o.status='PENDING' AND o."offerSource"='AUTO' AND (NOT EXISTS (SELECT 1 FROM shipments s WHERE s.id=o."shipmentId" AND s.status='CREATED')
           OR NOT EXISTS (SELECT 1 FROM driver_dispatch_availability a WHERE a."driverId"=o."driverId"
             AND a.available AND a.mode='CONFIRM' AND a."sharingLocation" AND a."expiresAt">clock_timestamp()))`);
       const queued = `SELECT id,"senderId","trackingCode","pickupLat","pickupLng","createdAt" FROM shipments
@@ -137,59 +145,148 @@ export class AutoDispatchRepository {
         o."driverId",u.name AS "driverName",o."distanceMeters",o."expiresAt",s."pickupAddress",s."deliveryAddress" AS "dropoffAddress"
         FROM auto_dispatch_offers o JOIN shipments s ON s.id=o."shipmentId" JOIN users u ON u.id=o."driverId"
         JOIN driver_dispatch_availability a ON a."driverId"=o."driverId"
-        WHERE o.status='PENDING' AND o."expiresAt">clock_timestamp() AND s.status='CREATED'
+        WHERE o.status='PENDING' AND o."offerSource"='AUTO' AND o."expiresAt">clock_timestamp() AND s.status='CREATED'
           AND a.available AND a.mode='CONFIRM' AND a."sharingLocation" AND a."expiresAt">clock_timestamp()
           AND ($1::text IS NULL OR o."driverId"=$1) ORDER BY o."createdAt",o.id LIMIT 20`, [driverId ?? null]);
       return { data: rows.map(row => ({ ...row, distanceMeters: Math.round(row.distanceMeters as number), expiresAt: new Date(row.expiresAt as Date).toISOString() })) };
     } catch { throw new ServiceUnavailableException(); }
   }
 
-  async respond(driverId: string, offerId: string, accept: boolean) {
+  async driverOffers(driverId: string, view: 'pending' | 'history', cursor: string | null, trackingNumber: string | null) {
+    try {
+      const { rows } = await this.database().query(`
+        WITH offers AS (
+          SELECT o.id, o."shipmentId", o."createdAt", o."expiresAt", o."resolvedAt",
+            s."trackingCode" AS "trackingNumber", s."pickupAddress", s."deliveryAddress" AS "dropoffAddress",
+            statement_timestamp() AS "serverNow",
+            CASE WHEN o.status <> 'PENDING' THEN o.status
+              WHEN o."expiresAt" <= statement_timestamp() THEN 'EXPIRED'
+              WHEN o."offerSource" = 'MANUAL' AND NOT (${manualOfferValid}) THEN 'CANCELLED'
+              WHEN o."offerSource" = 'AUTO' AND (s.status <> 'CREATED' OR NOT COALESCE(
+                a.available AND a.mode='CONFIRM' AND a."sharingLocation" AND a."expiresAt">statement_timestamp(), false))
+                THEN 'CANCELLED'
+              ELSE 'PENDING' END AS status
+          FROM auto_dispatch_offers o JOIN shipments s ON s.id=o."shipmentId"
+          LEFT JOIN driver_dispatch_availability a ON a."driverId"=o."driverId"
+          WHERE o."driverId"=$1 AND ($4::text IS NULL OR s."trackingCode"=$4)
+            AND ($3::uuid IS NULL OR (o."createdAt",o.id) < (
+              SELECT b."createdAt",b.id FROM auto_dispatch_offers b WHERE b.id=$3 AND b."driverId"=$1))
+        )
+        SELECT id AS "offerId", "shipmentId", status, "trackingNumber", "expiresAt", "serverNow",
+          CASE WHEN status='EXPIRED' THEN "expiresAt" ELSE "resolvedAt" END AS "resolvedAt",
+          CASE WHEN status='PENDING' THEN "pickupAddress" END AS "pickupAddress",
+          CASE WHEN status='PENDING' THEN "dropoffAddress" END AS "dropoffAddress"
+        FROM offers
+        WHERE ($2::text='pending' AND status='PENDING')
+          OR ($2='history' AND status IN ('REJECTED','EXPIRED','CANCELLED'))
+        ORDER BY "createdAt" DESC,id DESC LIMIT 21`, [driverId, view, cursor, trackingNumber]);
+      const data = rows.slice(0, 20).map(row => ({
+        ...row, expiresAt: new Date(row.expiresAt).toISOString(), serverNow: new Date(row.serverNow).toISOString(),
+        resolvedAt: row.resolvedAt === null ? null : new Date(row.resolvedAt).toISOString(),
+      }));
+      return { data, nextCursor: rows.length > 20 ? data.at(-1)!.offerId as string : null };
+    } catch { throw new ServiceUnavailableException(); }
+  }
+
+  async manualOffer(shipmentId: string) {
+    try {
+      const { rows: [offer] } = await this.database().query(`
+        SELECT o.id AS "offerId", o."shipmentId", o."driverId", o."expiresAt", s."trackingCode" AS "trackingNumber"
+        FROM auto_dispatch_offers o JOIN shipments s ON s.id=o."shipmentId"
+        WHERE o."shipmentId"=$1 AND o."offerSource"='MANUAL' AND o.status='PENDING'
+          AND o."expiresAt">statement_timestamp() AND ${manualOfferValid}`, [shipmentId]);
+      return { offer: offer ? { ...offer, expiresAt: new Date(offer.expiresAt).toISOString() } : null };
+    } catch { throw new ServiceUnavailableException(); }
+  }
+
+  async offerManually(shipmentId: string, driverId: string, actorId: string) {
     return this.transaction(async client => {
-      const policy = (await client.query<Policy>('SELECT * FROM auto_dispatch_policy WHERE id=true FOR UPDATE')).rows[0];
-      return this.decide(client, driverId, offerId, accept, 'DRIVER', policy?.enabled ?? false);
+      await client.query('SELECT id FROM auto_dispatch_policy WHERE id=true FOR UPDATE');
+      const { rows: [order] } = await client.query<Order>('SELECT * FROM shipments WHERE id=$1 FOR UPDATE', [shipmentId]);
+      if (!order) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy đơn hàng');
+      if (!['CREATED', 'ASSIGNED'].includes(order.status) || order.driverId === driverId) {
+        throw new ApiProblem(409, 'INVALID_STATE_TRANSITION', 'Đơn hiện tại không cho phép đề nghị phân công này');
+      }
+      const { rows: [driver] } = await client.query('SELECT role FROM users WHERE id=$1 FOR SHARE', [driverId]);
+      if (!driver) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy tài xế');
+      if (driver.role !== 'DRIVER') invalidField('driverId', 'Tài khoản được chọn phải có quyền DRIVER');
+      const { rows: [{ now }] } = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
+      const { rows: [current] } = await client.query(`
+        SELECT id, "driverId", "expiresAt", "offerSource", "shipmentUpdatedAt" FROM auto_dispatch_offers
+        WHERE "shipmentId"=$1 AND status='PENDING' FOR UPDATE`, [shipmentId]);
+      const base = { shipmentId, driverId, trackingNumber: order.trackingCode };
+      if (current && current.offerSource === 'MANUAL' && current.driverId === driverId &&
+        +new Date(current.expiresAt) > +new Date(now) && +new Date(current.shipmentUpdatedAt) === +new Date(order.updatedAt)) {
+        return { ...base, offerId: current.id as string, expiresAt: new Date(current.expiresAt).toISOString() };
+      }
+      if (current) {
+        await client.query(`UPDATE auto_dispatch_offers SET status=CASE WHEN "expiresAt"<=$2 THEN 'EXPIRED' ELSE 'CANCELLED' END,
+          "resolvedAt"=LEAST("expiresAt",$2) WHERE id=$1`, [current.id, now]);
+      }
+      const offerId = randomUUID();
+      const expiresAt = new Date(+new Date(now) + DISPATCH_RULES.offerTtlSeconds * 1000).toISOString();
+      await client.query(`INSERT INTO auto_dispatch_offers
+        (id,"shipmentId","driverId","actorUserId","offerSource","shipmentUpdatedAt","createdAt","expiresAt")
+        VALUES ($1,$2,$3,$4,'MANUAL',$5,$6,$7)`, [offerId, shipmentId, driverId, actorId, order.updatedAt, now, expiresAt]);
+      return { ...base, offerId, expiresAt };
     });
   }
 
-  private async decide(client: PoolClient, driverId: string, offerId: string, accept: boolean, source: 'AUTO' | 'DRIVER', enabled: boolean) {
+  async respond(driverId: string, offerId: string, accept: boolean, runtimeEnabled: boolean) {
+    return this.transaction(async client => {
+      const policy = (await client.query<Policy>('SELECT * FROM auto_dispatch_policy WHERE id=true FOR UPDATE')).rows[0];
+      return this.decide(client, driverId, offerId, accept, 'DRIVER', policy?.enabled ?? false, runtimeEnabled);
+    });
+  }
+
+  private async decide(client: PoolClient, driverId: string, offerId: string, accept: boolean, source: 'AUTO' | 'DRIVER', enabled: boolean, runtimeEnabled = true) {
       const existing = (await client.query('SELECT * FROM auto_dispatch_offers WHERE id=$1 AND "driverId"=$2', [offerId, driverId])).rows[0];
       if (!existing) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Offer not found');
       // Stable replay must not assign twice, even after a lost HTTP response.
       if (existing.status === (accept ? 'ACCEPTED' : 'REJECTED')) return { offerId, status: existing.status as string };
       const order = (await client.query<Order>('SELECT * FROM shipments WHERE id=$1 FOR UPDATE', [existing.shipmentId])).rows[0];
-      await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [driverId]);
+      const { rows: [account] } = await client.query("SELECT id FROM users WHERE id=$1 AND role='DRIVER' FOR UPDATE", [driverId]);
+      if (!account) throw new ApiProblem(403, 'FORBIDDEN_RESOURCE', 'Driver role is required');
       const offer = (await client.query('SELECT * FROM auto_dispatch_offers WHERE id=$1 FOR UPDATE', [offerId])).rows[0];
       const clock = (await client.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0].now;
-      if (offer.status !== 'PENDING' || +new Date(offer.expiresAt) <= +new Date(clock) || order.status !== 'CREATED')
+      let resolvedAt = clock;
+      const manual = offer.offerSource === 'MANUAL';
+      if (accept && !manual && !runtimeEnabled) throw new ServiceUnavailableException();
+      if (offer.status !== 'PENDING' || +new Date(offer.expiresAt) <= +new Date(clock) ||
+        (order.status !== 'CREATED' && !(manual && order.status === 'ASSIGNED')) ||
+        (manual && (order.driverId === driverId || +new Date(order.updatedAt) !== +new Date(offer.shipmentUpdatedAt))))
         throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Offer is no longer available');
       if (accept) {
-        if (!enabled) throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Automatic dispatch is disabled');
         const actor = await client.query("SELECT id FROM users WHERE id=$1 AND role='ADMIN' FOR SHARE", [offer.actorUserId]);
-        if (!actor.rows.length) throw new ApiProblem(409, 'AUTO_DISPATCH_POLICY_INVALID', 'The policy owner must be an Admin');
-        await client.query('SELECT "driverId" FROM driver_dispatch_availability WHERE "driverId"=$1 FOR SHARE', [driverId]);
-        const drivers = await client.query<DispatchCandidate>(candidatesSql, [driverId, offerId]);
-        const freshClock = (await client.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0].now;
-        const driver = rankDrivers({ lat: order.pickupLat, lng: order.pickupLng }, drivers.rows, +new Date(freshClock))[0];
-        if (!driver || driver.mode !== (source === 'AUTO' ? 'AUTO' : 'CONFIRM') || +new Date(offer.expiresAt) <= +new Date(freshClock))
-          throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Driver is no longer eligible');
-        await this.assign(client, order, driver, offer.actorUserId as string, new Date(freshClock).toISOString());
+        if (!actor.rows.length) throw new ApiProblem(409, 'AUTO_DISPATCH_POLICY_INVALID', 'The offer requires an Admin');
+        if (manual) {
+          const { rows: [{ now }] } = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
+          if (+new Date(offer.expiresAt) <= +new Date(now)) {
+            throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Offer is no longer available');
+          }
+          await recordAssignment(client, { ...order, status: order.status as 'CREATED' | 'ASSIGNED' },
+            driverId, offer.actorUserId, new Date(now).toISOString());
+          resolvedAt = now;
+        } else {
+          if (!enabled) throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Automatic dispatch is disabled');
+          await client.query('SELECT "driverId" FROM driver_dispatch_availability WHERE "driverId"=$1 FOR SHARE', [driverId]);
+          const drivers = await client.query<DispatchCandidate>(candidatesSql, [driverId, offerId]);
+          const freshClock = (await client.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0].now;
+          const driver = rankDrivers({ lat: order.pickupLat, lng: order.pickupLng }, drivers.rows, +new Date(freshClock))[0];
+          if (!driver || driver.mode !== (source === 'AUTO' ? 'AUTO' : 'CONFIRM') || +new Date(offer.expiresAt) <= +new Date(freshClock))
+            throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Driver is no longer eligible');
+          await this.assign(client, order, driver, offer.actorUserId as string, new Date(freshClock).toISOString());
+          resolvedAt = freshClock;
+        }
       }
       const status = accept ? 'ACCEPTED' : 'REJECTED';
-      await client.query('UPDATE auto_dispatch_offers SET status=$2,"resolvedAt"=$3,"responseSource"=$4 WHERE id=$1', [offerId, status, clock, source]);
+      await client.query('UPDATE auto_dispatch_offers SET status=$2,"resolvedAt"=$3,"responseSource"=$4 WHERE id=$1', [offerId, status, resolvedAt, source]);
       return { offerId, status };
   }
 
   private async assign(client: PoolClient, order: Order, driver: DispatchCandidate & { distanceMeters: number }, actorId: string, occurredAt: string) {
-    const eventId = randomUUID();
-    await client.query(`UPDATE shipments SET "driverId"=$2,status='ASSIGNED',"updatedAt"=$3 WHERE id=$1`, [order.id, driver.id, occurredAt]);
-    await client.query(`INSERT INTO shipment_status_events
-      (id,"shipmentId",action,"fromStatus","toStatus","actorUserId","actorRole","previousDriverId","newDriverId",reason,"occurredAt")
-      VALUES ($1,$2,'ASSIGNED','CREATED','ASSIGNED',$3,'ADMIN',NULL,$4,$5,$6)`,
-    [eventId, order.id, actorId, driver.id,
-      `Tự động phân công: cách điểm lấy hàng ${Math.round(driver.distanceMeters)} m đường chim bay; đang xử lý ${driver.activeCount} đơn.`, occurredAt]);
-    await client.query(`INSERT INTO notifications (id,"customerId","shipmentId","statusEventId",kind,title,body,"createdAt")
-      VALUES ($1,$2,$3,$4,'ASSIGNED',$5,$6,$7)`, [randomUUID(), order.senderId, order.id, eventId,
-      'Đã phân công tài xế', `Đơn ${order.trackingCode} đã được phân công tài xế.`, occurredAt]);
+    const eventId = await recordAssignment(client, { ...order, status: 'CREATED', driverId: null }, driver.id, actorId, occurredAt,
+      `Tự động phân công: cách điểm lấy hàng ${Math.round(driver.distanceMeters)} m đường chim bay; đang xử lý ${driver.activeCount} đơn.`);
     await client.query(`INSERT INTO auto_dispatch_decisions (id,"shipmentId","driverId","statusEventId","distanceMeters",
       "activeShipmentCountBefore","locationClientTimestamp","locationReceivedAt","createdAt") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
     [randomUUID(), order.id, driver.id, eventId, driver.distanceMeters, driver.activeCount, driver.clientTimestamp, driver.receivedAt, occurredAt]);

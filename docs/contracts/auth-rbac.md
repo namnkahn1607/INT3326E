@@ -364,3 +364,10 @@ Bản tích hợp tuần 2 trong [bàn giao](../tv6/auth-rbac-handoff.md) bổ s
 - `FIREBASE_PROJECT_ID`: project Firebase cần xác thực, ví dụ `int3326e`; SDK dùng cấu hình ADC nếu không khai báo.
 - Role custom claim chỉ nhận `CUSTOMER`, `DRIVER`, `ADMIN`. Claim `DISPATCHER` cũ bị từ chối. Nếu đã có tài khoản điều phối dùng claim này, người có quyền quản lý Firebase phải cập nhật custom claim thành `ADMIN` và refresh ID Token; client không tự cấp quyền.
 - Tuần 2 bổ sung phần nối Auth của frontend và giữ giao diện hiện có. Không đổi Prisma hoặc worker. Cấp claims/cloud login cần nghiệm thu trên Firebase thật (xem bàn giao); đồng bộ dữ liệu nghiệp vụ và ProblemDetails cần phối hợp API contract của nhóm.
+
+Đề nghị phân công thủ công `GET/POST /v1/shipments/:id/assignment-offers` yêu
+cầu ADMIN đã liên kết tài khoản nghiệp vụ. Hai thao tác đọc và phản hồi đề nghị
+dưới `/v1/driver/dispatch-availability/offers` yêu cầu DRIVER và giới hạn theo
+tài xế đăng nhập. Lượt đã đóng chỉ trả mã vận đơn, trạng thái và mốc thời gian
+trong lịch sử Driver. Tài xế được đề nghị có quyền mở chi tiết đơn sau khi
+chấp nhận và trở thành tài xế hiện hành.
