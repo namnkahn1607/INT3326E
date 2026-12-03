@@ -1,5 +1,36 @@
 # Hợp đồng API
 
+## Hồ sơ và ảnh đại diện Customer — bổ sung 04/12/2026
+
+Base `/v1`, Firebase + CUSTOMER + BusinessUserGuard như các API tự phục vụ.
+Không nhận tham số chọn tài khoản khác; query thừa bị từ chối. Các response
+thành công có `Cache-Control: no-store`. Hợp đồng `/customers/me` cũ giữ nguyên.
+
+| Method/path | Request | Response |
+| --- | --- | --- |
+| `GET /customers/me/settings` | Không query | 200 `{fullName,email,phone,companyName,createdAt,shipmentCount,avatarVersion}` |
+| `PATCH /customers/me/settings` | Ít nhất một trong `fullName`, `phone`, `companyName` | 200 settings sau cập nhật |
+| `GET /customers/me/avatar` | Không query | 200 binary `image/webp`; 404 khi chưa có ảnh |
+| `PUT /customers/me/avatar` | Multipart duy nhất field `file` | 200 `{avatarVersion: UUID}` |
+| `DELETE /customers/me/avatar` | Không query | 204, kể cả khi đã xóa |
+
+`companyName` trim tối đa 100 Unicode code point, null/chuỗi trắng để xóa.
+Quy tắc tên/SĐT như hồ sơ cũ; không sửa email, role hoặc Firebase identity.
+`createdAt` là thời điểm tạo user; `shipmentCount` đếm đơn do Customer tạo;
+`avatarVersion` null nếu chưa có ảnh. Không trả bytes ảnh trong JSON settings.
+
+Ảnh đầu vào JPG/PNG/WebP tối đa 2 MiB; từ chối file giả, ảnh động/nhiều trang,
+ảnh quá 16.777.216 pixel, field/file multipart thừa. Backend đọc ảnh thực,
+xoay theo hướng ảnh và crop thành WebP 256×256; bỏ metadata/EXIF và tên file.
+Lỗi nội dung 400, kích thước 413, MIME không hỗ trợ 415; lỗi không thay ảnh cũ.
+GET ảnh chỉ theo tài khoản hiện tại, có `X-Content-Type-Options: nosniff`.
+SQL 004 lưu ảnh đã xử lý, tên cửa hàng và phiên bản; không thay luồng gán đơn.
+
+Địa chỉ lấy hàng dùng `/customers/me/default-address` của SQL 003, gồm tọa độ
+đã chọn trong dialog. Đổi mật khẩu dùng Firebase reauthentication và
+`updatePassword`, không gửi mật khẩu tới API Nest. Nhãn xác thực chỉ theo
+Firebase; SĐT liên hệ trong SQL không tự được đánh dấu đã xác thực.
+
 ## Customer tự phục vụ — yêu cầu bổ sung 04/12/2026
 
 Nguồn: yêu cầu người dùng bổ sung API phục vụ layout Customer/Tổng quan.

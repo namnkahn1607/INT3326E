@@ -1,9 +1,12 @@
 import { HttpException, Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { Pool, QueryResultRow } from 'pg';
 import { ApiProblem } from '../../common/api-problem';
 import { logDependencyFailure } from '../../common/dependency-diagnostics';
 import { USER_DATABASE } from '../users/user-database.provider';
-import type { CustomerDefaultAddress, CustomerProfile, CustomerProfilePatch } from './customer-account.dto';
+import type { CustomerDefaultAddress, CustomerProfile, CustomerProfilePatch, CustomerSettings, CustomerSettingsPatch } from './customer-account.dto';
+
+interface SettingsRow extends Omit<CustomerSettings, 'createdAt'> { createdAt: Date }
 
 @Injectable()
 export class CustomerAccountRepository {
@@ -26,6 +29,52 @@ export class CustomerAccountRepository {
       WHERE id = $1 AND role::text = 'CUSTOMER'`, [customerId]);
     if (!rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy hồ sơ khách hàng');
     return rows[0];
+  }
+
+  async settings(customerId: string): Promise<CustomerSettings> {
+    const rows = await this.query<SettingsRow>(`SELECT u.name AS "fullName", u.email, u.phone, u."createdAt",
+      p."companyName", p."avatarVersion", (SELECT COUNT(*)::integer FROM shipments s WHERE s."senderId" = u.id) AS "shipmentCount"
+      FROM users u LEFT JOIN customer_profile_settings p ON p."customerId" = u.id
+      WHERE u.id = $1 AND u.role::text = 'CUSTOMER'`, [customerId]);
+    if (!rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy hồ sơ khách hàng');
+    return { ...rows[0], createdAt: rows[0].createdAt.toISOString() };
+  }
+
+  async updateSettings(customerId: string, patch: CustomerSettingsPatch): Promise<CustomerSettings> {
+    const rows = await this.query<SettingsRow>(`WITH updated AS (
+        UPDATE users SET name = COALESCE($2::text, name), phone = CASE WHEN $3::boolean THEN $4::text ELSE phone END,
+          "updatedAt" = clock_timestamp() WHERE id = $1 AND role::text = 'CUSTOMER' RETURNING id, name, email, phone, "createdAt"
+      ), saved AS (
+        INSERT INTO customer_profile_settings ("customerId", "companyName") SELECT id, $5::text FROM updated
+        ON CONFLICT ("customerId") DO UPDATE SET "companyName" = CASE WHEN $6::boolean THEN EXCLUDED."companyName"
+          ELSE customer_profile_settings."companyName" END, "updatedAt" = clock_timestamp()
+        RETURNING "companyName", "avatarVersion"
+      ) SELECT u.name AS "fullName", u.email, u.phone, u."createdAt", p."companyName", p."avatarVersion",
+        (SELECT COUNT(*)::integer FROM shipments s WHERE s."senderId" = u.id) AS "shipmentCount"
+      FROM updated u CROSS JOIN saved p`,
+    [customerId, patch.fullName ?? null, 'phone' in patch, patch.phone ?? null, patch.companyName ?? null, 'companyName' in patch]);
+    if (!rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy hồ sơ khách hàng');
+    return { ...rows[0], createdAt: rows[0].createdAt.toISOString() };
+  }
+
+  async avatar(customerId: string): Promise<Buffer> {
+    const rows = await this.query<{ avatarData: Buffer }>(`SELECT "avatarData" FROM customer_profile_settings
+      WHERE "customerId" = $1 AND "avatarData" IS NOT NULL`, [customerId]);
+    if (!rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Chưa có ảnh đại diện');
+    return Buffer.from(rows[0].avatarData);
+  }
+
+  async saveAvatar(customerId: string, data: Buffer): Promise<{ avatarVersion: string }> {
+    const rows = await this.query<{ avatarVersion: string }>(`INSERT INTO customer_profile_settings ("customerId", "avatarData", "avatarVersion")
+      VALUES ($1, $2, $3) ON CONFLICT ("customerId") DO UPDATE SET "avatarData" = EXCLUDED."avatarData",
+        "avatarVersion" = EXCLUDED."avatarVersion", "updatedAt" = clock_timestamp() RETURNING "avatarVersion"`,
+    [customerId, data, randomUUID()]);
+    return rows[0];
+  }
+
+  async deleteAvatar(customerId: string): Promise<void> {
+    await this.query(`UPDATE customer_profile_settings SET "avatarData" = NULL, "avatarVersion" = NULL,
+      "updatedAt" = clock_timestamp() WHERE "customerId" = $1`, [customerId]);
   }
 
   async updateProfile(customerId: string, patch: CustomerProfilePatch): Promise<CustomerProfile> {

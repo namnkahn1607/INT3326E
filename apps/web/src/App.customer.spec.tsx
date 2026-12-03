@@ -13,6 +13,12 @@ vi.mock('./features/auth/StartupExperience', () => ({ StartupExperience: ({ chil
 vi.mock('./api/endpoints/shipments', () => ({ getShipments: async () => ({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } }),
   getShipmentById: () => new Promise(() => {}) }))
 vi.mock('./api/endpoints/notifications', () => ({ getNotifications: async () => ({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } }) }))
+vi.mock('./api/endpoints/customer-account', () => ({
+  getCustomerSettings: async () => ({ fullName: 'Phương Em', email: 'pe@example.invalid', phone: null, companyName: null,
+    createdAt: '2026-01-02T00:00:00.000Z', shipmentCount: 0, avatarVersion: null }),
+  getCustomerDefaultAddress: async () => null, getCustomerAvatar: vi.fn(), updateCustomerSettings: vi.fn(),
+  saveCustomerDefaultAddress: vi.fn(), deleteCustomerDefaultAddress: vi.fn(), uploadCustomerAvatar: vi.fn(), deleteCustomerAvatar: vi.fn(),
+}))
 let root: Root, node: HTMLDivElement
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); auth.signedIn = true; auth.role = 'CUSTOMER'

@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { getShipments } from '../../api/endpoints/shipments'
 import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
+import { useCustomerIdentity } from './customer-identity'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
 import deliveryArtwork from '../../assets/delivery-parcels.webp'
 import './customer-home.css'
@@ -18,7 +19,8 @@ interface OverviewOrders {
 
 export function CustomerOverviewPage() {
   const { user } = useAuth()
-  const name = user?.fullName?.trim() || 'bạn'
+  const identity = useCustomerIdentity()
+  const name = identity.fullName?.trim() || user?.fullName?.trim() || 'bạn'
   return <CustomerOverviewContent key={user?.id ?? 'signed-out'} name={name} />
 }
 

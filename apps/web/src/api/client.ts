@@ -9,6 +9,7 @@ interface RequestOptions extends RequestInit {
   token?: string | null
   timeoutMs?: number
   expectedStatus?: number
+  responseType?: 'json' | 'blob' | 'empty'
 }
 
 export class ApiError extends Error {
@@ -32,7 +33,7 @@ export async function apiClient<T>(
   if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
     throw new Error('VITE_API_URL is required for a production build')
   }
-  const { token: suppliedToken, headers, signal, timeoutMs = 15_000, expectedStatus, ...restOptions } = options
+  const { token: suppliedToken, headers, signal, timeoutMs = 15_000, expectedStatus, responseType = 'json', ...restOptions } = options
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
   const controller = new AbortController()
   // Token refresh cannot be aborted, so race the whole operation and guard late sends.
@@ -49,7 +50,7 @@ export async function apiClient<T>(
     const token = suppliedToken === undefined ? await readSessionToken() : suppliedToken
     if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
     const reqHeaders = new Headers(headers)
-    if (restOptions.body !== undefined && !reqHeaders.has('Content-Type')) reqHeaders.set('Content-Type', 'application/json')
+    if (restOptions.body !== undefined && !(restOptions.body instanceof FormData) && !reqHeaders.has('Content-Type')) reqHeaders.set('Content-Type', 'application/json')
     if (token) reqHeaders.set('Authorization', `Bearer ${token}`)
     const response = await fetch(url, { ...restOptions, headers: reqHeaders, signal: controller.signal })
     if (!response.ok) {
@@ -60,6 +61,8 @@ export async function apiClient<T>(
       throw new ApiError(response.status, typeof body.code === 'string' ? body.code : 'HTTP_ERROR', errors)
     }
     if (expectedStatus !== undefined && response.status !== expectedStatus) throw new ApiError(response.status, 'INVALID_RESPONSE')
+    if (responseType === 'empty') return undefined as T
+    if (responseType === 'blob') return await response.blob() as T
     try { return await response.json() as T }
     catch { throw new ApiError(response.status, 'INVALID_RESPONSE') }
   }

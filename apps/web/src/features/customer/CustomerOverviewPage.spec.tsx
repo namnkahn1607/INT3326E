@@ -235,7 +235,7 @@ describe('Shared Customer navigation', () => {
     expect(node.querySelector('header.customer-top-nav .pf-home-nav')).not.toBeNull()
     expect(node.querySelector('.customer-announcement')).toBeNull()
     expect(node.querySelector('.pf-home-footer')).not.toBeNull()
-    expect(node.querySelectorAll('.pf-home-footer-services')).toHaveLength(path === '/customer' ? 1 : 0)
+    expect(node.querySelectorAll('.pf-home-footer-services')).toHaveLength(['/customer', '/customer/profile'].includes(path) ? 1 : 0)
   })
 
   it('updates the active tab when following a navigation link', async () => {

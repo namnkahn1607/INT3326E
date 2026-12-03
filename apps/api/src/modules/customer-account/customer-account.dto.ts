@@ -2,6 +2,13 @@ import { invalidField } from '../shipments/dto/create-shipment.dto';
 
 export interface CustomerProfile { fullName: string; email: string; phone: string | null }
 export interface CustomerProfilePatch { fullName?: string; phone?: string | null }
+export interface CustomerSettings extends CustomerProfile {
+  companyName: string | null;
+  createdAt: string;
+  shipmentCount: number;
+  avatarVersion: string | null;
+}
+export interface CustomerSettingsPatch extends CustomerProfilePatch { companyName?: string | null }
 interface AdministrativeArea { code: number; name: string }
 export interface CustomerDefaultAddress {
   street: string;
@@ -39,6 +46,15 @@ export function parseCustomerProfilePatch(value: unknown): CustomerProfilePatch 
     patch.phone = body.phone === null ? null : text(body.phone, 'phone', 9, 16);
     if (patch.phone !== null && !/^\+?\d{9,15}$/.test(patch.phone)) invalidField('phone', 'Số điện thoại không hợp lệ');
   }
+  return patch;
+}
+
+export function parseCustomerSettingsPatch(value: unknown): CustomerSettingsPatch {
+  const body = object(value, 'body', ['fullName', 'phone', 'companyName']);
+  if (!Object.keys(body).length) invalidField('body', 'Cần có thông tin cần cập nhật');
+  const profile = Object.fromEntries(Object.entries(body).filter(([key]) => key !== 'companyName'));
+  const patch: CustomerSettingsPatch = Object.keys(profile).length ? parseCustomerProfilePatch(profile) : {};
+  if ('companyName' in body) patch.companyName = body.companyName === null ? null : text(body.companyName, 'companyName', 0, 100) || null;
   return patch;
 }
 

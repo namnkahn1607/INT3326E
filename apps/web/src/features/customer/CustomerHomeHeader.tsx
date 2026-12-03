@@ -1,9 +1,10 @@
-import { NavLink } from 'react-router'
+import { NavLink, useLocation } from 'react-router'
 import { useEffect, useRef } from 'react'
 import { Icon } from '../../components/ui/Icon'
 import { useAuth } from '../auth/useAuth'
 import { SessionControls } from '../auth/SessionControls'
 import { useCustomerNotifications } from './customer-notifications'
+import { useCustomerIdentity } from './customer-identity'
 import './customer-home.css'
 
 const items = [
@@ -14,9 +15,12 @@ const items = [
 
 export function CustomerHomeHeader() {
   const { user } = useAuth()
+  const identity = useCustomerIdentity()
+  const isProfile = useLocation().pathname === '/customer/profile'
   const { unreadCount } = useCustomerNotifications()
   const account = useRef<HTMLDetailsElement>(null)
-  const initials = (user?.fullName || user?.displayName || 'PF').split(/[\s@]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()
+  const accountName = identity.fullName || user?.fullName || user?.displayName || 'Tài khoản'
+  const initials = accountName.split(/[\s@]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase()
   function closeAccount() { account.current?.removeAttribute('open') }
   useEffect(() => {
     function outside(event: PointerEvent) {
@@ -45,8 +49,8 @@ export function CustomerHomeHeader() {
         <details ref={account} className="customer-account-menu" onKeyDown={event => {
           if (event.key === 'Escape') { closeAccount(); account.current?.querySelector('summary')?.focus() }
         }}>
-          <summary aria-label="Tài khoản" title={user?.displayName ?? 'Tài khoản'}><span className="customer-account-avatar" aria-hidden="true">{initials}</span><span className="customer-account-chevron" aria-hidden="true">▾</span></summary>
-          <div className="customer-account-panel"><strong>{user?.displayName ?? 'Tài khoản'}</strong>
+          <summary aria-label="Tài khoản" title={accountName}><span className={'customer-account-avatar' + (isProfile ? ' is-active' : '')} aria-hidden="true">{identity.avatarUrl ? <img src={identity.avatarUrl} alt="" /> : initials}</span><span className="customer-account-chevron" aria-hidden="true">▾</span></summary>
+          <div className="customer-account-panel"><strong>{accountName}</strong>
             <NavLink to="/customer/profile" onClick={closeAccount}>Hồ sơ cá nhân</NavLink>
             <NavLink to="/customer/addresses" onClick={closeAccount}>Sổ địa chỉ mặc định</NavLink>
             <SessionControls />

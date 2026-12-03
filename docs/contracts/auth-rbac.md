@@ -2,11 +2,13 @@
 
 ## Customer tự phục vụ — bổ sung 04/12/2026
 
-`/v1/customers/me`, `/v1/customers/me/default-address`,
+`/v1/customers/me`, `/v1/customers/me/settings`, `/v1/customers/me/avatar`, `/v1/customers/me/default-address`,
 `/v1/notifications/unread-count` và `/v1/notifications/read-receipts` đều yêu
 cầu Firebase hợp lệ, role CUSTOMER và BusinessUserGuard. UID/Customer ID lấy
 từ phiên đã xác minh; không nhận tham số chọn người dùng khác. Body chỉ cho
 phép trường được công bố; PATCH hồ sơ không sửa email, UID hoặc role.
+Ảnh chỉ đọc/thay/xóa qua tài khoản hiện tại, không có URL công khai. Mật khẩu
+được xác thực lại và đổi trực tiếp qua Firebase; API không lưu mật khẩu.
 
 Receipt chỉ được tạo cho thông báo thuộc Customer hiện tại. Một batch chứa
 ID ngoài quyền hoặc không tồn tại trả cùng 404, không ghi phần hợp lệ còn lại.

@@ -1,5 +1,17 @@
 # Danh sách tính năng và trạng thái
 
+## Hồ sơ Customer và backend — 04/12/2026
+
+Đã triển khai local giao diện hồ sơ theo mẫu với sidebar hai tab, sửa thông
+tin cá nhân/tên cửa hàng, upload/xóa ảnh và địa chỉ lấy hàng kèm tọa độ qua API.
+Đổi mật khẩu dùng Firebase xác thực lại; không giả trạng thái SĐT đã xác thực.
+SQL 004 bổ sung settings/ảnh riêng tư, chưa áp dụng Cloud. Không can thiệp gán đơn.
+[Phạm vi và triển khai](features/customer-profile.md).
+Kiểm liên quan local: 95 test API Customer qua Nest HTTP/PGlite với Firebase
+fixture, 103 test web; typecheck API/web và lint web đạt. DOM desktop gọn
+trong viewport; mobile 390px không tràn ngang. Không chụp ảnh minh chứng.
+Chưa chạy lại kiểm tổng thể theo yêu cầu người dùng; chưa nghiệm thu Cloud.
+
 ## Customer API tự phục vụ — 04/12/2026
 
 Đã triển khai API hồ sơ, địa chỉ mặc định, unread count/receipt và tìm đơn theo

@@ -46,6 +46,297 @@
     }
   ],
   "paths": {
+    "/customers/me/settings": {
+      "get": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Read own profile settings and real shipment count",
+        "operationId": "getCustomerSettings",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "CUSTOMER only, scoped to authenticated business user. No query parameters accepted. Requires SQL 004.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid/unknown fields or query"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business linkage required"
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Update own name, phone or company",
+        "operationId": "patchCustomerSettings",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "CUSTOMER only, scoped to authenticated business user. No query parameters accepted. Requires SQL 004.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid/unknown fields or query"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business linkage required"
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerSettingsPatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/me/avatar": {
+      "get": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Read own private sanitized avatar",
+        "operationId": "getCustomerAvatar",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "CUSTOMER only, scoped to authenticated business user. No query parameters accepted. Requires SQL 004.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "nosniff"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid/unknown fields or query"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business linkage required"
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "404": {
+            "description": "Avatar absent"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Replace own avatar with a sanitized 256x256 WebP",
+        "operationId": "putCustomerAvatar",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "CUSTOMER only, scoped to authenticated business user. No query parameters accepted. Requires SQL 004.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAvatarVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid/unknown fields or query"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business linkage required"
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "413": {
+            "description": "Upload exceeds 2 MiB"
+          },
+          "415": {
+            "description": "Unsupported MIME type"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerAvatarUpload"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Delete own avatar and keep company settings",
+        "operationId": "deleteCustomerAvatar",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "CUSTOMER only, scoped to authenticated business user. No query parameters accepted. Requires SQL 004.",
+        "responses": {
+          "400": {
+            "description": "Invalid/unknown fields or query"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business linkage required"
+          },
+          "503": {
+            "description": "Database unavailable"
+          },
+          "204": {
+            "description": "Deleted or already absent; no body",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/customers/me": {
       "get": {
         "tags": [
@@ -1927,6 +2218,100 @@
       }
     },
     "schemas": {
+      "CustomerSettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fullName",
+          "email",
+          "phone",
+          "companyName",
+          "createdAt",
+          "shipmentCount",
+          "avatarVersion"
+        ],
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shipmentCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "avatarVersion": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "CustomerSettingsPatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [],
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^\\+?[0-9]{9,15}$"
+          },
+          "companyName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 100,
+            "description": "Trimmed; empty clears the value."
+          }
+        },
+        "minProperties": 1
+      },
+      "CustomerAvatarVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "avatarVersion"
+        ],
+        "properties": {
+          "avatarVersion": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "CustomerAvatarUpload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "file"
+        ],
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "description": "Single JPEG/PNG/WebP image, maximum 2 MiB and 16,777,216 pixels; no animation. Re-encoded without EXIF."
+          }
+        }
+      },
     "CustomerSelfProfile": {
       "type": "object",
       "additionalProperties": false,

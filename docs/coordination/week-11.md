@@ -256,3 +256,16 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   OpenAPI đạt 12 mẫu kiểm JSON Schema. Chưa nghiệm thu PostgreSQL server/Cloud.
 - Hồi quy web → Nest HTTP/PGlite đạt 19/19, Firebase fixture; chưa nối adapter
   frontend mới hoặc chạy SQL 003 trên database dùng chung.
+
+## Hồ sơ Customer và backend — 04/12/2026
+
+- Giao diện hồ sơ hai tab, địa chỉ mặc định nằm trong thông tin cá nhân;
+  sửa hồ sơ/tên cửa hàng, ảnh đại diện và địa chỉ/tọa độ đều nối API.
+- Thêm SQL 004, xử lý ảnh WebP riêng tư bằng sharp; đổi mật khẩu qua Firebase
+  xác thực lại. Không đổi module phân công hoặc can thiệp agent gán đơn.
+- Kiểm local: 95 API Customer qua Nest HTTP/PGlite/Firebase fixture và 103 web;
+  typecheck API/web, lint web đạt. DOM desktop không cuộn, mobile 390px không tràn.
+  Không chụp ảnh; chỉ chạy kiểm tra liên quan theo yêu cầu người dùng.
+- Chưa áp dụng SQL 004 hoặc nghiệm thu Auth/Cloud thật. Chưa chạy lại
+  `npm run check` tổng thể; giữ làm lượt kiểm cuối khi người dùng yêu cầu.
+  [Phạm vi và triển khai](../features/customer-profile.md).

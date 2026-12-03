@@ -13,6 +13,12 @@ const api = vi.hoisted(() => ({ id: 'customer-a', create: vi.fn(), value: null a
     divisions: { province: { code: 1, name: 'Hà Nội' }, district: { code: 5, name: 'Cầu Giấy' }, ward: { code: 160, name: 'Quan Hoa' } } } }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: api.id, displayName: 'Phương Em', email: 'pe@example.invalid' } }) }))
 vi.mock('../../api/endpoints/shipments', () => ({ createShipment: api.create }))
+vi.mock('../../api/endpoints/customer-account', () => ({
+  getCustomerSettings: async () => ({ fullName: 'Phương Em', email: 'pe@example.invalid', phone: null, companyName: null,
+    createdAt: '2026-01-02T00:00:00.000Z', shipmentCount: 0, avatarVersion: null }),
+  getCustomerDefaultAddress: async () => null, getCustomerAvatar: vi.fn(), updateCustomerSettings: vi.fn(),
+  saveCustomerDefaultAddress: vi.fn(), deleteCustomerDefaultAddress: vi.fn(), uploadCustomerAvatar: vi.fn(), deleteCustomerAvatar: vi.fn(),
+}))
 vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSave }: {
   value: ShipmentAddressValue; onSave: (value: ShipmentAddressValue) => void
 }) => { api.value = value; return <button onClick={() => onSave(api.address)}>Lưu địa chỉ đã chọn</button> } }))
