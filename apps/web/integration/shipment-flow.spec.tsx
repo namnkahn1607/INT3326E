@@ -280,21 +280,24 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
 
     await mount('/driver', 'driver1')
     await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
-    expect(node.textContent).not.toContain(target.trackingNumber)
+    expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(target.trackingNumber)
+    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain(target.trackingNumber))
     await fill('trackingNumber', '  ' + target.trackingNumber.toLowerCase() + '  ')
     await click('Tìm đơn')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
     const lookup = '/v1/shipments?limit=20&trackingNumber=' + target.trackingNumber
-    expect(requests.at(-1)).toMatchObject({ method: 'GET', path: lookup, status: 200 })
+    expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
     await follow('Xem đơn')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
     await fill('trackingNumber', target.trackingNumber); await click('Tìm đơn')
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với mã vận đơn'))
-    expect(requests.at(-1)).toMatchObject({ method: 'GET', path: lookup, status: 200 })
+    expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()
+    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.'))
+    expect(node.textContent).not.toContain(target.trackingNumber)
   })
 
   it('shows delivered orders in Customer history and the same lifecycle to Customer and Admin', async () => {
