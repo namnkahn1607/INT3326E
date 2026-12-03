@@ -329,9 +329,9 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     const orders = vi.mocked(getShipments)
     orders.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
     await tick(30_000)
-    expect([...node.querySelectorAll('.driver-gps button')].map(button => button.textContent)).toEqual(['Thử lại định vị'])
+    expect([...node.querySelectorAll('.driver-gps-feedback button')].map(button => button.textContent)).toEqual(['Thử lại định vị'])
     await tick(30_000)
-    expect([...node.querySelectorAll('.driver-gps button')].map(button => button.textContent)).toEqual(['Thử lại kiểm tra đơn'])
+    expect([...node.querySelectorAll('.driver-gps-feedback button')].map(button => button.textContent)).toEqual(['Thử lại kiểm tra đơn'])
     expect(locate).toHaveBeenCalledTimes(1)
     expect(sendLocation).not.toHaveBeenCalled()
 

@@ -19,7 +19,7 @@ async function readActiveShipments(status: ActiveStatus, signal: AbortSignal) {
   const shipments = new Map<string, ShipmentResponse>()
   let cursor: string | undefined
   do {
-    const page = await getShipments({ status, limit: 100, cursor }, signal)
+    const page = await getShipments({ status, limit: 100, cursor, driverView: 'active' }, signal)
     signal.throwIfAborted()
     for (const shipment of page.data) {
       if (shipment.status === status) shipments.set(shipment.id, shipment)

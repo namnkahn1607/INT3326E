@@ -345,7 +345,8 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
     const nextPage = requests.find(({ path }) => path.startsWith('/v1/shipments/search?limit=20&cursor='))!
     const cursor = new URL(nextPage.path, server.base).searchParams.get('cursor')!
-    await expect(getShipments({ search: 'thi anh', cursor })).rejects.toMatchObject({ status: 400 })
+    await expect(getShipments({ search: 'thi anh', driverView: 'active', cursor })).rejects.toMatchObject({ status: 400 })
+    await expect(getShipments({ search: 'ha noi', driverView: 'history', cursor })).rejects.toMatchObject({ status: 400 })
     await expect(getShipments({ cursor })).rejects.toMatchObject({ status: 400 })
     await expect(apiClient('/shipments/search?search=thi+anh', {
       method: 'POST', body: JSON.stringify({ search: 'thi anh' }), expectedStatus: 200,
@@ -376,7 +377,7 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await mount('/driver', 'driver2')
     await fill('search', 'thi anh'); await click('Tìm đơn')
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
-    expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=20', status: 200 })
+    expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=20&driverView=active', status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()
     await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.'))
     expect(node.textContent).not.toContain(target.trackingNumber)

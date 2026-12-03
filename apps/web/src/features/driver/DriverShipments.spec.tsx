@@ -105,7 +105,7 @@ describe('Driver assigned shipments (mock API)', () => {
 
   it('uses server scope without Firebase UID filters and links real shipment IDs', async () => {
     await mount('/driver')
-    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'active' }, expect.any(AbortSignal))
+    expect(getShipments).toHaveBeenCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'active' }, expect.any(AbortSignal))
     expect(node.textContent).toContain(assigned.trackingNumber)
     expect(node.querySelector('a[href="/driver/shipments/' + assigned.id + '"]')).not.toBeNull()
     expect(node.textContent).not.toContain('Danh sách đơn chưa được kết nối')

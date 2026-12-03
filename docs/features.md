@@ -166,11 +166,6 @@ với Auth/API và tọa độ giả lập. `npm run check` đạt với 1.372 c
 môi trường riêng được bỏ qua. Còn kiểm trên Hosting và điện thoại thật.
 [Hành vi GPS](features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
-UI02 ngày 03/12/2026: Driver tìm đơn theo mã vận đơn đầy đủ, kết hợp với bộ
-lọc trạng thái. Đạt local với 18/18 ca web Nest/PGlite và 3/3 kịch bản Edge
-với Auth/API giả lập ở 320, 390 và 1440 px. Còn nghiệm thu trên Hosting.
-[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-theo-mã-vận-đơn).
-
 AC07/UI02 ngày 03/12/2026: Driver có thể chọn nhanh lý do giao thất bại hoặc
 nhập lý do khác. Kiểm tra local đạt 38/38 ca Driver UI và adapter với API giả lập.
 Edge local đạt 54/54 kịch bản với Auth/API giả lập, gồm ca chọn bằng bàn phím

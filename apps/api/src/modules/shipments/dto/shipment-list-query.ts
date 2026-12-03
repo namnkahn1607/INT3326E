@@ -50,11 +50,9 @@ export function parseShipmentSearch(body: unknown): string {
 }
 
 export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser, driverSearch?: string): ShipmentListQuery {
-  const allowed = ['limit', 'cursor', 'status', 'trackingNumber'];
+  const allowed = ['limit', 'cursor', 'status', 'trackingNumber', 'driverView'];
   if (driverSearch === undefined) allowed.push('search');
   if (Object.keys(raw).some(key => !allowed.includes(key))) {
-export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser): ShipmentListQuery {
-  if (Object.keys(raw).some(key => !['limit', 'cursor', 'status', 'trackingNumber', 'search', 'driverView'].includes(key))) {
     invalidField('query', 'Tham số truy vấn không được hỗ trợ');
   }
   let limit = 20;

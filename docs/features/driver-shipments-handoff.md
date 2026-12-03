@@ -1,30 +1,15 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
-Trên thanh đầu trang Driver, biểu tượng hộp dẫn đến danh sách đơn và biểu tượng
-ghim dẫn đến phần GPS. Bấm ảnh đại diện để mở menu tài khoản với lựa chọn
-giao diện và nút **Đăng xuất**. Ảnh lấy từ hồ sơ Firebase của tài xế. Khi chưa
-có ảnh HTTPS hoặc ảnh tải lỗi, nút hiển thị chữ cái và màu theo tài khoản.
+Thanh đầu trang Driver dùng nút ghim để bật/tắt GPS; khi còn đơn đang giao,
+nút bị khóa. Lỗi GPS và nút thử lại nằm dưới thanh đầu trang khi cần. Không
+còn shortcut Đơn hàng/GPS cũ hoặc nút bảng màu/đăng xuất tách riêng.
+Bấm ảnh đại diện để mở menu tài khoản: Hệ thống, Express · Sáng,
+Midnight · Tối và Đăng xuất. Ảnh lấy từ Firebase sau khi backend xác minh
+đúng tài khoản Driver; thiếu ảnh HTTPS hoặc ảnh lỗi thì dùng chữ cái/màu.
 
-Logo chữ **ParcelFlow** trên thanh đầu trang đổi màu theo chế độ sáng hoặc tối.
-Nhãn **CỔNG TÀI XẾ** nằm ngay dưới logo và căn theo mép trái của chữ ParcelFlow.
-Trên màn hình hẹp, các nút trên thanh công cụ xuống hàng khi cần thêm chỗ.
-
-Từ 03/12/2026, thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn,
-ghim để đến phần GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất.
-
-Thanh đầu trang dùng ghim để bật hoặc tắt chia sẻ GPS, bảng màu để đổi giao
-diện và cửa có mũi tên để đăng xuất. Danh sách **Đơn được phân công** nằm trong
-nội dung trang tổng quan. Nút ghim có trên tổng quan và chi tiết đơn, hiển thị
-khóa khi còn đơn đang giao.
-Thông báo lỗi GPS và nút thử lại hiện bên dưới thanh đầu trang khi cần.
-Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và
-mặt trăng cho **Midnight · Tối**, có dấu tích ở lựa chọn hiện tại. Các nút có
-nhãn khi rê chuột và khi dùng trình đọc màn hình. Có thể mở bộ chọn bằng
-Enter, dùng Tab để đến từng lựa chọn và Escape để đóng.
-
-Giao diện mặc định theo **Hệ thống**. Tài xế có thể chọn **Express · Sáng**
-hoặc **Midnight · Tối**. Trình duyệt lưu lựa chọn và menu đánh dấu chế độ hiện
-tại. Dùng Enter để mở menu, Tab để đến từng nút và Escape để đóng.
+Logo ParcelFlow đổi theo sáng/tối, nhãn CỔNG TÀI XẾ nằm dưới và căn trái.
+Các điều khiển có vùng bấm tối thiểu 44px. Dùng Enter mở menu, Tab chọn
+và Escape đóng. Lựa chọn giao diện được lưu trên trình duyệt.
 
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm
@@ -39,8 +24,6 @@ Phạm vi do người dùng yêu cầu trực tiếp; [spec, D1–D5](driver-gps
 [plan](driver-gps/plan.md), [checklist](driver-gps/checklist.md)
 và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
-## Tìm đơn được phân công
-
 ## Thỏ Giao Hàng
 
 - Mở `/driver` để xem lời chào theo giờ thiết bị. Từ 18:00 đến trước 05:00,
@@ -53,20 +36,16 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
   hoặc đánh dấu đã xem ngay tại thông báo. Cảnh chuyển động nhẹ khi xuất hiện
   và đứng yên nếu thiết bị bật giảm chuyển động.
 
-## Tìm đơn theo mã vận đơn
+## Tìm đơn được phân công
 
-Trong **Đơn được phân công**, nhập mã vận đơn đầy đủ hoặc một phần địa chỉ
-lấy hàng, địa chỉ giao hàng hay tên người nhận, rồi bấm **Tìm đơn** hoặc Enter.
-Có thể gõ có dấu hoặc không dấu, ví dụ `duong so 7` cho `Đường Số 7`. Hệ thống
-tìm trên toàn bộ đơn được giao cho tài xế và áp dụng bộ lọc trạng thái đang
-chọn. Dùng **Trang tiếp** để xem thêm kết quả hoặc **Xóa tìm kiếm** để quay về
-trang đầu của danh sách với bộ lọc trạng thái hiện tại.
-
-Trong mỗi tab **Đơn hàng**, dán hoặc nhập mã đầy đủ rồi bấm **Tìm đơn**
-hoặc Enter. Hệ thống bỏ khoảng trắng ở hai đầu, đổi chữ thường thành chữ hoa
-và tìm qua API trên toàn bộ đơn được gán cho tài xế. Nếu đang lọc trạng thái,
-đơn cũng phải khớp trạng thái đã chọn. Bấm **Xem đơn** để mở chi tiết hoặc
-**Xóa tìm kiếm** để quay về danh sách ở trang đầu và giữ bộ lọc trạng thái.
+Tab Đơn đang xử lý và Lịch sử tìm theo mã đầy đủ hoặc một phần địa chỉ
+lấy/giao, tên người nhận, có dấu hoặc không dấu. Kết quả chỉ thuộc tài xế,
+khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ khóa/tab phải
+đặt lại cursor. Dùng Trang tiếp hoặc Xóa tìm kiếm để quay về trang đầu.
+Tab Đơn được gán tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề nghị mới
+mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
+Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc đủ các trang;
+đổi tab không làm mất hoặc tạo lại luồng đọc chung này.
 
 ## Đã làm
 
