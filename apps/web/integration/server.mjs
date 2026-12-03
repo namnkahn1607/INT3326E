@@ -10,6 +10,7 @@ const { AppModule } = requireApi('./dist/app.module.js')
 const { configureApp } = requireApi('./dist/config/app.config.js')
 const { FIREBASE_AUTH } = requireApi('./dist/modules/auth/providers/firebase-auth.provider.js')
 const { USER_DATABASE } = requireApi('./dist/modules/users/user-database.provider.js')
+const { AUTO_DISPATCH_RUNTIME, AutoDispatchService } = requireApi('./dist/modules/auto-dispatch/auto-dispatch.service.js')
 
 export const userId = n => 'usr_' + String(n).padStart(26, '0')
 const users = {
@@ -17,7 +18,7 @@ const users = {
   driver1: [3, 'DRIVER'], driver2: [4, 'DRIVER'], admin: [5, 'ADMIN'],
 }
 
-export async function startServer() {
+export async function startServer(autoDispatch = false) {
   const database = new PGlite()
   let app
   let failAssignment = false
@@ -56,6 +57,7 @@ export async function startServer() {
       "driverId" text PRIMARY KEY REFERENCES users(id), lat double precision,
       lng double precision, "receivedAt" timestamptz, "clientTimestamp" timestamptz
     )`)
+    if (autoDispatch) await database.exec(await readFile(resolve(process.cwd(), '../../packages/database/sql/003-auto-dispatch.sql'), 'utf8'))
     for (const [uid, [n, role]] of Object.entries(users)) {
       await query('INSERT INTO users (id,"firebaseUid",email,name,role) VALUES ($1,$2,$3,$4,$5)',
         [userId(n), uid, `${uid}@example.com`, uid, role])
@@ -73,17 +75,23 @@ export async function startServer() {
           ? { disabled: false, email: registrationEmail, customClaims: registrationClaims }
           : { disabled: false, customClaims: { role: claims(uid).role } },
         setCustomUserClaims: async (uid, value) => { if (uid !== registrationUid) throw new Error('Unexpected registration identity'); registrationClaims = value },
-      }).overrideProvider(USER_DATABASE).useValue(adapter).compile()
+      }).overrideProvider(USER_DATABASE).useValue(adapter)
+      .overrideProvider(AUTO_DISPATCH_RUNTIME).useValue(autoDispatch).compile()
     app = module.createNestApplication({ logger: false })
     configureApp(app)
     await app.listen(0, '127.0.0.1')
+    if (autoDispatch) app.get(AutoDispatchService).onModuleDestroy()
     return {
       base: `${await app.getUrl()}/v1`,
       query,
       failNextAssignment: () => { failAssignment = true },
       reset: async () => {
         failAssignment = false
-        await query('TRUNCATE idempotency_requests, notifications, shipment_status_events, shipments')
+        await query('TRUNCATE ' + (autoDispatch ? 'auto_dispatch_offers, auto_dispatch_decisions, driver_dispatch_availability, ' : '') + 'idempotency_requests, notifications, shipment_status_events, shipments')
+        if (autoDispatch) {
+          await query('UPDATE auto_dispatch_policy SET enabled=false,"updatedByUserId"=NULL,"cursorCreatedAt"=NULL,"cursorShipmentId"=NULL')
+          await query('DELETE FROM current_locations')
+        }
         await query('DELETE FROM users WHERE "firebaseUid" = $1', [registrationUid])
         registrationClaims = {}
       },

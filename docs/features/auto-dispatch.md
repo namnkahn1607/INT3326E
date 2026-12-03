@@ -1,0 +1,134 @@
+# Tự động phân công
+
+Phạm vi 04/12/2026: backend điều phối và điều khiển Admin. Không sửa UI Driver,
+bộ lấy/gửi GPS, Worker hoặc cấu hình Cloud. Dùng thuật toán thuần, không dùng AI.
+Chỉ nghiệm thu local; chưa triển khai Cloud.
+
+## Một luồng đề nghị và quyết định
+
+`CREATED → đề nghị PENDING → quyết định accept → ASSIGNED`.
+
+- **AUTO:** backend tự đặt cờ nhận qua cùng hàm xử lý quyết định. Đề nghị lưu
+  ACCEPTED, responseSource=AUTO cùng transaction với phân công.
+- **CONFIRM:** đợi lựa chọn tài xế tối đa 30 giây, responseSource=DRIVER. Chỉ
+  khi nhận hợp lệ mới có sự kiện ASSIGNED, thông báo Customer và audit.
+- **PAUSED:** không nhận đơn mới; các đơn đã nhận giữ nguyên.
+- `sharingLocation` độc lập với mode; false loại khỏi tự gán ngay khi PATCH
+  thành công, kể cả GPS cũ còn mới. Backend không bật quyền vị trí thay Driver.
+- Chưa có bản ghi sẵn sàng: mặc định không nhận tự động. Từ chối/hết hạn giữ
+  đơn CREATED và tìm người khác ở lượt quét tiếp theo. Không mời lại cùng tài xế
+  cho cùng đơn sau REJECTED/EXPIRED; Admin vẫn có thể phân công thủ công.
+- Chuyển mode/tắt chia sẻ làm đề nghị cũ không nhận được; scanner dọn thành
+  CANCELLED. Admin tắt policy sẽ hủy toàn bộ đề nghị đang chờ ngay.
+
+GPS client và thời điểm nhận đều mới trong 30 giây, không nhận mẫu tương lai.
+Khoảng cách Haversine tới điểm lấy tối đa 5.000 m (đường chim bay). Tổng đơn
+ASSIGNED/PICKED_UP cộng đề nghị giữ chỗ phải dưới 3 trước khi tạo đề nghị mới.
+Lease sẵn sàng 45 giây. Ưu tiên khoảng cách, số đơn, lần gán trước lâu nhất rồi ID.
+
+Mỗi tài xế/đơn chỉ có một đề nghị PENDING. Scanner xử lý tối đa 20 đơn/lượt với
+con trỏ quay vòng, tránh đơn chưa có người nhận chặn các đơn sau. Policy row khóa
+các lượt quét/quyết định giữa nhiều instance; shipment/driver row khóa trước khi
+kiểm tra lại chế độ, GPS và tải. Manual assignment dùng cùng khóa Driver, vẫn
+được ghi đè trước pickup; giới hạn tải 3 chỉ áp dụng tự động.
+
+Sự kiện, thông báo, audit và trạng thái commit cùng transaction. Mất phản hồi
+commit: đọc trạng thái đã lưu, không tự gán lại. Replay quyết định giống nhau
+trả kết quả cũ; quyết định ngược lại trả 409. Phản hồi tạo đơn idempotent giữ
+snapshot CREATED ban đầu; danh sách/chi tiết đọc trạng thái hiện tại.
+
+## API Admin
+
+Firebase Auth + ADMIN + business mapping; tất cả response no-store, HTTP 200.
+
+| Method/path dưới `/v1` | Hợp đồng |
+| --- | --- |
+| GET `/admin/auto-dispatch` | enabled, runtimeEnabled, updatedByUserId, updatedAt, rules |
+| PATCH `/admin/auto-dispatch` | Body chỉ `{ "enabled": true/false }`; trả policy |
+| POST `/admin/auto-dispatch/runs` | Body rỗng hoặc `{}`; trả status, assigned, offered, waiting |
+| GET `/admin/auto-dispatch/offers` | `{data:[...]}`: tối đa 20 đề nghị hợp lệ, cũ nhất trước |
+| GET `/admin/auto-dispatch/shipments/:id/candidates` | Tối đa 5 ứng viên theo GPS/tải, không giữ chỗ |
+
+Run status: COMPLETED / DISABLED / BUSY. `waiting` chỉ đếm đơn đã quét trong
+lượt này, không phải KPI toàn bộ hàng chờ. assigned gồm shipmentId, driverId,
+distanceMeters; offered gồm offerId, shipmentId, driverId, expiresAt. Preview là
+snapshot tham khảo; reservation, mode, GPS và tải được kiểm tra lại khi chạy.
+
+Admin → Phân công có **một nút Tự gán: Bật/Tắt** trên toolbar cạnh bộ lọc trạng
+thái. Bật chạy lượt đầu ngay, sau đó scanner tự xử lý; không có nút chạy riêng
+hay panel chiếm diện tích danh sách. Đọc policy mỗi 10 giây khi trang hiện,
+hỗ trợ sáng/tối và bàn phím. Lỗi dịch vụ tự động không khóa phân công thủ công.
+Bật/tắt theo trạng thái server; timeout thì đọc lại, không tự PATCH lần nữa.
+API offers dành cho tích hợp/kiểm tra, chưa thêm danh sách chờ vào UI Admin.
+
+## API bàn giao để nối Driver — chưa sửa UI/GPS
+
+Chỉ DRIVER có business mapping. Không nhận driverId từ client; dùng danh tính
+đăng nhập. Response thành công HTTP 200.
+
+```text
+GET   /v1/driver/dispatch-availability
+PATCH /v1/driver/dispatch-availability
+      { "mode": "AUTO" | "CONFIRM" | "PAUSED", "sharingLocation": true | false }
+      → { mode, sharingLocation, available, expiresAt }
+
+GET   /v1/driver/dispatch-availability/offers
+      → { data: [{ offerId, shipmentId, trackingNumber, driverId, driverName,
+                   distanceMeters, expiresAt, pickupAddress, dropoffAddress }] }
+
+POST  /v1/driver/dispatch-availability/offers/:offerId/response
+      { "accept": true | false }
+      → { offerId, status: "ACCEPTED" | "REJECTED" }
+```
+
+- Client gia hạn PATCH khoảng 15 giây/lần khi sẵn sàng. Hết lease 45 giây tự
+  loại. Không tự đăng ký AUTO lúc đăng nhập; cần lựa chọn của tài xế.
+- Tắt GPS: gửi sharingLocation=false ngay cùng việc dừng lấy/gửi tọa độ, không
+  chỉ ngừng phát rồi chờ 30 giây. Nếu mất mạng, server chỉ biết qua lease/GPS
+  hết hạn; không cam kết loại ngay trước khi server nhận thông tin.
+- GPS khi chưa có đơn và UI ba chế độ do agent Driver hoàn thiện. Phần này
+  không tạo vị trí giả hay tự bật GPS, không thay pipeline GPS hiện có.
+- CONFIRM cần đọc đề nghị, hiển thị expiresAt từ server, gọi response theo lựa
+  chọn. 409 thì đọc lại; không tự nhận/đổi tài xế. Driver khác đoán ID nhận 404.
+- Runtime tắt không bật policy/chạy/nhận đề nghị được; vẫn có thể từ chối.
+- Body/query/ID sai: 400; auth: 401; role: 403; mapping: 409 USER_NOT_PROVISIONED;
+  đề nghị hết hiệu lực: 409 DISPATCH_OFFER_UNAVAILABLE; chủ policy hết quyền:
+  409 AUTO_DISPATCH_POLICY_INVALID; dependency: 503.
+
+## Triển khai do TV5 thực hiện
+
+1. Review và áp dụng `packages/database/sql/003-auto-dispatch.sql` một lần sau
+   001/002. API role cần SELECT/UPDATE policy, SELECT/INSERT/UPDATE availability
+   và offers, SELECT/INSERT decisions. Không sửa/xóa bảng đã chạy.
+2. Thêm biến cấu hình API `AUTO_DISPATCH_ENABLED=true` (mặc định false), deploy
+   API/web. Chưa cấu hình runtime thì Admin chỉ dùng được phân công thủ công.
+3. Scanner bắt đầu sau khởi động rồi mỗi 10 giây sau khi lượt trước hoàn thành;
+   tạo đơn cũng gọi quét sau commit. Scanner nền trên Cloud Run cần CPU luôn
+   được cấp và tối thiểu một instance, hoặc cơ chế gọi lịch riêng đã kiểm chứng.
+   Chỉ min instance mà CPU bị giới hạn ngoài request chưa đủ. Xem
+   [Cloud Run billing](https://docs.cloud.google.com/run/docs/configuring/billing-settings).
+4. Agent Driver nối API và phát GPS thật khi sẵn sàng, sau đó Admin bật policy.
+   Chưa nối Driver thì không có lease, đơn tiếp tục chờ; deploy backend chưa
+   đồng nghĩa hoàn thành luồng thật.
+5. Tắt policy/runtime để dừng; không xóa audit/đề nghị hoặc hủy đơn đã gán.
+
+## Kiểm chứng và giới hạn
+
+HTTP/SQL dùng Nest thật + PGlite, Firebase fixture, hai schema text/enum riêng.
+Kiểm ranking, quyền, opt-out, lease, tải, quyết định chung AUTO/CONFIRM, từ chối,
+hết hạn, manual override, rollback, mất phản hồi commit và idempotency. PGlite
+adapter tuần tự hóa kết nối; không coi đó là bằng chứng khóa PostgreSQL nhiều
+connection. UI có test hợp đồng và thao tác, kiểm trình duyệt với dữ liệu fixture.
+
+`npm run check` đạt local ngày 04/12/2026: 1.593 test đạt, 137 ca môi trường
+riêng bỏ qua (Worker/shared/load 201, health 2, API 676, web 714). Tích hợp web
+→ Nest → PGlite đạt 22/22, gồm ba ca mới cho nút tự gán. Có 81 test riêng của
+backend điều phối; web thêm 9 ca điều khiển và 10 ca hợp đồng. OpenAPI không có
+tham chiếu nội bộ bị thiếu. Build còn cảnh báo bundle web trên 500 kB đã có từ trước.
+
+Chrome fixture kiểm 390/768/1440px, sáng/tối, Space đổi trạng thái đúng một PATCH,
+focus quay về nút sau khi lưu, reduced-motion và không tràn ngang. Không có
+request GPS hay cập nhật chế độ Driver từ trang Admin này. [Ảnh và bằng chứng](../evidence/auto-dispatch/README.md).
+
+Còn nối Driver UI/GPS, nghiệm thu Cloud, concurrency PostgreSQL native và đo tải
+scanner. Không thay IAM, secret hoặc cấu hình Cloud SQL trong lượt này.

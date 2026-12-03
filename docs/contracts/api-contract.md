@@ -205,3 +205,7 @@ Bổ sung API đã triển khai `GET /v1/auth/me` (ba role) và `GET /v1/admin/m
 ### Review bổ sung Auth tuần 2
 
 API hiện trả ProblemDetails cho lỗi qua ApiExceptionFilter; không còn dùng lỗi Nest mặc định ở runtime AppModule. 401/403 giữ ý nghĩa xác thực/quyền; Firebase/SQL tạm lỗi hoặc chưa cấu hình trả 503. BusinessUserGuard trên vùng Shipment dùng UsersService để nối Firebase UID với user nghiệp vụ; thiếu/lệch linkage trả 409 USER_NOT_PROVISIONED. /auth/me và /admin/me không bắt buộc user SQL. OpenAPI đã ghi nhận các lỗi này. CORS cho Idempotency-Key. Xem docs/contracts/auth-rbac.md mục 12.6 về mapping schema, seed và cloud acceptance còn mở.
+
+## Nâng cấp tự động phân công (04/12/2026)
+
+ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định tắt, cần migration 003; chưa nghiệm thu Cloud.

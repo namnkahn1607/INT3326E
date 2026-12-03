@@ -1,6 +1,8 @@
 import type { Logger } from '@nestjs/common';
 
 export type DependencyStage =
+  | 'dispatch.run'
+  | 'customer.profile.read' | 'customer.profile.update' | 'customer.overview.read'
   | 'auth.verify-token' | 'auth.lookup-user' | 'database.idle' | 'users.lookup' | 'users.registration' | 'notifications.list' | 'locations.publish'
   | 'shipments.connect' | 'shipments.begin' | 'shipments.idempotency.claim' | 'shipments.clock'
   | 'shipments.idempotency.read' | 'shipments.idempotency.refresh' | 'shipments.build'
