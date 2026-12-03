@@ -106,6 +106,12 @@ Mỗi dòng là một tiêu chí nghiệm thu (AC) của đặc tả v1.4. Chỉ
 
 Trạng thái: `chưa có` · `đang làm` · `local` (đạt trên máy, PostgreSQL thật hoặc mock như ghi chú) · `cloud` (đạt trên môi trường Cloud, kèm revision).
 
+UI02 ngày 04/12/2026: **Thỏ Giao Hàng** trên tổng quan Driver đổi cảnh theo giờ
+thiết bị và trạng thái giao, chào kèm số đơn đang giao và chờ lấy từ API02.
+Thông báo đơn mới trong cổng Driver có hình linh vật và liên kết mở đơn.
+Đạt local với API/Auth giả lập, gồm ba cảnh trên Edge từ 320 đến 1440 px.
+Còn kiểm trên Hosting. [Hướng dẫn Driver](features/driver-shipments-handoff.md#thỏ-giao-hàng).
+
 TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
 `backend-service-00045-qwt` và `worker-service-00037-mzz`. Cửa sổ đo đủ 10 phút
 ở 62,5 event/s, API chấp nhận 37.500/37.500 request. **NF05 không đạt** với p95

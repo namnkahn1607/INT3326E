@@ -6,11 +6,13 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
 import { characterCount } from '../../utils'
+import { DriverCompanion } from './DriverCompanion'
 import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
+import { useDriverToday } from './useDriverToday'
 
-export function DriverShipments() {
+export function DriverShipments({ welcome }: { welcome?: { name: string; account: string } }) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
   const [searchDraft, setSearchDraft] = useState('')
   const [search, setSearch] = useState('')
@@ -19,6 +21,7 @@ export function DriverShipments() {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
   const [reload, setReload] = useState(0)
   const cursor = cursors.at(-1)
+  const today = useDriverToday(reload)
 
   function applySearch(value: string) {
     const keyword = value.trim()
@@ -34,12 +37,14 @@ export function DriverShipments() {
     setReload(previous => previous + 1)
   }
 
-  return <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
+  return <>
+    {welcome && <DriverCompanion {...welcome} groups={today.groups} />}
+    <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
     <div className="driver-panel-title">
       <span className="driver-glyph"><Icon name="box" /></span>
       <h2 id="driver-shipments-title">Đơn được phân công</h2>
     </div>
-    <DriverToday key={reload} />
+    <DriverToday today={today} />
     <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
       event.preventDefault()
       applySearch(searchDraft)
@@ -80,6 +85,7 @@ export function DriverShipments() {
       pageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
       onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
   </section>
+  </>
 }
 
 function ShipmentStops({ shipment }: { shipment: ShipmentResponse }) {

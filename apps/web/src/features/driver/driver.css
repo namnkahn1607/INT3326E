@@ -241,42 +241,85 @@
   background: var(--driver-tint);
 }
 .driver-assignment-notice p { margin: 0; font-weight: 650; }
+.driver-assignment-heading { display: flex; align-items: center; gap: 12px; }
+.driver-assignment-heading img { display: block; flex: none; border-radius: 12px; }
 .driver-assignment-notice ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 4px 0 8px; padding: 0; }
 .driver-assignment-notice a { display: inline-block; padding-block: 10px; color: var(--driver-accent); font-weight: 650; text-decoration: underline; }
 .driver-dashboard { display: grid; gap: 20px; padding: clamp(16px, 3vw, 40px); }
 .driver-overview { align-items: start; }
 .driver-welcome {
-  display: flex;
+  --companion-surface: light-dark(#fffaf4, #13242e);
+  --companion-border: light-dark(#eed9c7, #38505b);
+  --companion-ink: var(--driver-ink);
+  --companion-muted: var(--driver-muted);
+  --companion-accent: var(--driver-accent);
+  --companion-bubble: light-dark(#fffdf9, #1d353e);
+  display: grid;
+  grid-template: 'copy scene' auto 'message scene' auto / minmax(0, 1fr) minmax(0, 35%);
   align-items: center;
-  justify-content: space-between;
-  isolation: isolate;
-  min-height: 187px;
-  padding: clamp(18px, 4vw, 46px);
-  border: 1px solid var(--driver-line);
+  gap: 14px clamp(18px, 4vw, 56px);
+  padding: clamp(16px, 2.5vw, 32px);
+  border: 1px solid var(--companion-border);
   border-radius: 20px;
-  overflow: hidden;
   overflow-wrap: anywhere;
-  background: radial-gradient(ellipse at 85% 45%, var(--driver-wash), transparent 65%), var(--driver-tint);
+  color: var(--companion-ink);
+  background: radial-gradient(ellipse at right, var(--driver-wash), transparent 70%), var(--companion-surface);
 }
 
-.driver-welcome > div { min-width: 0; }
-.driver-eyebrow {
-  color: var(--driver-accent);
-  font-size: .75rem;
-  font-weight: 750;
-  letter-spacing: .14em;
-  margin-bottom: 7px;
+.driver-welcome[data-scene='night'] {
+  --companion-border: #3f5376;
+  --companion-ink: #fff7ee;
+  --companion-muted: #c5d2e9;
+  --companion-accent: #ffd492;
+  --companion-bubble: #1b2c4a;
+  background: radial-gradient(ellipse at right, #233d65, #111d36 75%);
 }
+
+.driver-welcome-copy { grid-area: copy; align-self: end; }
 
 .driver-welcome h1 {
-  font-size: clamp(1.75rem, 3.35vw, 3rem);
+  font-size: clamp(1.5rem, 3.35vw, 3rem);
   line-height: 1.15;
   letter-spacing: -.045em;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
 }
 
-.driver-welcome p:last-child { color: var(--driver-muted); }
-.driver-welcome-art { flex: none; width: min(32%, 270px); margin-block: -30px; object-fit: contain; }
+.driver-welcome-account, .driver-companion-reminder { color: var(--companion-muted); font-size: .875rem; }
+.driver-companion-message {
+  grid-area: message;
+  align-self: start;
+  justify-self: start;
+  padding: 10px 14px;
+  border: 1px solid var(--companion-border);
+  border-radius: 4px 16px 16px;
+  background: var(--companion-bubble);
+  line-height: 1.45;
+}
+
+.driver-companion-name { color: var(--companion-accent, var(--driver-accent)); font-size: .8125rem; font-weight: 750; }
+.driver-companion-message [role='status'] { margin-top: 2px; }
+.driver-companion-reminder { margin-top: 4px; }
+.driver-companion-scene {
+  grid-area: scene;
+  justify-self: end;
+  width: 100%;
+  max-width: 350px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--companion-bubble);
+}
+
+.driver-companion-scene img { display: block; width: 100%; height: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .driver-companion-scene img { animation: driver-companion-settle 3.2s ease-in-out; }
+}
+
+@keyframes driver-companion-settle {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.045) translateY(-1%); }
+}
+
 .driver-panel {
   min-width: 0;
   padding: clamp(16px, 2.4vw, 26px);
@@ -474,8 +517,12 @@
 @media (max-width: 640px) {
   .driver-shipment-search { grid-template-columns: minmax(0, 1fr); }
   .driver-topbar-inner { column-gap: 12px; }
-  .driver-welcome { min-height: 147px; }
-  .driver-welcome-art { width: 28%; margin-inline-end: -10px; }
+  .driver-welcome {
+    grid-template: 'copy scene' auto 'message message' auto / minmax(0, 1fr) minmax(0, 42%);
+    gap: 12px;
+  }
+  .driver-welcome-copy { align-self: center; }
+  .driver-companion-message { justify-self: stretch; }
 }
 
 @media (width < 390px) {
@@ -489,7 +536,6 @@
 }
 
 @media (max-width: 360px) {
-  .driver-welcome-art { display: none; }
   .driver-shipment-controls { grid-template-columns: minmax(0, 1fr); }
   .driver-shipment-controls .btn { justify-self: start; }
 }

@@ -82,6 +82,15 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   bỏ qua. Còn kiểm trên Firebase Hosting và điện thoại thật.
   [Hành vi GPS](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
+## Thỏ Giao Hàng trên cổng Driver ngày 04/12/2026
+
+- Tổng quan Driver có cảnh chào ban ngày, cảnh chạy xe khi đang giao ban ngày
+  và cảnh dưới đèn đường buổi tối. Lời chào dùng giờ thiết bị và số đơn từ mục
+  Việc hôm nay. Thông báo phân công trong cổng Driver có hình linh vật.
+- Kiểm local với API/Auth giả lập trên Edge ở 320, 390 và 1440 px, gồm giờ tối
+  có đơn chờ lấy, buổi sáng đang giao, buổi chiều chưa có đơn và tùy chọn giảm
+  chuyển động. Còn kiểm trên Hosting.
+
 ## Báo đơn mới trên cổng Driver ngày 03/12/2026
 
 - Khi tài xế quay lại tab hoặc có mạng trở lại, danh sách tải lại trang đang
