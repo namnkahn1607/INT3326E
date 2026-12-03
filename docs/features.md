@@ -295,3 +295,7 @@ bản gốc trong DLQ, không đổi schema/IAM/secret, không deploy code API. 
 toàn repo đạt ngày 18/11 trên `c344f50` đã tích hợp `develop@ef93b55`
 (166 Worker/shared/load, 465 API, 584 web, 2 health;
 125 ca môi trường bỏ qua). Marker Customer/Admin còn thuộc checkpoint nhóm.
+
+## Nâng cấp điều phối tự động — 04/12/2026
+
+Backend/Admin dùng một luồng đề nghị → quyết định → phân công; hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có một nút tự gán trên toolbar, không thêm panel lớn. Đạt local: `npm run check` (1.593 test đạt, 137 ca môi trường riêng bỏ qua), tích hợp Nest/PGlite 22/22; Chrome fixture 390/768/1440px sáng/tối. Chưa nối UI/GPS Driver, chưa deploy Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).

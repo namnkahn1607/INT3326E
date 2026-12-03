@@ -16,6 +16,7 @@ import { useAdminFeed } from './useAdminFeed'
 import { sortAssignmentOrders } from './assignment-order-sort'
 import { useGpsClock } from '../../components/shipment/useGpsClock'
 import { gpsFreshness } from '../../components/shipment/gps-freshness'
+import { AutoDispatchControls } from './AutoDispatchControls'
 import './admin-api.css'
 import './admin-assignment.css'
 
@@ -55,11 +56,14 @@ function Assignment() {
   function closeReview() { setReview(null) }
   return <div className="admin-page admin-api-page admin-assignment-page">
     <div className="page-header"><h1 className="page-title">Phân công tài xế</h1>
+      <div className="assignment-toolbar">
+      <AutoDispatchControls disabled={locked} onLock={setBusy} onChanged={() => { state.refresh(); directory.refresh() }} />
       <div className="assignment-status-filter">
         <label htmlFor="assignment-status">Trạng thái đơn</label>
         <select id="assignment-status" disabled={locked} value={status} onChange={event => { setStatus(event.target.value as 'CREATED' | 'ASSIGNED'); clear() }}>
           <option value="CREATED">Chờ phân công</option><option value="ASSIGNED">Đã phân công — có thể gán lại</option>
         </select>
+      </div>
       </div>
     </div>
     {notice && <p className="admin-api-message assignment-success" role="status">{notice}</p>}

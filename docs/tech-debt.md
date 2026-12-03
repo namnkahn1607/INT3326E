@@ -15,3 +15,9 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 | 30/11/2026 | Triển khai | Chưa đủ nghiệm thu rollback và restore SQL | Có bằng chứng đổi traffic API ngày 01/12 trong [biên bản](evidence/api-rollback-2026-12-01.md), còn thiếu smoke nghiệp vụ sau rollback và chưa restore SQL | Chưa chứng minh luồng nghiệp vụ hoạt động sau khôi phục | Tuần 11 (TV5), cùng TV6 kiểm sau phục hồi |
 | 14/11/2026 | Cloud | Subscription thử nghiệm tuần 4 `int3326e_subcription` | Người thực hiện xác nhận đã xóa topic thử nghiệm `int3326e_pubsub` trên GCP. Trạng thái subscription cần xác nhận riêng | Còn tài nguyên thử nghiệm nếu subscription vẫn tồn tại | Khi TV5 dọn GCP |
 | 14/11/2026 | Test | Test PostgreSQL thật bị bỏ qua khi thiếu biến môi trường, `npm run check` vẫn báo đạt | Không có DB trong máy mọi người | Lỗi SQL thật không bị phát hiện | Khi có CI với service PostgreSQL |
+
+## Tự động phân công — 04/12/2026
+
+- Chưa nối UI/GPS Driver với chế độ nhận đơn và gia hạn lease; trước khi nối thì đơn tự gán tiếp tục chờ. Agent Driver phụ trách, xem [bàn giao](features/auto-dispatch.md).
+- Chưa nghiệm thu nhiều connection trên PostgreSQL native, đo tải scanner hoặc Cloud Run scheduler/CPU. PGlite tuần tự không chứng minh khóa giữa instance. TV5/QA cần kiểm trước khi bật production.
+- Mỗi cặp đơn/tài xế đã từ chối hoặc hết hạn không được mời lại tự động; nếu chỉ có một người thì đơn chờ Admin xử lý. Chính sách cooldown/re-offer để sau.

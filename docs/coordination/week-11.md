@@ -237,3 +237,7 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Kiểm local: `npm run check` đạt (Worker 201, e2e 2, API 503, web 663; tổng 1.369 test đạt). Có 137 test cần PostgreSQL/Firebase emulator bị bỏ qua vì chưa cấu hình môi trường này.
 - `npm run test:integration --workspace=@parcelflow/web` đạt 18/18 với Nest HTTP và SQL cô lập, Firebase fixture. Không dùng kết quả này thay nghiệm thu Cloud hay điện thoại thật.
 - NF05 vẫn không đạt ngưỡng p95 150 ms; tải đỉnh NF02 và các mục chưa đo vẫn giữ kết luận trong bảng NFR.
+
+## Tự động phân công — Tuấn, 04/12/2026
+
+Phạm vi nâng cấp theo người dùng: backend và Admin; giữ UI/GPS Driver cho agent khác. Một luồng đề nghị và quyết định chung cho AUTO/CONFIRM; PAUSED và tắt chia sẻ loại khỏi tự gán. Admin chỉ có một nút tự gán trên toolbar. `npm run check` đạt local (1.593 test đạt, 137 ca môi trường riêng bỏ qua); tích hợp Nest/PGlite 22/22; Chrome fixture 390/768/1440px sáng/tối, bàn phím và reduced-motion đạt. [Bàn giao](../features/auto-dispatch.md) gồm API, migration 003 và runtime. Chưa triển khai Cloud; cần agent Driver nối và TV5 cấu hình rồi nghiệm thu thật.
