@@ -77,3 +77,15 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
 - Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
   [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).
+
+## Kết quả đo tải GPS Cloud ngày 02–03/12/2026
+
+- LT01 ngày 02/12 đủ 2 phút khởi động và 10 phút đo với 500 Driver. Cửa sổ đo
+  có 37.500/37.500 accepted, p95 647,20 ms, NF05 chưa đạt.
+- LT02 ngày 03/12 phát tải từ 15:00 ICT trong 10 phút. API nhận 144.757 trên
+  166.637 request đã gửi, 13.364 lượt lên lịch bị bỏ, p95 2.657,31 ms. Backlog
+  cao nhất theo phút là 159 và về 0 lúc 15:13 ICT.
+- LT03 bắt đầu lúc 15:13:37 ICT sau khi backlog LT02 về 0, trên cùng revision
+  API và Worker. API nhận 42.329/42.797 request, 1.452 lượt bị bỏ, p95 khoảng
+  1,58 giây theo console k6. Backlog cao nhất 167 và về 0 lúc 15:24 ICT.
+  [Số liệu, kết luận và phần đối chiếu SQL còn thiếu](../evidence/gps-ingest-load/week-11-peak.md).

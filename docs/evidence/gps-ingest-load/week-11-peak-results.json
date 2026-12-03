@@ -1,0 +1,425 @@
+{
+  "LT01": {
+    "startedUtc": "2026-12-02T08:00:00.0848545Z",
+    "endedUtc": "2026-12-02T08:12:01.1710241Z",
+    "exitCode": 99,
+    "revisions": {
+      "backend-service": "backend-service-00045-qwt",
+      "worker-service": "worker-service-00037-mzz"
+    },
+    "ntpSamplesMs": [
+      1.8777,
+      -4.647799999999999,
+      4.7036999999999995,
+      2.8298
+    ],
+    "workload": {
+      "profile": "LT01",
+      "baseUrl": "https://backend-service-wcvss3dnxa-as.a.run.app/v1",
+      "drivers": 500,
+      "intervalSeconds": null,
+      "warmupSeconds": 120,
+      "durationSeconds": 600,
+      "timeoutSeconds": 7,
+      "httpP95LimitMs": 150,
+      "nominalEventsPerSecond": 62.5,
+      "model": "constant-arrival-rate"
+    },
+    "results": {
+      "offered": 45000,
+      "accepted": 45000,
+      "errors": 0,
+      "errorsByReason": {
+        "transport": 0,
+        "invalid_202": 0,
+        "http_4xx": 0,
+        "http_5xx": 0,
+        "other_http": 0
+      },
+      "incomplete": 0,
+      "offeredPerSecond": 62.43220856729359,
+      "acceptedPerSecond": 62.43220856729359,
+      "httpP95Ms": 658.742025,
+      "droppedIterations": 0,
+      "elapsedSeconds": 720.7818053
+    },
+    "measuredResults": {
+      "offered": 37500,
+      "accepted": 37500,
+      "errors": 0,
+      "errorsByReason": {
+        "transport": 0,
+        "invalid_202": 0,
+        "http_4xx": 0,
+        "http_5xx": 0,
+        "other_http": 0
+      },
+      "incomplete": 0,
+      "offeredPerSecond": 62.5,
+      "acceptedPerSecond": 62.5,
+      "httpP95Ms": 647.1958
+    }
+  },
+  "LT02": {
+    "test": "LT02",
+    "startedUtc": "2026-12-03T08:00:00.010Z",
+    "endedUtc": "2026-12-03T08:10:02.401Z",
+    "exitCode": 99,
+    "signal": null,
+    "baseUrl": "https://backend-service-wcvss3dnxa-as.a.run.app/v1",
+    "cloud": {
+      "revisions": {
+        "backend-service": [
+          {
+            "revisionName": "backend-service-00046-ksr",
+            "percent": 100
+          }
+        ],
+        "worker-service": [
+          {
+            "revisionName": "worker-service-00047-z75",
+            "percent": 100
+          }
+        ]
+      },
+      "cloudSql": "RUNNABLE",
+      "ntpSamplesMs": [
+        -1648.9252000000001,
+        -1649.3825,
+        -1653.8265000000001,
+        -1656.6635999999999
+      ]
+    },
+    "scheduledUtc": "2026-12-03T15:00:00+07:00",
+    "ntpOffsetMs": -1652,
+    "source": "k6 custom summary JSON",
+    "workload": {
+      "profile": null,
+      "baseUrl": "https://backend-service-wcvss3dnxa-as.a.run.app/v1",
+      "drivers": 500,
+      "intervalSeconds": null,
+      "warmupSeconds": 0,
+      "durationSeconds": 600,
+      "timeoutSeconds": 7,
+      "httpP95LimitMs": null,
+      "nominalEventsPerSecond": 300,
+      "model": "constant-arrival-rate"
+    },
+    "results": {
+      "offered": 166637,
+      "accepted": 144757,
+      "errors": 21880,
+      "errorsByReason": {
+        "transport": 484,
+        "invalid_202": 0,
+        "http_4xx": 0,
+        "http_5xx": 21396,
+        "other_http": 0
+      },
+      "incomplete": 0,
+      "offeredPerSecond": 276.8168565780968,
+      "acceptedPerSecond": 240.46986988289248,
+      "httpP95Ms": 2657.3127999999992,
+      "droppedIterations": 13364,
+      "elapsedSeconds": 601.9756241
+    },
+    "monitoring": {
+      "windowUtc": {
+        "start": "2026-12-03T07:59:00Z",
+        "end": "2026-12-03T08:13:15Z"
+      },
+      "backlog": [
+        {
+          "utc": "2026-12-03T08:00:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:01:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:02:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:03:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:04:00Z",
+          "value": 123
+        },
+        {
+          "utc": "2026-12-03T08:05:00Z",
+          "value": 126
+        },
+        {
+          "utc": "2026-12-03T08:06:00Z",
+          "value": 99
+        },
+        {
+          "utc": "2026-12-03T08:07:00Z",
+          "value": 159
+        },
+        {
+          "utc": "2026-12-03T08:08:00Z",
+          "value": 97
+        },
+        {
+          "utc": "2026-12-03T08:09:00Z",
+          "value": 125
+        },
+        {
+          "utc": "2026-12-03T08:10:00Z",
+          "value": 125
+        },
+        {
+          "utc": "2026-12-03T08:11:00Z",
+          "value": 112
+        },
+        {
+          "utc": "2026-12-03T08:12:00Z",
+          "value": 7
+        },
+        {
+          "utc": "2026-12-03T08:13:00Z",
+          "value": 0
+        }
+      ],
+      "oldestUnackedAgeSeconds": [
+        {
+          "utc": "2026-12-03T08:00:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:01:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:02:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:03:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:04:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:05:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:06:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:07:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:08:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:09:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:10:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:11:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:12:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:13:00Z",
+          "value": 0
+        }
+      ],
+      "peakActiveInstances": {
+        "apiInstances": 11,
+        "workerInstances": 1
+      },
+      "sampledSharedSubscriptionAcks": 144948,
+      "workerErrors": {}
+    },
+    "directlyReconciledSqlCommits": null
+  },
+  "LT03": {
+    "test": "LT03",
+    "startedUtc": "2026-12-03T08:13:37.074Z",
+    "endedUtc": "2026-12-03T08:21:38.025Z",
+    "exitCode": 99,
+    "signal": null,
+    "baseUrl": "https://backend-service-wcvss3dnxa-as.a.run.app/v1",
+    "cloud": {
+      "revisions": {
+        "backend-service": [
+          {
+            "revisionName": "backend-service-00046-ksr",
+            "percent": 100
+          }
+        ],
+        "worker-service": [
+          {
+            "revisionName": "worker-service-00047-z75",
+            "percent": 100
+          }
+        ]
+      },
+      "cloudSql": "RUNNABLE",
+      "ntpSamplesMs": [
+        -1652.0879,
+        -1651.9747,
+        -1644.8628999999999,
+        -1653.4631
+      ]
+    },
+    "scheduledUtc": null,
+    "ntpOffsetMs": -1651,
+    "source": "k6 console summary",
+    "workload": {
+      "drivers": 500,
+      "phases": [
+        {
+          "rate": 62.5,
+          "seconds": 120
+        },
+        {
+          "rate": 300,
+          "seconds": 60
+        },
+        {
+          "rate": 62.5,
+          "seconds": 300
+        }
+      ]
+    },
+    "results": {
+      "offered": 42797,
+      "accepted": 42329,
+      "errors": 468,
+      "errorsByReason": {
+        "http_5xx": 467,
+        "transport": 1
+      },
+      "droppedIterations": 1452,
+      "httpP95MsApproximate": 1580,
+      "offeredPerSecond": 89.054097,
+      "acceptedPerSecond": 88.08026
+    },
+    "monitoring": {
+      "windowUtc": {
+        "start": "2026-12-03T08:13:00Z",
+        "end": "2026-12-03T08:24:15Z"
+      },
+      "backlog": [
+        {
+          "utc": "2026-12-03T08:14:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:15:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:16:00Z",
+          "value": 49
+        },
+        {
+          "utc": "2026-12-03T08:17:00Z",
+          "value": 26
+        },
+        {
+          "utc": "2026-12-03T08:18:00Z",
+          "value": 167
+        },
+        {
+          "utc": "2026-12-03T08:19:00Z",
+          "value": 26
+        },
+        {
+          "utc": "2026-12-03T08:20:00Z",
+          "value": 26
+        },
+        {
+          "utc": "2026-12-03T08:21:00Z",
+          "value": 27
+        },
+        {
+          "utc": "2026-12-03T08:22:00Z",
+          "value": 35
+        },
+        {
+          "utc": "2026-12-03T08:23:00Z",
+          "value": 42
+        },
+        {
+          "utc": "2026-12-03T08:24:00Z",
+          "value": 0
+        }
+      ],
+      "oldestUnackedAgeSeconds": [
+        {
+          "utc": "2026-12-03T08:14:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:15:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:16:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:17:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:18:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:19:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:20:00Z",
+          "value": 0
+        },
+        {
+          "utc": "2026-12-03T08:21:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:22:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:23:00Z",
+          "value": 1
+        },
+        {
+          "utc": "2026-12-03T08:24:00Z",
+          "value": 0
+        }
+      ],
+      "peakActiveInstances": {
+        "apiInstances": 7,
+        "workerInstances": 1
+      },
+      "sampledSharedSubscriptionAcks": 42240,
+      "workerErrors": {}
+    },
+    "directlyReconciledSqlCommits": null
+  }
+}
