@@ -177,6 +177,21 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   thoại thật và Firebase Hosting.
   [Bàn giao](../features/driver-shipments-handoff.md#gọi-người-nhận).
 
+## Nút GPS trên thanh đầu trang Driver ngày 04/12/2026
+
+- Bật/tắt GPS trên tổng quan và chi tiết đơn. GPS vẫn tự bật khi xác nhận
+  lấy hàng và nút bị khóa cho đến khi đơn đang giao cuối cùng kết thúc.
+- Bỏ thẻ **Chia sẻ vị trí** trên hai trang. Lỗi và thao tác thử lại GPS
+  hiện ở đầu trang khi cần.
+- Local đạt 154 ca Driver/GPS và 60 kịch bản Edge với Auth/API và tọa độ
+  giả lập, gồm bật/tắt bằng bàn phím và cấp lại quyền rồi thử lại ở 320 px.
+  Còn nghiệm thu trên Hosting.
+- `npm run check` đạt local với 1.371 test đạt và 137 ca cần môi trường
+  riêng được bỏ qua.
+- Bỏ nút **Đơn hàng** trên thanh đầu trang. Chạy lại 60 kịch bản Edge local
+  với Auth/API giả lập, gồm kiểm nút đã được gỡ và mục **Đơn được phân công**
+  hiển thị ở 320, 375, 390 và 1440 px. Còn kiểm trên Hosting.
+
 ## GPS tự động cổng Driver ngày 02/12/2026
 
 - Bắt đầu gửi vị trí thật khi xác nhận lấy hàng, tự tiếp tục khi mở lại app

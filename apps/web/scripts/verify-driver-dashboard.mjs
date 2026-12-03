@@ -35,6 +35,7 @@ async function eventually(check) {
 
 async function text(page) { return page.locator('body').innerText() }
 async function contains(page, value) { await eventually(async () => assert.ok((await text(page)).includes(value), value)) }
+async function gpsStatus(page, value) { await eventually(async () => assert.equal(await page.locator('#driver-gps-status').textContent(), value)) }
 async function check(name, run) { await run(); checks.push(name); console.log(`PASS ${name}`) }
 
 const fixtureSource = `
@@ -69,8 +70,10 @@ export function Review() {
       <div className="app-experience"><Routes>
         <Route path="/login" element={<h1>Đăng nhập thử</h1>} />
         <Route path="/other" element={<h1>Đã rời trang Driver</h1>} />
-        <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverLayout /></ProtectedRoute>}>
-          {params.has('automatic') ? <Route element={<DriverGpsSession />}>
+        <Route path="/driver" element={<ProtectedRoute role="DRIVER">
+          {params.has('automatic') ? <DriverGpsSession /> : <DriverLayout />}
+        </ProtectedRoute>}>
+          {params.has('automatic') ? <Route element={<DriverLayout />}>
             <Route index element={<DriverPlaceholderPage />} />
             <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
           </Route> : <>
@@ -235,20 +238,22 @@ try {
 
   for (const width of [320, 375, 390, 1440]) {
     await check(`layout ${width}px and long account name`, async () => {
-      const { page, context, sent } = await reviewPage({ width, query: '?long=1' })
+      const { page, context, sent } = await reviewPage({ width, query: '?long=1&automatic=1' })
       try {
         await page.getByRole('region', { name: 'Việc hôm nay' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         await noOverflow(page)
         const header = page.locator('.driver-topbar')
-        const orders = header.getByRole('link', { name: 'Đơn hàng', exact: true })
-        const gps = header.getByRole('link', { name: 'Trạng thái GPS', exact: true })
+        assert.equal(await header.getByRole('link', { name: 'Đơn hàng', exact: true }).count(), 0)
+        assert.equal(await page.getByRole('heading', { name: 'Đơn được phân công' }).isVisible(), true)
+        const gps = header.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
+        assert.equal(await page.locator('main .driver-gps').count(), 0)
         const brandLink = header.getByRole('link', { name: /ParcelFlow/ })
         const brand = await brandLink.boundingBox()
         const logo = await brandLink.getByRole('img', { name: 'ParcelFlow' }).boundingBox()
         const caption = await brandLink.getByText('CỔNG TÀI XẾ', { exact: true }).boundingBox()
         assert.ok(logo.y + logo.height <= caption.y && logo.height > caption.height)
         assert.ok(Math.abs(logo.x - caption.x) < 1)
-        for (const control of [orders, gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
+        for (const control of [gps, header.getByRole('button', { name: 'Giao diện tài xế' }),
           header.getByRole('button', { name: 'Đăng xuất', exact: true })]) {
           assert.equal(await control.innerText(), '')
           assert.equal(await control.locator('svg').isVisible(), true)
@@ -263,13 +268,9 @@ try {
         }
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
-        assert.equal(await page.getByRole('button', { name: 'Dừng', exact: true }).isDisabled(), true)
+        assert.equal(await gps.getAttribute('aria-pressed'), 'false')
+        assert.equal(await gps.isDisabled(), false)
         await page.screenshot({ path: path.join(output, `layout-${width}.png`), fullPage: true })
-        for (const [control, fragment] of [[orders, '#driver-shipments-title'], [gps, '#driver-gps-title']]) {
-          await control.click()
-          assert.equal(new URL(page.url()).hash, fragment)
-          assert.equal(await page.locator(fragment).isVisible(), true)
-        }
       } finally { await context.close() }
     })
   }
@@ -702,11 +703,31 @@ try {
       assert.equal(await page.getByRole('button', { name: 'Giao thành công', exact: true }).count(), 0)
     } finally { await context.close() }
   })
-  await check('Driver automatically shares browser GPS only during an active delivery', async () => {
+  await check('Driver toggles GPS from the toolbar using the keyboard at 320px', async () => {
+    const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
+    try {
+      const gps = page.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
+      await gpsStatus(page, 'Chưa chia sẻ vị trí')
+      await gps.press('Enter')
+      await gpsStatus(page, 'Đang chia sẻ vị trí')
+      assert.equal(await gps.getAttribute('aria-pressed'), 'true')
+      assert.equal(sent.length, 1)
+      assert.equal(sent[0].lat, 10.762622)
+      assert.equal(sent[0].lng, 106.660172)
+      await gps.press('Space')
+      await gpsStatus(page, 'Chưa chia sẻ vị trí')
+      assert.equal(await gps.getAttribute('aria-pressed'), 'false')
+      await page.clock.runFor(16000)
+      assert.equal(sent.length, 1)
+    } finally { await context.close() }
+  })
+  await check('Driver automatically shares browser GPS and locks the toolbar button during delivery', async () => {
     const { page, context, sent } = await reviewPage({ query: '?automatic=1',
       geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
     try {
-      await contains(page, 'Chưa chia sẻ vị trí')
+      const gps = page.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
+      await gpsStatus(page, 'Chưa chia sẻ vị trí')
       await noOverflow(page)
       await page.clock.runFor(16000)
       assert.equal(sent.length, 0)
@@ -715,16 +736,22 @@ try {
       await contains(page, 'App sẽ chia sẻ vị trí')
       assert.equal(sent.length, 0)
       await page.getByRole('button', { name: 'Xác nhận đã lấy hàng', exact: true }).click()
-      await contains(page, 'Đang chia sẻ vị trí')
+      await gpsStatus(page, 'Đang chia sẻ vị trí')
+      assert.equal(await gps.getAttribute('aria-pressed'), 'true')
+      assert.equal(await gps.isDisabled(), true)
+      assert.equal(await page.locator('main .driver-gps').count(), 0)
       await eventually(() => assert.equal(sent.length, 1))
       assert.equal(sent[0].lat, 10.762622)
       assert.equal(sent[0].lng, 106.660172)
       await page.getByRole('link', { name: 'Về đơn được phân công' }).click()
-      await contains(page, 'Đang chia sẻ vị trí')
+      await gpsStatus(page, 'Đang chia sẻ vị trí')
+      assert.equal(await gps.isDisabled(), true)
       await page.getByRole('link', { name: /^Tiếp tục giao/ }).click()
       await page.getByRole('button', { name: 'Giao thành công', exact: true }).click()
       await page.getByRole('button', { name: 'Xác nhận giao thành công', exact: true }).click()
-      await contains(page, 'Chưa chia sẻ vị trí')
+      await gpsStatus(page, 'Chưa chia sẻ vị trí')
+      assert.equal(await gps.getAttribute('aria-pressed'), 'false')
+      assert.equal(await gps.isDisabled(), false)
       await page.clock.runFor(16000)
       assert.equal(sent.length, 1)
     } finally { await context.close() }
@@ -734,11 +761,29 @@ try {
       geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'],
       hidePermissionsApi: true })
     try {
-      await contains(page, 'Đang chia sẻ vị trí')
-      assert.equal(await page.getByRole('region', { name: 'Trạng thái GPS' }).getByRole('button').count(), 0)
+      await gpsStatus(page, 'Đang chia sẻ vị trí')
+      assert.equal(await page.locator('.driver-topbar').getByRole('button', { name: 'Thử lại định vị' }).count(), 0)
       assert.equal(sent.length, 1)
       assert.equal(sent[0].lat, 10.762622)
       await noOverflow(page)
+    } finally { await context.close() }
+  })
+  await check('Driver retries GPS from the header after granting permission at 320px', async () => {
+    const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 } })
+    try {
+      const header = page.locator('.driver-topbar')
+      const retry = header.getByRole('button', { name: 'Thử lại định vị', exact: true })
+      await header.getByRole('alert').filter({ hasText: 'Chưa được cấp quyền vị trí' }).waitFor()
+      await retry.waitFor()
+      await noOverflow(page)
+      assert.equal(sent.length, 0)
+      await context.grantPermissions(['geolocation'])
+      await retry.click()
+      await gpsStatus(page, 'Đang chia sẻ vị trí')
+      assert.equal(sent.length, 1)
+      assert.equal(await retry.count(), 0)
+      assert.equal(await header.getByRole('button', { name: 'Chia sẻ GPS', exact: true }).isDisabled(), true)
     } finally { await context.close() }
   })
   await check('Driver opens pickup directions at 320px without starting GPS sharing', async () => {
@@ -749,7 +794,7 @@ try {
         mapRequests.push(new URL(route.request().url()))
         await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Điểm lấy thử nghiệm</h1>' })
       })
-      await contains(page, 'Chưa chia sẻ vị trí')
+      await gpsStatus(page, 'Chưa chia sẻ vị trí')
       await noOverflow(page)
       assert.deepEqual(mapRequests, [])
       const [map] = await Promise.all([
@@ -772,7 +817,7 @@ try {
         mapRequests.push(new URL(route.request().url()))
         await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Tuyến thử nghiệm</h1>' })
       })
-      await contains(page, 'Đang chia sẻ vị trí')
+      await gpsStatus(page, 'Đang chia sẻ vị trí')
       await eventually(() => assert.equal(sent.length, 1))
       assert.deepEqual(mapRequests, [])
       await page.getByRole('button', { name: 'Xem đường đến điểm giao', exact: true }).click()
@@ -794,7 +839,7 @@ try {
       const { page, context, sent } = await reviewPage({ width, query: '?automatic=1', shipmentMode: 'picked',
         geolocation: { latitude: 21.0378, longitude: 105.7829, accuracy: 10 }, permissions: ['geolocation'] })
       try {
-        await contains(page, 'Đang chia sẻ vị trí')
+        await gpsStatus(page, 'Đang chia sẻ vị trí')
         await eventually(() => assert.equal(sent.length, 1))
         assert.equal(sent[0].lat, 21.0378)
         assert.equal(sent[0].lng, 105.7829)

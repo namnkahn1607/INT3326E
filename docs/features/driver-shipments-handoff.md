@@ -10,6 +10,12 @@ Trên màn hình hẹp, các nút trên thanh công cụ xuống hàng khi cần
 
 Từ 03/12/2026, thanh đầu trang dùng biểu tượng hộp để đến danh sách đơn,
 ghim để đến phần GPS, bảng màu để đổi giao diện và cửa có mũi tên để đăng xuất.
+
+Thanh đầu trang dùng ghim để bật hoặc tắt chia sẻ GPS, bảng màu để đổi giao
+diện và cửa có mũi tên để đăng xuất. Danh sách **Đơn được phân công** nằm trong
+nội dung trang tổng quan. Nút ghim có trên tổng quan và chi tiết đơn, hiển thị
+khóa khi còn đơn đang giao.
+Thông báo lỗi GPS và nút thử lại hiện bên dưới thanh đầu trang khi cần.
 Bộ chọn dùng màn hình cho **Hệ thống**, mặt trời cho **Express · Sáng** và
 mặt trăng cho **Midnight · Tối**, có dấu tích ở lựa chọn hiện tại. Các nút có
 nhãn khi rê chuột và khi dùng trình đọc màn hình. Có thể mở bộ chọn bằng

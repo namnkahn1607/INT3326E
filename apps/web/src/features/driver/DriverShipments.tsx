@@ -44,7 +44,7 @@ export function DriverShipments({ welcome }: { welcome?: { name: string; account
       <span className="driver-glyph"><Icon name="box" /></span>
       <h2 id="driver-shipments-title">Đơn được phân công</h2>
     </div>
-    <DriverToday today={today} />
+    <DriverToday {...today} />
     <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
       event.preventDefault()
       applySearch(searchDraft)
