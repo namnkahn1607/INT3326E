@@ -59,7 +59,7 @@ chuyển về danh sách đơn và giữ nguyên bộ lọc trong URL.
 - Badge đỏ đếm ID thông báo chưa xem từ API thật, đọc các trang theo cursor,
   hiển thị `99+` khi vượt 99. Cập nhật sau 10 giây, không chồng request; lỗi
   hoặc chưa tải xong thì ẩn số. Chỉ đánh dấu các thông báo trên trang đã mở.
-- Theo lựa chọn người dùng, dấu đã đọc và một địa chỉ lấy hàng mặc định lưu
+- Theo lựa chọn người dùng, frontend hiện lưu dấu đã đọc và một địa chỉ lấy hàng mặc định
   trong localStorage với khóa riêng từng tài khoản. Các thông báo cũ chưa có
   dấu đã đọc cũng được tính là chưa đọc. Xóa dữ liệu trình duyệt sẽ mất dấu này;
   chưa đồng bộ thiết bị hoặc lưu lên backend. Không dùng localStorage làm quyền truy cập.
@@ -85,8 +85,9 @@ chuyển về danh sách đơn và giữ nguyên bộ lọc trong URL.
 - Ghi chú và link “Xem chi tiết đơn hàng” dùng đúng nội dung người dùng cung cấp,
   link giữ ID đơn hiện có. Điều chỉnh riêng CSS Tổng quan, không đổi dữ liệu nghiệp vụ.
 - Placeholder nhắc tên/SĐT theo thiết kế; hiện truy vấn vẫn dùng mã vận đơn như
-  trước. Tìm theo tên/SĐT và trường tên đầy đủ thật chờ Customer API từ agent BE,
-  không tự thêm endpoint hoặc thay hợp đồng API trong lượt giao diện này.
+  trước. Backend đã bổ sung [Customer API](customer-api.md) cho tên đầy đủ,
+  tìm tên/SĐT, địa chỉ mặc định và receipt. Frontend còn chờ nối adapter;
+  không tự chuyển dữ liệu local lên server.
 
 ## Bàn giao và kiểm tra
 

@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ParcelFlow Core Logistics API (MVP)",
-    "description": "Đã triển khai và kiểm thử trên máy API01/02/03/04/05/06/07/09 (cùng API08, API10, API11) theo đặc tả ParcelFlow v1.4: tạo đơn, danh sách/chi tiết theo quyền, phân công tài xế dành cho ADMIN, nhận hàng/giao hàng dành cho DRIVER hiện hành, báo giao thất bại dành cho DRIVER hiện hành hoặc ADMIN, và theo dõi vị trí + ETA (`GET /v1/shipments/{id}/tracking`). API nghiệp vụ yêu cầu Firebase hợp lệ và liên kết người dùng nghiệp vụ. Chưa thay schema hay triển khai Cloud SQL. Giữ Auth, Admin directory, Notifications và geocoding hiện có.",
-    "version": "0.9.0-shipment-fail"
+    "description": "Đã triển khai và kiểm thử trên máy API01/02/03/04/05/06/07/09 (cùng API08, API10, API11) theo đặc tả ParcelFlow v1.4: tạo đơn, danh sách/chi tiết theo quyền, phân công tài xế dành cho ADMIN, nhận hàng/giao hàng dành cho DRIVER hiện hành, báo giao thất bại dành cho DRIVER hiện hành hoặc ADMIN, và theo dõi vị trí + ETA (`GET /v1/shipments/{id}/tracking`). API nghiệp vụ yêu cầu Firebase hợp lệ và liên kết người dùng nghiệp vụ. Bổ sung Customer tự phục vụ qua SQL 003; chưa triển khai Cloud SQL. Giữ Auth, Admin directory, Notifications và geocoding hiện có.",
+    "version": "0.10.0-customer-account"
   },
   "servers": [
     {
@@ -12,6 +12,10 @@
     }
   ],
   "tags": [
+    {
+      "name": "Customer Account",
+      "description": "Customer-only profile, default pickup address and persistent notification read receipts. Requires SQL 003; no automatic assignment."
+    },
     {
       "name": "Geocoding",
       "description": "Server-side VIETMAP address lookup for Hanoi in the legacy administrative format."
@@ -38,10 +42,398 @@
     },
     {
       "name": "Notifications",
-      "description": "In-app notifications for the owning Customer; read-only."
+      "description": "In-app notifications and read receipts for the owning Customer."
     }
   ],
   "paths": {
+    "/customers/me": {
+      "get": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Read own Customer profile",
+        "operationId": "getCustomerSelfProfile",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSelfProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown input/query fields"
+          },
+          "401": {
+            "description": "Missing/invalid Firebase identity"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business user not provisioned or linkage mismatch"
+          },
+          "503": {
+            "description": "Database unavailable; no private diagnostics returned"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Update own Customer name/phone",
+        "operationId": "patchCustomerSelfProfile",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSelfProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown input/query fields"
+          },
+          "401": {
+            "description": "Missing/invalid Firebase identity"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business user not provisioned or linkage mismatch"
+          },
+          "503": {
+            "description": "Database unavailable; no private diagnostics returned"
+          },
+          "404": {
+            "description": "Profile not found"
+          }
+        },
+        "description": "Only fullName and phone can be changed. Trim text; phone:null clears the phone. Email, role, UID and other users cannot be modified.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerSelfProfilePatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/customers/me/default-address": {
+      "get": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Read own default pickup address",
+        "operationId": "getCustomerDefaultAddress",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDefaultAddressResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown input/query fields"
+          },
+          "401": {
+            "description": "Missing/invalid Firebase identity"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business user not provisioned or linkage mismatch"
+          },
+          "503": {
+            "description": "Database unavailable; no private diagnostics returned"
+          }
+        },
+        "description": "200 with address:null when no default is saved. Scoped to the verified business Customer."
+      },
+      "put": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Replace own default pickup address",
+        "operationId": "putCustomerDefaultAddress",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerDefaultAddressResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown input/query fields"
+          },
+          "401": {
+            "description": "Missing/invalid Firebase identity"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business user not provisioned or linkage mismatch"
+          },
+          "503": {
+            "description": "Database unavailable; no private diagnostics returned"
+          }
+        },
+        "description": "Idempotent replacement; one address per Customer, persisted across devices. Does not create or assign a shipment. Requires SQL 003.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerDefaultAddress"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Delete own default pickup address",
+        "operationId": "deleteCustomerDefaultAddress",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted or already absent; no response body",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown query fields"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business linkage required"
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        }
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Count own unread notifications",
+        "operationId": "getUnreadNotificationCount",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadNotificationCount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown input/query fields"
+          },
+          "401": {
+            "description": "Missing/invalid Firebase identity"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business user not provisioned or linkage mismatch"
+          },
+          "503": {
+            "description": "Database unavailable; no private diagnostics returned"
+          }
+        },
+        "description": "Exact count across all notification pages. Missing read receipts mean unread, including notifications created before SQL 003."
+      }
+    },
+    "/notifications/read-receipts": {
+      "put": {
+        "tags": [
+          "Customer Account"
+        ],
+        "summary": "Mark an owned page of notifications read",
+        "operationId": "putNotificationReadReceipts",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "no-store"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationReadReceiptsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unknown input/query fields"
+          },
+          "401": {
+            "description": "Missing/invalid Firebase identity"
+          },
+          "403": {
+            "description": "CUSTOMER role required"
+          },
+          "409": {
+            "description": "Business user not provisioned or linkage mismatch"
+          },
+          "503": {
+            "description": "Database unavailable; no private diagnostics returned"
+          },
+          "404": {
+            "description": "One or more notification IDs missing or outside caller ownership; no partial writes"
+          }
+        },
+        "description": "Idempotent, atomic batch of 1–100 UUIDs. Mixed missing/foreign IDs return 404 with no new receipts. Original read timestamps are preserved. No shipment mutation.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationReadReceiptsInput"
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/register-customer": {
       "post": {
         "tags": ["Auth"],
@@ -464,6 +856,17 @@
             "description": "Lọc theo trạng thái đơn.",
             "schema": {
               "$ref": "#/components/schemas/ShipmentStatus"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Trimmed literal substring of tracking code or recipient name (case-insensitive), or digits of a formatted phone. Scoped by current role/ownership; combines with status/trackingNumber. Cursor binds to the search term.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
             }
           },
           {
@@ -1265,7 +1668,7 @@
           "Notifications"
         ],
         "summary": "Danh sách thông báo của Customer (API10)",
-        "description": "CUSTOMER with matching business linkage only. Server scopes to the caller's customerId from the verified business user, never from the query. Sorted createdAt DESC/id DESC with keyset cursor, default limit 20, max 100. Only limit and cursor are accepted. No mark-read, unread count or subscription preferences.",
+        "description": "CUSTOMER with matching business linkage only. Server scopes to the caller's customerId from the verified business user, never from the query. Sorted createdAt DESC/id DESC with keyset cursor, default limit 20, max 100. Only limit and cursor are accepted on this list endpoint. Read receipts and unread count use separate Customer-only endpoints; the list response stays unchanged.",
         "operationId": "listNotifications",
         "x-implementation-status": "implemented",
         "x-acceptance": "Đã kiểm thử HTTP/SQL trên máy (AC08); chưa chạy migration hoặc deploy Cloud. Xem docs/tv6/week-09.md.",
@@ -1524,6 +1927,228 @@
       }
     },
     "schemas": {
+    "CustomerSelfProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fullName",
+        "email",
+        "phone"
+      ],
+      "properties": {
+        "fullName": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "nullable": true
+        }
+      }
+    },
+    "CustomerSelfProfilePatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "nullable": true,
+          "pattern": "^\\+?[0-9]{9,15}$"
+        }
+      },
+      "minProperties": 1
+    },
+    "CustomerDefaultAddress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "street",
+        "area",
+        "details",
+        "point"
+      ],
+      "properties": {
+        "street": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "area": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "point": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lat",
+            "lng"
+          ],
+          "properties": {
+            "lat": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "lng": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            }
+          }
+        },
+        "divisions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "province",
+            "district",
+            "ward"
+          ],
+          "properties": {
+            "province": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "name"
+              ],
+              "properties": {
+                "code": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "district": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "name"
+              ],
+              "properties": {
+                "code": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "ward": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "code",
+                "name"
+              ],
+              "properties": {
+                "code": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            }
+          },
+          "nullable": true
+        }
+      }
+    },
+    "CustomerDefaultAddressResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address"
+      ],
+      "properties": {
+        "address": {
+          "oneOf": [
+            {
+              "$ref": "#/components/schemas/CustomerDefaultAddress"
+            },
+            {
+              "type": "object",
+              "nullable": true,
+              "enum": [null]
+            }
+          ]
+        }
+      }
+    },
+    "UnreadNotificationCount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unreadCount"
+      ],
+      "properties": {
+        "unreadCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "NotificationReadReceiptsInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "notificationIds"
+      ],
+      "properties": {
+        "notificationIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "UUIDs of notifications owned by the caller; duplicates are deduplicated.",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    },
+    "NotificationReadReceiptsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "markedCount"
+      ],
+      "properties": {
+        "markedCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "New receipts inserted. Repeated calls return zero for already-read notifications."
+        }
+      }
+    },
       "GeocodingSuggestion": {
         "type": "object",
         "additionalProperties": false,

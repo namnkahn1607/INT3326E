@@ -241,3 +241,18 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Kiểm local: `npm run check` đạt (201/2/531/727, 137 skipped), Chrome fixture
   390/768/1366px không tràn ngang; copy đúng mã và badge 3 → ẩn sau khi đọc.
   Integration Nest HTTP/PGlite 19/19, Firebase và địa chỉ fixture; chưa Cloud.
+
+## Customer API tự phục vụ — 04/12/2026
+
+- Theo yêu cầu bổ sung, triển khai module riêng cho hồ sơ Customer, địa chỉ
+  mặc định, unread count và receipt; mở rộng filter đọc đơn theo tên/SĐT/mã.
+- Thêm SQL 003; giữ nguyên schema 001/002, Worker, tạo đơn và luồng phân công.
+  Không can thiệp phần tự động gán đơn do agent khác làm.
+- Frontend chưa chuyển localStorage sang các endpoint mới; không tự upload
+  dữ liệu local. Chưa chạy migration/deploy trên Cloud.
+  [Bàn giao backend và kết quả kiểm](../features/customer-api.md).
+- `npm run check` đạt local (201/2/608/727, 137 skipped), gồm 77 Customer API
+  và hồi quy quyền/phân công hiện có. SQL là PGlite, Firebase fixture;
+  OpenAPI đạt 12 mẫu kiểm JSON Schema. Chưa nghiệm thu PostgreSQL server/Cloud.
+- Hồi quy web → Nest HTTP/PGlite đạt 19/19, Firebase fixture; chưa nối adapter
+  frontend mới hoặc chạy SQL 003 trên database dùng chung.

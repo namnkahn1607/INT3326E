@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Customer API tự phục vụ — 04/12/2026
+
+Đã triển khai API hồ sơ, địa chỉ mặc định, unread count/receipt và tìm đơn theo
+mã, tên hoặc SĐT. Có schema bổ sung 003, quyền theo Customer hiện tại và batch
+receipt atomic. Không đổi luồng tạo/phân công hoặc tự động gán đơn. Chưa deploy
+Cloud hoặc chuyển frontend từ localStorage sang API mới.
+[Phạm vi, hợp đồng và kiểm chứng](features/customer-api.md).
+Kiểm local đạt `npm run check`: 201/2/608/727 test, 137 skipped; có 77 ca
+Customer API qua Nest HTTP/PGlite và kiểm OpenAPI 12 mẫu. Firebase là fixture.
+Hồi quy web → Nest/PGlite đạt 19/19; không nâng trạng thái Cloud.
+
 ## Layout Customer thống nhất — 04/12/2026
 
 Đã triển khai local: mọi trang `/customer` dùng layout chung sáng, navbar ba

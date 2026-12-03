@@ -10,9 +10,10 @@ import { ShipmentsModule } from './modules/shipments/shipments.module';
 import { AssignmentsModule } from './modules/assignments/assignments.module';
 import { LocationModule } from './modules/location/location.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { CustomerAccountModule } from './modules/customer-account/customer-account.module';
 
 @Module({
-  imports: [AuthModule, AdminModule, ShipmentsModule, AssignmentsModule, GeocodingModule, LocationModule, NotificationsModule],
+  imports: [AuthModule, AdminModule, ShipmentsModule, AssignmentsModule, GeocodingModule, LocationModule, NotificationsModule, CustomerAccountModule],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })

@@ -28,9 +28,13 @@ export class ShipmentsReadRepository {
           AND ($3::text IS NULL OR s.status::text = $3::text)
           AND ($4::text IS NULL OR s."trackingCode" = $4)
           AND ($5::timestamptz IS NULL OR (s."createdAt", s.id) < ($5::timestamptz, $6::text))
+          AND ($8::text IS NULL OR strpos(lower(s."trackingCode"), lower($8)) > 0
+            OR strpos(lower(s."recipientName"), lower($8)) > 0
+            OR ($9::text IS NOT NULL AND strpos(s."recipientPhone", $9) > 0))
         ORDER BY s."createdAt" DESC, s.id DESC LIMIT $7`,
       [...shipmentScope(actor), query.status, query.trackingNumber, query.after?.createdAt ?? null,
-        query.after?.id ?? null, query.limit + 1]);
+        query.after?.id ?? null, query.limit + 1, query.search ?? null,
+        query.search && /^\+?[\d\s().-]+$/.test(query.search) ? query.search.replace(/\D/g, '') || null : null]);
       const hasMore = result.rows.length > query.limit;
       const page = result.rows.slice(0, query.limit);
       const last = page.at(-1);

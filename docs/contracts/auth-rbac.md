@@ -1,5 +1,18 @@
 # Hợp đồng Auth và RBAC
 
+## Customer tự phục vụ — bổ sung 04/12/2026
+
+`/v1/customers/me`, `/v1/customers/me/default-address`,
+`/v1/notifications/unread-count` và `/v1/notifications/read-receipts` đều yêu
+cầu Firebase hợp lệ, role CUSTOMER và BusinessUserGuard. UID/Customer ID lấy
+từ phiên đã xác minh; không nhận tham số chọn người dùng khác. Body chỉ cho
+phép trường được công bố; PATCH hồ sơ không sửa email, UID hoặc role.
+
+Receipt chỉ được tạo cho thông báo thuộc Customer hiện tại. Một batch chứa
+ID ngoài quyền hoặc không tồn tại trả cùng 404, không ghi phần hợp lệ còn lại.
+Filter `search` của danh sách đơn giữ phạm vi Customer chủ đơn/Driver hiện hành/Admin.
+Không thay guard đăng nhập, đăng ký hoặc quyền phân công/tự động gán đơn.
+
 ## Đăng ký Customer — bổ sung theo yêu cầu 03/12/2026
 
 `POST /v1/auth/register-customer` yêu cầu Firebase ID token đã xác minh và body
