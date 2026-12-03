@@ -52,7 +52,6 @@ export function CustomerHomeHeader() {
           <summary aria-label="Tài khoản" title={accountName}><span className={'customer-account-avatar' + (isProfile ? ' is-active' : '')} aria-hidden="true">{identity.avatarUrl ? <img src={identity.avatarUrl} alt="" /> : initials}</span><span className="customer-account-chevron" aria-hidden="true">▾</span></summary>
           <div className="customer-account-panel"><strong>{accountName}</strong>
             <NavLink to="/customer/profile" onClick={closeAccount}>Hồ sơ cá nhân</NavLink>
-            <NavLink to="/customer/addresses" onClick={closeAccount}>Sổ địa chỉ mặc định</NavLink>
             <SessionControls />
           </div>
         </details>

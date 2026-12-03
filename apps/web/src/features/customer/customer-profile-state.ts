@@ -20,7 +20,8 @@ export function useCustomerProfile() {
   const [profile, setProfile] = useState<CustomerSettings | null>(null)
   const [address, setAddress] = useState<ShipmentAddressValue | null>(null)
   const [draft, setDraft] = useState<Draft>({ fullName: '', phone: '', companyName: '' })
-  const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState(false), [revision, setRevision] = useState(0)
+  const [loading, setLoading] = useState(true), [loadError, setLoadError] = useState<string | null>(null), [revision, setRevision] = useState(0)
+  const [addressLoading, setAddressLoading] = useState(true), [addressLoadError, setAddressLoadError] = useState(false), [addressRevision, setAddressRevision] = useState(0)
   const [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false), [addressBusy, setAddressBusy] = useState(false)
   const [editing, setEditing] = useState(false), [addressError, setAddressError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null), [feedback, setFeedback] = useState<string | null>(null)
@@ -29,13 +30,26 @@ export function useCustomerProfile() {
   const requests = useRef(new Set<AbortController>())
   useEffect(() => {
     const controller = new AbortController()
-    Promise.all([getCustomerSettings(controller.signal), getCustomerDefaultAddress(controller.signal)]).then(([value, saved]) => {
+    getCustomerSettings(controller.signal).then(value => {
       if (controller.signal.aborted) return
-      setProfile(value); setDraft(toDraft(value)); setAddress(saved); setLoading(false); setLoadError(false)
+      setProfile(value); setDraft(toDraft(value)); setLoading(false); setLoadError(null)
       updateIdentity(value.fullName, value.avatarVersion ? undefined : null)
-    }).catch(() => { if (!controller.signal.aborted) { setLoading(false); setLoadError(true) } })
+    }).catch(cause => {
+      if (controller.signal.aborted) return
+      setLoading(false)
+      setLoadError(cause instanceof ApiError && cause.status === 404 ? 'Tính năng hồ sơ chưa sẵn sàng. Vui lòng thử lại sau.'
+        : cause instanceof ApiError && cause.status === 401 ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+        : 'Kiểm tra kết nối và thử lại.')
+    })
     return () => controller.abort()
   }, [revision, updateIdentity])
+  useEffect(() => {
+    const controller = new AbortController()
+    getCustomerDefaultAddress(controller.signal).then(saved => {
+      if (!controller.signal.aborted) { setAddress(saved); setAddressLoading(false); setAddressLoadError(false) }
+    }).catch(() => { if (!controller.signal.aborted) { setAddressLoading(false); setAddressLoadError(true) } })
+    return () => controller.abort()
+  }, [addressRevision])
   useEffect(() => {
     if (!profile?.avatarVersion) return
     const controller = new AbortController()
@@ -114,8 +128,9 @@ export function useCustomerProfile() {
     } catch (cause) { if (!controller.signal.aborted) setError(errorMessage(cause)) }
     finally { requests.current.delete(controller); addressSending.current = false; if (alive.current) setAddressBusy(false) }
   }
-  return { identity, profile, address, draft, loading, loadError, busy, uploading, addressBusy, editing, addressError, error, feedback, fields,
+  return { identity, profile, address, draft, loading, loadError, addressLoading, addressLoadError, busy, uploading, addressBusy, editing, addressError, error, feedback, fields,
     dirty, edit, save, changePhoto, removePhoto, saveAddress, removeAddress,
     openAddress: () => { setAddressError(null); setEditing(true) }, closeAddress: () => { if (!addressBusy) setEditing(false) },
-    retry: () => { setLoading(true); setLoadError(false); setRevision(value => value + 1) } }
+    retry: () => { setLoading(true); setLoadError(null); setRevision(value => value + 1) },
+    retryAddress: () => { setAddressLoading(true); setAddressLoadError(false); setAddressRevision(value => value + 1) } }
 }

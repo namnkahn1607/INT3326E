@@ -19,7 +19,6 @@ import {
   CustomerShipmentDetailPage,
 } from './features/customer'
 import { CustomerProfilePage } from './features/customer/CustomerProfilePage'
-import { CustomerAddressesPage } from './features/customer/CustomerAddressesPage'
 
 // Feature Admin
 import { AdminAccountsPage } from './features/admin/AdminAccountsPage'
@@ -56,7 +55,7 @@ export default function App() {
         <Route path="history" element={<CustomerHistoryRedirect />} />
         <Route path="notifications" element={<CustomerNotificationsPage />} />
         <Route path="profile" element={<CustomerProfilePage />} />
-        <Route path="addresses" element={<CustomerAddressesPage />} />
+        <Route path="addresses" element={<Navigate to="/customer/profile" replace />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
 

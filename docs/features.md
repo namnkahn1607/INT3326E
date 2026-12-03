@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Customer: tải hồ sơ và bỏ trang địa chỉ riêng — 04/12/2026
+
+Đã bỏ trang địa chỉ độc lập và link trong avatar; URL cũ redirect replace về
+hồ sơ. Tách tải hồ sơ/địa chỉ, có lỗi/thử lại địa chỉ riêng và không ghi đè
+địa chỉ chưa tải được. Phân biệt settings404 với hết phiên/kết nối trong UI.
+Chẩn đoán phiên Customer trên web local: API Cloud đang dùng trả404 cho các
+endpoint hồ sơ mới; cần triển khai API Customer và SQL003/004 trước khi tải
+hồ sơ được trên môi trường đó. Chưa deploy hoặc áp dụng SQLCloud.
+62 test web liên quan, lint/typecheck web đạt local; không kiểm tổng thể.
+[Phạm vi và chẩn đoán](features/customer-profile.md).
+
 ## Đăng nhập/đăng ký màu cam — 04/12/2026
 
 Đã triển khai local hai màn hình màu cam, ảnh chung và desktop 50/50; form

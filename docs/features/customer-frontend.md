@@ -48,8 +48,9 @@ chuyển về danh sách đơn và giữ nguyên bộ lọc trong URL.
   navbar, vùng nội dung và footer chung. Navbar chỉ có Tổng quan (`/customer`),
   Đơn hàng (`/customer/shipments`), Thông báo (`/customer/notifications`).
 - Giữ logo khối lập phương tím, CTA `+ Tạo đơn mới` đi tới `/customer/create`;
-  avatar lấy chữ viết tắt của tài khoản. Dropdown mở Hồ sơ cá nhân
-  (`/customer/profile`), Sổ địa chỉ mặc định (`/customer/addresses`) và Đăng xuất.
+  avatar lấy chữ viết tắt của tài khoản. Dropdown chỉ có Hồ sơ cá nhân
+  (`/customer/profile`) và Đăng xuất. Trang địa chỉ riêng đã bỏ; đường dẫn cũ
+  `/customer/addresses` redirect thay thế về hồ sơ, địa chỉ quản lý trong hồ sơ.
   Đóng bằng Escape, chuyển trang, bấm ra ngoài hoặc chuyển focus ra ngoài.
 - Dùng nền `#FFFFFF`, viền `#E5E7EB`, CTA `#18181B`, badge trạng thái pill pastel.
   Cổng Customer dùng giao diện sáng cố định, gồm các dialog địa chỉ/bản đồ;

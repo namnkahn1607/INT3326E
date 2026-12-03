@@ -1,8 +1,7 @@
-import { act } from 'react'
+import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { CustomerAddressesPage } from './CustomerAddressesPage'
 import { CustomerProfilePage } from './CustomerProfilePage'
 import { CustomerCreatePage } from './CustomerCreatePage'
 import { defaultAddressKey, readDefaultAddress } from './customer-address'
@@ -28,11 +27,8 @@ beforeEach(() => {
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
 })
 afterEach(async () => { await act(async () => root.unmount()); node.remove(); localStorage.clear(); vi.unstubAllGlobals() })
-async function mount(view = <CustomerAddressesPage />) {
+async function mount(view: ReactNode) {
   await act(async () => root.render(<MemoryRouter>{view}</MemoryRouter>))
-}
-async function click(text: string) {
-  await act(async () => [...node.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === text)!.click())
 }
 
 it('shows the signed-in profile without exposing account IDs or role codes', async () => {
@@ -41,9 +37,8 @@ it('shows the signed-in profile without exposing account IDs or role codes', asy
   expect(node.textContent).not.toMatch(/customer-a|CUSTOMER/)
 })
 
-it('saves a default pickup address, pre-fills Create and keeps it editable without submitting an order', async () => {
-  await mount(); await click('Thêm địa chỉ'); await click('Lưu địa chỉ đã chọn')
-  expect(node.textContent).toContain('Cổng sau, 144 Xuân Thủy, Hà Nội')
+it('retains legacy saved pickup addresses in Create without the removed standalone address page', async () => {
+  localStorage.setItem(defaultAddressKey(api.id), JSON.stringify(api.address))
   expect(readDefaultAddress(api.id)?.point).toEqual({ lat: 21, lng: 105 })
   await mount(<CustomerCreatePage />)
   expect(node.querySelector('#shipment-pickupLocation')?.getAttribute('title')).toBe('Cổng sau, 144 Xuân Thủy, Hà Nội')
@@ -54,23 +49,14 @@ it('saves a default pickup address, pre-fills Create and keeps it editable witho
   expect(api.create).not.toHaveBeenCalled()
 })
 
-it('isolates saved addresses by account and deletes only the current account address', async () => {
+it('isolates legacy prefill by account without editing or deleting the other account address', async () => {
   localStorage.setItem(defaultAddressKey('customer-b'), JSON.stringify({ ...api.address, street: '1 Đại Cồ Việt' }))
-  await mount(); await click('Thêm địa chỉ'); await click('Lưu địa chỉ đã chọn')
-  await click('Xóa địa chỉ')
+  await mount(<CustomerCreatePage />)
   expect(readDefaultAddress('customer-a')).toBeNull()
   expect(readDefaultAddress('customer-b')?.street).toBe('1 Đại Cồ Việt')
-  api.id = 'customer-b'; await mount()
-  expect(node.textContent).toContain('1 Đại Cồ Việt')
-  expect(node.textContent).not.toContain('144 Xuân Thủy')
-})
-
-it('does not claim success when browser storage refuses a write', async () => {
-  await mount(); await click('Thêm địa chỉ')
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Blocked', 'SecurityError') })
-  await click('Lưu địa chỉ đã chọn')
-  expect(node.querySelector('[role=alert]')?.textContent).toContain('Chưa lưu được thay đổi')
-  expect(node.textContent).toContain('Chưa có địa chỉ mặc định')
+  api.id = 'customer-b'; await mount(<CustomerCreatePage />)
+  expect(node.querySelector('#shipment-pickupLocation')?.getAttribute('title')).toContain('1 Đại Cồ Việt')
+  expect(readDefaultAddress('customer-b')?.street).toBe('1 Đại Cồ Việt')
 })
 
 it.each(['invalid-json', '{"street":"144 Xuân Thủy","area":"Hà Nội","details":"","point":{"lat":91,"lng":105}}'])(

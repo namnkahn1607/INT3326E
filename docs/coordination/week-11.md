@@ -282,3 +282,13 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Test đăng ký UI → Nest → PGlite riêng đạt 1/1 với Firebase fixture.
 - Chưa nghiệm thu OAuth thật, cấu hình Meta/Firebase hoặc triển khai Cloud.
   [Cấu hình và giới hạn](../features/auth-orange.md).
+
+## Customer: tải hồ sơ và bỏ trang địa chỉ riêng — 04/12/2026
+
+- Chẩn đoán thực tế: web5173 đang gọi API Cloud; các route hồ sơ settings,
+  default-address, customers/me và customer/profile đều404 với phiên Customer.
+  Chưa deploy revision Customer hoặc chạy SQL003/004 trên database Cloud.
+- Bỏ page địa chỉ riêng/menu avatar, URL cũ redirect replace về profile.
+  Tách đọc hồ sơ/địa chỉ, thử lại độc lập; không giả địa chỉ trống khi API lỗi.
+- 62 test web liên quan, lint/typecheck web đạt local, không chụp ảnh hoặc
+  kiểm tổng thể. [Chi tiết](../features/customer-profile.md).
