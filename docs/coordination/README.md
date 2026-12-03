@@ -15,4 +15,5 @@ Quy ước chốt tuần:
 | [Week 7](week-07.md) | 02/11–08/11 | Luồng tạo đơn đến giao hàng; GPS ghi qua Worker | #26 |
 | [Week 8](week-08.md) | 09/11–15/11 | Customer thấy vị trí tài xế gần real-time trên Cloud | #47 |
 | [Week 9](week-09.md) | 16/11–22/11 | Đủ 8 use case bắt buộc | #60 (chờ duyệt) |
-| [Week 10](week-10.md) | 23/11–29/11 | ETA hoạt động cùng tracking | Chưa |
+| [Week 10](week-10.md) | 23/11–29/11 | Đã chốt báo cáo; nghiệm thu ETA Cloud chuyển tuần 11 | Nhánh week/10, chờ review |
+| [Week 11](week-11.md) | 30/11–06/12 | Hoàn tất việc tồn, ổn định Cloud và kiểm phục hồi | Chưa |

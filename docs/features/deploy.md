@@ -1,6 +1,23 @@
 # Triển khai lên Cloud
 
-Project GCP `int3326e`, vùng `asia-southeast1`. Deploy một lần từ một SHA trên `develop` sau khi chốt code của tuần; ghi lại SHA và revision.
+Project GCP `int3326e`, vùng `asia-southeast1`. Workflow [CD](../../.github/workflows/cd.yml) chạy khi có commit mới lên `main`. API, Worker và Hosting dùng cùng SHA. Hai image được gắn tag SHA trong Artifact Registry. Cloud Run deploy theo digest. Xem SHA, revision và link Hosting trong mục **Summary** của GitHub Actions.
+
+## Cấu hình CD lần đầu
+
+Tạo GitHub environment `production` và giới hạn nhánh deploy ở `main`. Khai báo các giá trị sau trong environment.
+
+| Loại | Tên | Giá trị |
+| --- | --- | --- |
+| Variable | `GCP_WORKLOAD_IDENTITY_PROVIDER` | Tên đầy đủ của provider `projects/.../locations/global/workloadIdentityPools/.../providers/...` |
+| Variable | `GCP_DEPLOY_SERVICE_ACCOUNT` | Email service account deploy |
+| Variable | `VITE_API_URL` | URL API production có hậu tố `/v1` |
+| Variable | `VITE_FIREBASE_APP_ID` | App ID của Firebase Web app |
+| Secret | `VITE_FIREBASE_API_KEY` | API key của Firebase Web app |
+| Secret | `VITE_CARTO_API_KEY`, `VITE_VIETMAP_API_KEY` | Key bản đồ nếu môi trường production sử dụng |
+
+Cấu hình Workload Identity Federation chỉ tin cậy repo `namnkahn1607/INT3326E` trên `refs/heads/main`. Cấp `roles/iam.workloadIdentityUser` cho danh tính liên kết trên service account deploy. Service account cần quyền Artifact Registry Writer trên hai repo `cloud-run-source-deploy` và `worker-repo`, quyền Cloud Run Developer trên `backend-service` và `worker-service`, quyền Service Account User trên các runtime service account tương ứng, và quyền Firebase Hosting Admin trên project. Bật sẵn Firebase Hosting API. Xem [hướng dẫn xác thực GitHub Actions](https://github.com/google-github-actions/auth) và [Firebase CLI](https://firebase.google.com/docs/cli).
+
+CD chuyển traffic sang revision mới sau khi Cloud Run báo sẵn sàng. Nếu một bước thất bại, xem log và Summary để biết dịch vụ nào đã deploy. Sau khi xử lý lỗi, chạy lại workflow của commit đang ở đầu `main`. Sau deploy, kiểm tra `/health` của API và Worker, mở Hosting và xác nhận luồng đăng nhập và ETA.
 
 ## Frontend (Firebase Hosting)
 
@@ -20,7 +37,7 @@ docker build -f apps/api/Dockerfile -t parcelflow-api .
 docker build -f apps/worker/Dockerfile -t parcelflow-worker .
 ```
 
-Hoặc build bằng Cloud Build: `cloudbuild-api.yaml`, `cloudbuild-worker.yaml` (image hiện gắn tag `:latest`; nên thêm tag SHA để rollback được).
+Khi build thủ công bằng Cloud Build, dùng `cloudbuild-api.yaml` hoặc `cloudbuild-worker.yaml` và truyền `--substitutions=_TAG=<SHA>`.
 
 Không dùng `--source=apps/worker` vì thư mục đó không chứa package dùng chung. Deploy Worker từ image:
 
