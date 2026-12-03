@@ -57,6 +57,11 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
   thị. Khung bản đồ chỉ gửi tọa độ hai đầu tuyến cho Google khi tài xế mở.
 - Cần [cấu hình Maps Embed API](deploy.md#frontend-firebase-hosting) để hiện nút.
 
+## Gọi người nhận
+
+- Trong chi tiết đơn đang giao (`PICKED_UP`), bấm **Gọi người nhận** cạnh số
+  điện thoại để mở trình gọi của thiết bị với số trên đơn.
+
 ## Kiểm chứng
 
 | Kiểm tra | Kết quả | Mức bằng chứng |

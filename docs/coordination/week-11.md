@@ -56,6 +56,16 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   khởi động. Lượt baseline 10 phút đo và kết luận NF05 còn mở.
   [Báo cáo và revision](../evidence/gps-ingest-load/week-11-rehearsal.md).
 
+## Gọi người nhận trên cổng Driver ngày 03/12/2026
+
+- Trong chi tiết đơn đang giao, nút **Gọi người nhận** mở trình gọi với số
+  điện thoại trên đơn.
+- Đạt local 53/53 kịch bản Edge với Auth/API giả lập. Ca 320 px kiểm đúng số
+  trên liên kết và nút ẩn sau khi giao. `npm run check` đạt local
+  (1.355 test đạt, 137 ca cần môi trường riêng bỏ qua). Còn kiểm trên điện
+  thoại thật và Firebase Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md#gọi-người-nhận).
+
 ## GPS tự động cổng Driver ngày 02/12/2026
 
 - Bắt đầu gửi vị trí thật khi xác nhận lấy hàng, tự tiếp tục khi mở lại app
