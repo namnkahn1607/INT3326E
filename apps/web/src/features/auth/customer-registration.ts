@@ -1,4 +1,4 @@
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth'
+import { createUserWithEmailAndPassword, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword } from 'firebase/auth'
 import { ApiError, apiClient } from '../../api/client'
 import { getClientAuth } from './firebase'
 import { parseAccount } from './session'
@@ -37,6 +37,11 @@ export async function registerCustomer(fields: RegistrationFields) {
       // Resume an interrupted registration only after proving ownership of the existing Firebase account.
       account = (await signInWithEmailAndPassword(auth, email, fields.password)).user
     }
+  }
+  if (account.providerData?.length && !account.providerData.some(provider => provider.providerId === 'password')) {
+    // An OAuth customer completing this form must actually get the password they entered.
+    await linkWithCredential(account, EmailAuthProvider.credential(email, fields.password))
+    if (auth.currentUser?.uid !== account.uid) throw { code: 'auth/account-mismatch' }
   }
   const profile = parseAccount(await apiClient('/auth/register-customer', { method: 'POST',
     token: await account.getIdToken(), expectedStatus: 200,

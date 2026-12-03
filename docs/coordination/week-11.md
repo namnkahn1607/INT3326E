@@ -269,3 +269,16 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Chưa áp dụng SQL 004 hoặc nghiệm thu Auth/Cloud thật. Chưa chạy lại
   `npm run check` tổng thể; giữ làm lượt kiểm cuối khi người dùng yêu cầu.
   [Phạm vi và triển khai](../features/customer-profile.md).
+
+## Đăng nhập/đăng ký màu cam — 04/12/2026
+
+- Theo mẫu mới, login/register nền trắng/cam, chung ảnh tách nền và desktop
+  50/50; register thu form còn 420px, input50px. Chỉ email, không thêm username;
+  register giữ 5 trường, quy tắc và payload backend hiện có.
+- Thêm callback tách UI/adapters, ghi nhớ phiên, reset email và OAuth Firebase;
+  vẫn chờ role backend. Bỏ intro mở web; không sửa Admin/Driver hoặc tự gán đơn.
+- Local đạt 65 test auth liên quan, lint/build web; DOM desktop/mobile không
+  tràn ngang, desktop form gọn trong viewport. Không chụp ảnh/kiểm tổng thể.
+- Test đăng ký UI → Nest → PGlite riêng đạt 1/1 với Firebase fixture.
+- Chưa nghiệm thu OAuth thật, cấu hình Meta/Firebase hoặc triển khai Cloud.
+  [Cấu hình và giới hạn](../features/auth-orange.md).

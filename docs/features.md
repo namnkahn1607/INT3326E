@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Đăng nhập/đăng ký màu cam — 04/12/2026
+
+Đã triển khai local hai màn hình màu cam, ảnh chung và desktop 50/50; form
+420px, đăng ký 5 trường đúng hợp đồng backend. Đăng nhập chỉ dùng email, có
+ghi nhớ phiên, quên mật khẩu, Google/Facebook qua Firebase; vẫn chờ backend
+xác minh role. Bỏ intro khi mở web. Không tự thay cấu hình OAuth/Cloud.
+65 test auth liên quan, lint và build web đạt local; DOM 1366×768 và mobile390
+đã kiểm, không chụp ảnh, chưa chạy kiểm tổng thể theo yêu cầu người dùng.
+Test đăng ký UI → Nest → PGlite riêng đạt 1/1 với Firebase fixture.
+[Phạm vi, cấu hình và giới hạn](features/auth-orange.md).
+
 ## Hồ sơ Customer và backend — 04/12/2026
 
 Đã triển khai local giao diện hồ sơ theo mẫu với sidebar hai tab, sửa thông
