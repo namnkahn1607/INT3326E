@@ -4,6 +4,8 @@ Mục lục [Điều phối theo tuần](README.md).
 
 Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu ETA và phân quyền, chuẩn bị kịch bản phục hồi. Phần dưới ghi điều phối các việc tồn sau khi chốt tuần 10 ngày 30/11.
 
+**Kế hoạch hoàn thành toàn bộ dự án trong 5 ngày (01/12–05/12):** [hoan-thanh-du-an.md](hoan-thanh-du-an.md).
+
 ## Việc chuyển từ tuần 10
 
 | Thành viên | Phần việc cần hoàn tất | Đầu ra |
@@ -28,3 +30,50 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
 - Ca phân quyền chéo ghi rõ quan hệ giữa người gọi và đơn, mã HTTP mong đợi/thực tế.
 - CI xanh xác nhận code qua bộ kiểm tra. CD và rollback cần lượt chạy thực kèm bằng chứng.
 - Mẫu dry-run 12 request của tuần 10 dùng để kiểm đường gửi GPS. Kết luận NF05 cần lượt tải đúng profile.
+
+## Kết quả TV4 ngày 30/11/2026
+
+- Firebase Auth dự án `int3326e` xác minh 500/500 UID test có claim `DRIVER`.
+  Cloud SQL `int3326esql`, database `parcelflow`, xác minh 500/500 liên kết
+  theo UID, 0 xung đột khi chèn và 0 Driver test đã được gán đơn.
+- Hai Driver thử lấy ID token mới và gọi `GET /v1/auth/me` cùng
+  `GET /v1/shipments?status=PICKED_UP&limit=1` đều trả 200. API nhận 100% traffic
+  ở `backend-service-00043-tjb`. Worker ở `worker-service-00037-mzz`.
+- Local trên `db27da1`: `npm run check` đạt với `VITEST_MAX_WORKERS=1`
+  (201 Worker/shared/load, 2 health, 503 API và 635 web đạt, 137 ca môi trường
+  riêng bỏ qua). PGlite kiểm chèn 500 dòng, chạy lại chèn 0 và chặn UID xung đột.
+- Máy k6 đo nhanh khoảng 2,11 giây so với NTP. Còn đồng bộ giờ, xác nhận khung
+  chạy với TV5 và lấy ID token sát giờ đo. Chưa chạy baseline LT01 trên Cloud.
+
+## Kết quả chạy thử LT01 ngày 01/12/2026
+
+- Khung 15:00 ICT đã báo nhóm. Cloud SQL `int3326esql` ở trạng thái `RUNNABLE`,
+  Worker có tối thiểu 1 instance và 5 luồng Streaming Pull trước khi chạy.
+- Đã lấy 500 ID token Driver mới trước giờ chạy. Bốn mẫu NTP ngay trước khi
+  phát tải lệch tối đa 21,23 ms, dưới ngưỡng 100 ms.
+- k6 chạy đủ 5 phút trên Cloud ở 62,5 event/s. Trong 3 phút đo, API chấp nhận
+  11.251/11.251 request và p95 là 714,02 ms. Hai timeout xảy ra trong 2 phút
+  khởi động. Lượt baseline 10 phút đo và kết luận NF05 còn mở.
+  [Báo cáo và revision](../evidence/gps-ingest-load/week-11-rehearsal.md).
+
+## GPS tự động cổng Driver ngày 02/12/2026
+
+- Bắt đầu gửi vị trí thật khi xác nhận lấy hàng, tự tiếp tục khi mở lại app
+  với quyền đã cấp và dừng sau đơn đang giao cuối cùng. Cổng Driver kiểm tra
+  còn đơn đang giao trước khi gửi bù sau mất mạng.
+- Đạt local 135/135 ca Driver/GPS và 52/52 kịch bản Edge với Auth/API và tọa
+  độ giả lập. `npm run check` đạt (201 Worker/shared/load, 2 health, 503 API,
+  646 web, 137 ca môi trường riêng bỏ qua). Tích hợp web Nest/PGlite đạt 17/17.
+  Chưa kiểm GPS trên thiết bị thật hoặc Cloud.
+  [Bàn giao](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
+
+## Tuyến đến điểm giao trên cổng Driver ngày 02/12/2026
+
+- Nhúng Google Maps khi tài xế bấm **Xem đường đến điểm giao** trong chi tiết
+  đơn đang giao. Lấy điểm xuất phát từ phiên GPS hiện có.
+- Đạt local 44/44 ca Driver liên quan và 53/53 kịch bản Edge (Auth/API, tọa độ
+  và Google Maps giả lập). Ca mở tuyến ở 320 px xác nhận mẫu GPS tiếp theo
+  được gửi khi bản đồ vẫn mở. `npm run check` đạt (201 Worker/shared/load,
+  2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
+- Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
+  [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).

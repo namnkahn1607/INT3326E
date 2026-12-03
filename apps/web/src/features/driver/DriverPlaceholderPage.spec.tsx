@@ -6,6 +6,7 @@ import { ApiError } from '../../api/client'
 import { sendLocation, type LocationAccepted } from '../../api/endpoints/locations'
 import { AuthContext, type AuthContextType, type UserProfile } from '../auth/context'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
+import { DriverGpsPreview } from './DriverGpsPreview'
 import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 
 vi.mock('../../api/endpoints/locations', () => ({ sendLocation: vi.fn() }))
@@ -43,7 +44,10 @@ async function render(user: UserProfile | null = driver, loading = false, token 
   await act(async () => root.render(<StrictMode><AuthContext.Provider value={auth}>
     <MemoryRouter initialEntries={['/driver']}><Routes>
       <Route path="/login" element={<p>LOGIN</p>} />
-      <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverPlaceholderPage /></ProtectedRoute>} />
+      <Route path="/driver" element={<ProtectedRoute role="DRIVER">
+        <DriverPlaceholderPage />
+        {user && <DriverGpsPreview key={user.id} accountId={user.id} token={token} />}
+      </ProtectedRoute>} />
     </Routes></MemoryRouter>
   </AuthContext.Provider></StrictMode>))
 }

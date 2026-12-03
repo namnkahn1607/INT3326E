@@ -103,6 +103,7 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
           VITE_CARTO_API_KEY: ${{ secrets.VITE_CARTO_API_KEY }}
           VITE_VIETMAP_API_KEY: ${{ secrets.VITE_VIETMAP_API_KEY }}
+          VITE_GOOGLE_MAPS_EMBED_API_KEY: ${{ secrets.VITE_GOOGLE_MAPS_EMBED_API_KEY }}
         run: |
           firebase deploy --only hosting --project "$PROJECT_ID" --non-interactive \
             --message "Deploy $GITHUB_SHA"

@@ -14,6 +14,7 @@ Tạo GitHub environment `production` và giới hạn nhánh deploy ở `main`.
 | Variable | `VITE_FIREBASE_APP_ID` | App ID của Firebase Web app |
 | Secret | `VITE_FIREBASE_API_KEY` | API key của Firebase Web app |
 | Secret | `VITE_CARTO_API_KEY`, `VITE_VIETMAP_API_KEY` | Key bản đồ nếu môi trường production sử dụng |
+| Secret | `VITE_GOOGLE_MAPS_EMBED_API_KEY` | Key Maps Embed API cho chỉ đường trên màn hình Driver |
 
 Cấu hình Workload Identity Federation chỉ tin cậy repo `namnkahn1607/INT3326E` trên `refs/heads/main`. Cấp `roles/iam.workloadIdentityUser` cho danh tính liên kết trên service account deploy. Service account cần quyền Artifact Registry Writer trên hai repo `cloud-run-source-deploy` và `worker-repo`, quyền Cloud Run Developer trên `backend-service` và `worker-service`, quyền Service Account User trên các runtime service account tương ứng, và quyền Firebase Hosting Admin trên project. Bật sẵn Firebase Hosting API. Xem [hướng dẫn xác thực GitHub Actions](https://github.com/google-github-actions/auth) và [Firebase CLI](https://firebase.google.com/docs/cli).
 
@@ -27,6 +28,18 @@ Máy build/CI phải có biến frontend phù hợp; `VITE_CARTO_API_KEY` trong
 `apps/web/.env.local` hoặc environment chọn nền CARTO. Thiếu key thì code
 chọn OSM; không coi việc API GPS trả 200 là bằng chứng tile đã tải được.
 Không commit file môi trường hoặc key. Xem [nghiệm thu frontend](../evidence/tv3-tracking-cloud-week8/report.md).
+
+Để bật nút **Xem đường đến điểm giao**, bật Maps Embed API trong project Google Cloud
+đã bật billing. Dùng key dành riêng cho Maps Embed API, giới hạn theo website
+Hosting được sử dụng (ví dụ `https://int3326e.web.app/*`). Khi chạy local, thêm
+origin của Vite vào key thử nghiệm và đặt `VITE_GOOGLE_MAPS_EMBED_API_KEY` trong
+`apps/web/.env.local`. GitHub Actions nhận biến này từ secret của environment
+`production` khi build Hosting. Thiếu key thì nút được ẩn.
+[Cấu hình Maps Embed API](https://developers.google.com/maps/documentation/embed/get-api-key).
+
+Sau khi deploy với key, kiểm trên điện thoại có đơn đang giao. Cấp quyền GPS,
+mở tuyến từ chi tiết đơn, đối chiếu ghim đích và kiểm một mẫu mới đến màn theo
+dõi Customer khi tuyến vẫn mở.
 
 ## API và Worker (Cloud Run)
 
