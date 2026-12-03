@@ -1,0 +1,39 @@
+.admin-layout.pf-dark > .admin-content-area:has(.admin-map-page) { padding: 20px; }
+.admin-layout.pf-dark .admin-map-page .live-map-workspace { height: calc(100dvh - 40px); min-height: 400px; grid-template-columns: 252px minmax(0, 1fr); border-radius: 8px; }
+.admin-layout.pf-dark .admin-map-page .driver-map-sidebar { display: flex; flex-direction: column; min-height: 0; }
+.admin-layout.pf-dark .admin-map-page .driver-map-sidebar-header { padding: 12px; gap: 12px; border-bottom: 1px solid var(--dashboard-line); }
+.admin-layout.pf-dark .admin-map-page h2 { margin: 0; font-size: 16px; }
+.admin-layout.pf-dark .admin-map-page .fleet-actions { display: flex; gap: 4px; }
+.admin-layout.pf-dark .admin-map-page .fleet-icon-button { display: grid; place-items: center; width: 36px; height: 36px; min-height: 36px; flex-shrink: 0; padding: 0; border: 1px solid var(--dashboard-line); border-radius: 6px; background: var(--dashboard-surface); color: var(--dashboard-muted); cursor: pointer; }
+.admin-layout.pf-dark .admin-map-page .fleet-icon-button:hover:not(:disabled), .admin-layout.pf-dark .admin-map-page .fleet-icon-button[data-active=true] { background: var(--dashboard-raised); color: var(--dashboard-text); border-color: var(--dashboard-control-line); }
+.admin-map-page .fleet-icon-button:disabled { opacity: .4; cursor: default; }
+.admin-map-page .fleet-icon-button svg { width: 18px; height: 18px; }
+.admin-map-page .fleet-filter { position: relative; }
+.admin-map-page .fleet-filter-options { position: absolute; z-index: 5; top: calc(100% + 8px); right: -40px; width: 204px; padding: 4px; margin: 0; border: 1px solid var(--dashboard-control-line); border-radius: 8px; background: var(--dashboard-surface); box-shadow: 0 6px 18px #0003; }
+.admin-map-page .fleet-filter-options label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: 4px; color: var(--dashboard-text); font-size: 14px; cursor: pointer; }
+.admin-map-page .fleet-filter-options label:hover, .admin-map-page .fleet-filter-options label:has(input:focus-visible) { background: var(--dashboard-raised); }
+.admin-layout.pf-dark .admin-map-page .fleet-filter-options input { width: 14px; height: 14px; min-height: 14px; padding: 0; margin: 0; accent-color: var(--dashboard-brand); }
+.admin-map-page .fleet-status-dot { display: inline-block; width: 9px; height: 9px; flex-shrink: 0; border-radius: 50%; background: var(--dashboard-danger); }
+.admin-map-page .fleet-status-dot[data-state=active] { background: var(--dashboard-success); }
+.admin-map-page .fleet-status-dot[data-state=stopped] { background: var(--dashboard-warning); }
+.admin-layout.pf-dark .admin-map-page .driver-map-list { flex: 1; min-height: 0; max-height: none; overflow-y: auto; padding: 8px; scrollbar-width: thin; }
+.admin-layout.pf-dark .admin-map-page .driver-map-card { grid-template-columns: 32px minmax(0, 1fr) 9px; padding: 10px 8px; gap: 10px; background: transparent; border-color: transparent; border-radius: 6px; }
+.admin-layout.pf-dark .admin-map-page .driver-map-card:hover, .admin-layout.pf-dark .admin-map-page .driver-map-card.selected { background: var(--dashboard-raised); }
+.admin-layout.pf-dark .admin-map-page .driver-map-card.selected { border-color: var(--dashboard-control-line); }
+.admin-layout.pf-dark .admin-map-page .driver-list-avatar { width: 32px; height: 32px; border-radius: 6px; font-size: 13px; }
+.admin-layout.pf-dark .admin-map-page .driver-list-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-map-page .fleet-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--dashboard-line); color: var(--dashboard-muted); font-size: 12px; }
+.admin-map-page .fleet-previous svg { transform: rotate(180deg); }
+.admin-layout.pf-dark .admin-map-page .live-map-canvas { min-height: 0; padding: 0; }
+.admin-layout.pf-dark .admin-map-page .tracking-leaflet-map { height: 100%; min-height: 0; border-radius: 0; }
+.admin-map-page .tracking-fleet-empty { margin: 12px 8px; font-size: 13px; }
+@media (max-width: 900px) {
+  .admin-layout.pf-dark > .admin-content-area:has(.admin-map-page) { padding: 12px; }
+  .admin-layout.pf-dark .admin-map-page .live-map-workspace { height: calc(100dvh - 100px); min-height: 580px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) 220px; }
+  .admin-layout.pf-dark .admin-map-page .live-map-canvas { grid-row: 1; }
+  .admin-layout.pf-dark .admin-map-page .driver-map-sidebar { grid-row: 2; border-bottom: 0; border-right: 0; border-top: 1px solid var(--dashboard-line); }
+  .admin-layout.pf-dark .admin-map-page .driver-map-sidebar-header { padding: 4px 12px; }
+  .admin-layout.pf-dark .admin-map-page .fleet-icon-button { width: 44px; height: 44px; min-height: 44px; }
+  .admin-map-page .fleet-filter-options { top: auto; right: -48px; bottom: calc(100% + 8px); }
+  .admin-map-page .fleet-pager { padding: 2px 12px; }
+}

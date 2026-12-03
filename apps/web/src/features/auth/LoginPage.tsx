@@ -5,7 +5,10 @@ import { navigateAfterLogin } from './auth-navigation'
 import { useReducedMotion } from './motion'
 import { ROLE_HOME } from './session'
 import { useAuth } from './useAuth'
+import { Icon } from '../../components/ui/Icon'
+import { useLoginTheme } from './login-theme'
 import './auth.css'
+import './login-experience.css'
 
 function loginError(error: unknown) {
   const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : ''
@@ -23,6 +26,7 @@ function loginError(error: unknown) {
 const order = (value: number) => ({ '--auth-order': value }) as CSSProperties
 
 export function LoginPage() {
+  const { theme, toggleTheme } = useLoginTheme()
   const { user, loading, error: sessionError, login, refresh } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -102,20 +106,24 @@ export function LoginPage() {
     finally { submitting.current = false }
   }
 
-  return <main className="auth-page auth-login pf-dark">
+  return <main className="auth-page auth-login pf-dark" data-theme={theme}>
     <div className="auth-login-shell">
       <section className="auth-story" aria-label="ParcelFlow — Giao nhận bưu kiện">
-        <div className="auth-brand" translate="no">Parcel<span>Flow</span><i>.</i></div>
+        <div className="auth-brand" translate="no"><Icon name="box" /><span className="auth-wordmark">ParcelFlow<i>.</i></span></div>
         <div className="auth-story-copy">
-          <h2>Gửi trọn niềm tin.<br /><span>Giao từng khoảnh khắc.</span></h2>
-          <p>Từ điểm lấy đến tận tay người nhận,<br className="auth-desktop-break" /> cùng ParcelFlow trên từng hành trình.</p>
+          <h2>Giao nhận,<br /><span>thật đơn giản.</span></h2>
+          <p>Quản lý giao nhận trên cùng một nền tảng.</p>
         </div>
         <div className="auth-story-art"><DeliveryRider scenery /></div>
-        <div className="auth-story-caption"><span aria-hidden="true">↗</span> Mỗi bưu kiện, một hành trình được kết nối.</div>
       </section>
       <section className="auth-card auth-login-card" aria-labelledby="auth-title">
         <div className="auth-stagger" style={order(0)}>
-          <h1 id="auth-title">Chào mừng trở lại</h1>
+          <div className="auth-title-row">
+            <h1 id="auth-title">Chào mừng trở lại</h1>
+            <button type="button" className="auth-theme-toggle" onClick={toggleTheme} aria-pressed={theme === 'light'}
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}><Icon name="sun" /></button>
+          </div>
           <p className="auth-description">Đăng nhập để tiếp tục cùng ParcelFlow.</p>
         </div>
         <form noValidate onSubmit={submit} aria-busy={busy}>
@@ -149,7 +157,7 @@ export function LoginPage() {
           <div className="auth-stagger" style={order(3)}>
             <button className="auth-submit" type="submit" disabled={busy || !!user}>
               {busy ? <><span className="auth-spinner" aria-hidden="true" />{phase === 'signing' ? 'Đang đăng nhập…' : 'Đang xác nhận quyền…'}</>
-                : <><span>Đăng nhập</span><span aria-hidden="true">↗</span></>}
+                : 'Đăng nhập'}
             </button>
             <p className="auth-progress" role="status">{busy ? 'Vui lòng đợi trong khi hệ thống xác minh tài khoản.' : ''}</p>
           </div>

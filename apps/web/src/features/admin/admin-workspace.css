@@ -2,6 +2,7 @@
 .admin-layout.pf-dark > .admin-content-area { padding: 28px 32px; }
 .admin-layout.pf-dark .admin-page { font-size: 14px; line-height: 1.55; }
 .admin-layout.pf-dark .page-header { gap: 16px; margin-bottom: 24px; }
+.admin-layout.pf-dark .admin-shipments-page .page-header > .btn { margin-left: auto; }
 .admin-layout.pf-dark .admin-page .page-title { font-size: 28px; font-weight: 600; letter-spacing: -.8px; margin-bottom: 6px; }
 .admin-layout.pf-dark .page-subtitle { max-width: 720px; margin: 0; line-height: 1.6; }
 .admin-layout.pf-dark .admin-page h2 { font-size: 17px; font-weight: 600; letter-spacing: -.25px; }

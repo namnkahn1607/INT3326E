@@ -4,9 +4,11 @@ import { AuthLoading } from './AuthLoading'
 import { DeliveryRider } from './DeliveryRider'
 import { hasSeenIntro, rememberIntro, useReducedMotion } from './motion'
 import { useAuth } from './useAuth'
+import { useLoginTheme } from './login-theme'
 import './auth.css'
 
 export function StartupExperience({ children }: { children: ReactNode }) {
+  const { theme } = useLoginTheme()
   const { user, loading } = useAuth()
   const reduced = useReducedMotion()
   const location = useLocation()
@@ -26,7 +28,9 @@ export function StartupExperience({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [phase, loading, user, reduced])
   const intro = phase === 'intro' && !user && !reduced
-  return <div className={'app-experience' + (location.pathname.startsWith('/driver') ? '' : ' pf-dark')} data-stage={intro ? 'intro' : phase === 'checking' ? 'checking' : 'ready'}>
+  return <div className={'app-experience' + (location.pathname.startsWith('/driver') ? '' : ' pf-dark')}
+    data-theme={phase === 'checking' || intro || location.pathname === '/login' ? theme : undefined}
+    data-stage={intro ? 'intro' : phase === 'checking' ? 'checking' : 'ready'}>
     {phase === 'checking' ? <AuthLoading /> : <div className={location.state?.authArrival ? 'auth-arrival' : undefined} inert={intro}>
       {children}
     </div>}

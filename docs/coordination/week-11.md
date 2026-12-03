@@ -1,5 +1,17 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV3 — tích hợp frontend local ngày 04/12
+
+Theo yêu cầu người dùng, dùng nhánh `tuan` và đích tích hợp `develop1` cho bộ
+UI đang sửa local. Nhập thay đổi bằng merge ba chiều từ workspace chính, giữ
+code Driver mới trên `develop1@f59e514`; không đưa `.env.example`, script LT04
+đang dở hoặc phần đăng ký Customer mới vào lượt UI này. Gate toàn repo local
+đạt: 201 Worker/shared/load, 2 health, 503 API, 679 web; 137 skipped theo điều kiện
+môi trường. Không thay API, Worker, SQL, IAM hoặc deploy Cloud.
+
+Chia hai commit chức năng: Admin/phân công/bản đồ và đăng nhập/intro/theme.
+Integration sau nhập code đạt 18/18 (UI → Nest HTTP → PGlite, Firebase fixture).
+
 Mục lục [Điều phối theo tuần](README.md).
 
 Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu ETA và phân quyền, chuẩn bị kịch bản phục hồi. Phần dưới ghi điều phối các việc tồn sau khi chốt tuần 10 ngày 30/11.

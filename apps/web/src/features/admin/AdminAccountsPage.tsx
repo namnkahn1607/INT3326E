@@ -16,7 +16,7 @@ function CustomerDirectory() {
   const load = useCallback((cursor: string | undefined, signal: AbortSignal) => getCustomers(cursor, signal), [])
   const state = useAdminPage(load, 'customers')
   return <div className="admin-page admin-api-page admin-accounts-page">
-    <div className="page-header"><h1 className="page-title">Tài khoản khách hàng</h1>
+    <div className="page-header"><h1 className="page-title">Khách hàng</h1>
       <button className="btn btn-outline" type="button" disabled={state.loading} onClick={state.refresh}>Làm mới</button>
     </div>
     <AdminPageFeedback loading={state.loading} error={state.error} empty={state.page?.data.length === 0}

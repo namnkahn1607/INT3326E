@@ -176,3 +176,43 @@ polling dừng. Auth/API trong lượt browser là fixture riêng, không phải
 Đã thay báo cáo/ảnh TV3 cũ bằng [bản nghiệm thu mới](../evidence/tv3-tracking-cloud-week8/report.md).
 Chưa deploy frontend hoặc kiểm lại bản sửa trên Hosting; không đổi backend,
 Worker, schema, Cloud runtime, AGENTS.md hoặc file môi trường local.
+
+## Bản đồ Admin thu gọn — 26/11/2026
+
+Bỏ header, mô tả, timestamp và ba ô thống kê; map dùng chiều cao viewport.
+Danh sách bên cạnh chỉ giữ tên, số đơn và chấm màu; tải lại/phân trang vẫn có.
+Nút biểu tượng lọc mở radio Tất cả/Đang hoạt động/Đang dừng/Offline. Escape trả
+focus về nút, bấm ngoài đóng menu. Map dùng ảnh xe máy cho fleet, giữ nguyên
+marker pickup/dropoff/GPS của trang chi tiết đơn.
+
+Theo quyết định tạm cho UI: GPS mới → hoạt động/xanh; quá 30s hoặc cũ theo
+API → dừng/vàng; thiếu GPS → offline/đỏ. Không suy tốc độ/kết nối từ nhãn này.
+Không đặt marker cho tài xế thiếu tọa độ; lọc offline giữ nền map không có
+marker giả. Polling, cursor, auth, API và xử lý lỗi giữ nguyên.
+
+Kiểm chứng local: 24 test liên quan map/panel/filter đạt, gồm chuyển trạng
+thái qua mốc 30s, account/cursor, lỗi và cleanup. Edge headless 390/768/1440px
+đạt sáng/tối, radio/Escape, menu không bị cắt, map không remount khi lọc,
+lỗi 503 rồi thử lại và danh sách rỗng. Leaflet/CARTO thật; Auth/HTTP là fixture
+riêng, không dùng kết quả này thay nghiệm thu Cloud. Ảnh và JSON giữ local
+trong `specs/005-live-tracking/live-map-evidence/`.
+
+Ca chọn tài xế rồi chuyển route ngay đã kiểm trên cả ba kích thước. Fleet
+căn vị trí ngay, không giữ chuyển cảnh zoom có thể chạy sau khi map bị gỡ;
+motion trên chi tiết đơn giữ nguyên.
+
+`npm run check` đạt: 198 Worker/shared/load, 2 health, 487 API, 639 web;
+137 test cần môi trường riêng bị bỏ qua. Lượt đầu bị Node hết bộ nhớ ở test
+API; lượt cuối giới hạn một worker bằng biến môi trường Vitest local,
+không sửa test/timeout hay cấu hình repo. Build còn cảnh báo chunk >500kB
+hiện có; không thay ngưỡng cảnh báo.
+
+Chạy lại: `npm test --workspace=@parcelflow/web -- AdminLiveMapPage TrackingMap ShipmentTrackingPanel`
+và `npm run check`. Chưa commit, push hoặc deploy bản UI này.
+
+Ảnh marker đã thay bằng ba ảnh xanh/vàng/đỏ được cung cấp ngày 26/11. Dùng
+imagegen built-in để tách nền trắng/bóng oval, giữ chủ thể; chuyển WebP và
+kiểm tra alpha không thay đổi sau nén. Asset tại
+`apps/web/src/assets/driver-markers/{active,stopped,offline}.webp`, tổng
+391.816 byte, hiển thị 40×46px trong vùng bấm 44×48px không có ô trắng. Browser đã kiểm ảnh tải đủ,
+nền marker trong suốt và giao diện sáng/tối ở ba kích thước như trên.

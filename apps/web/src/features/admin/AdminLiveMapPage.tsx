@@ -1,18 +1,54 @@
-import { lazy, Suspense, useCallback, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { getDrivers } from '../../api/endpoints/drivers'
 import { usePolledResource } from '../../hooks/usePolledResource'
 import { useAuth } from '../auth/useAuth'
 import { gpsFreshness } from '../../components/shipment/gps-freshness'
 import { useGpsClock } from '../../components/shipment/useGpsClock'
 import type { TrackingPin } from '../../components/map/TrackingMap'
-import { AppliedFilters } from '../../components/ui/AppliedFilters'
-import { formatDateTime } from '../../utils'
-import { AdminPageFeedback, AdminPager } from './AdminPageFeedback'
+import { Icon } from '../../components/ui/Icon'
+import { AdminPageFeedback } from './AdminPageFeedback'
 import '../../components/map/tracking-map.css'
+import './admin-live-map.css'
 
 const TrackingMap = lazy(() => import('../../components/map/TrackingMap'))
-type Filter = 'all' | 'fresh' | 'stale' | 'missing'
-const labels: Record<Filter, string> = { all: 'Tất cả', fresh: 'GPS mới', stale: 'GPS cũ', missing: 'Chưa có GPS' }
+type DriverState = NonNullable<TrackingPin['vehicleState']>
+type Filter = 'all' | DriverState
+const states = { fresh: 'active', stale: 'stopped', missing: 'offline' } as const
+const labels: Record<Filter, string> = { all: 'Tất cả', active: 'Đang hoạt động', stopped: 'Đang dừng', offline: 'Offline' }
+
+function DriverFilter({ value, onChange }: { value: Filter; onChange: (value: Filter) => void }) {
+  const [open, setOpen] = useState(false), id = useId()
+  const container = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!open) return
+    container.current?.querySelector<HTMLInputElement>('input:checked')?.focus()
+    const outside = (event: PointerEvent) => { if (!container.current?.contains(event.target as Node)) setOpen(false) }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setOpen(false); trigger.current?.focus() }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+  }, [open])
+  return <div ref={container} className="fleet-filter" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+  }}>
+    <button ref={trigger} type="button" className="fleet-icon-button" aria-label="Lọc tài xế"
+      title={'Lọc tài xế: ' + labels[value]} aria-expanded={open} aria-controls={id} data-active={value !== 'all'} onClick={() => setOpen(previous => !previous)}>
+      <Icon name="filter" />
+    </button>
+    {open && <fieldset id={id} className="fleet-filter-options">
+      <legend className="ui-visually-hidden">Trạng thái tài xế</legend>
+      {(Object.keys(labels) as Filter[]).map(option => <label key={option}>
+        <input type="radio" name={id} value={option} checked={value === option} onChange={() => {
+          onChange(option); setOpen(false); trigger.current?.focus()
+        }} />
+        {option !== 'all' && <span className="fleet-status-dot" data-state={option} aria-hidden="true" />}
+        <span>{labels[option]}</span>
+      </label>)}
+    </fieldset>}
+  </div>
+}
 
 export function AdminLiveMapPage() {
   const { user } = useAuth(), account = user?.id ?? '', now = useGpsClock()
@@ -23,60 +59,50 @@ export function AdminLiveMapPage() {
   const result = usePolledResource(load, scope)
   const [filter, setFilter] = useState<Filter>('all')
   const [selectedId, setSelectedId] = useState<string>()
+  // These UI states express GPS freshness, not measured speed or connectivity.
   const drivers = (result.data?.data ?? []).map(driver => ({ ...driver,
-    freshness: gpsFreshness(driver.currentLocation, driver.locationClientTimestamp, driver.isLocationStale, Math.max(now, result.updatedAt ?? 0)) }))
-  const visible = drivers.filter(driver => filter === 'all' || driver.freshness === filter)
+    state: states[gpsFreshness(driver.currentLocation, driver.locationClientTimestamp, driver.isLocationStale, Math.max(now, result.updatedAt ?? 0))] }))
+  const visible = drivers.filter(driver => filter === 'all' || driver.state === filter)
   const selected = visible.some(driver => driver.id === selectedId) ? selectedId : undefined
   const pins: TrackingPin[] = visible.flatMap(driver => driver.currentLocation ? [{ id: driver.id,
-    label: driver.name + ' · ' + labels[driver.freshness], position: driver.currentLocation,
-    kind: driver.freshness === 'fresh' ? 'fresh' as const : 'stale' as const }] : [])
-  const firstFilter = useRef<HTMLButtonElement>(null)
-  const clearFilter = () => { setFilter('all'); firstFilter.current?.focus() }
-  return <div className="admin-page admin-map-page">
-    <div className="page-header"><div><h1 className="page-title">Bản đồ tài xế</h1>
-      <p className="page-subtitle">Vị trí GPS của tài xế.</p></div>
-      <button type="button" className="btn btn-outline" disabled={result.loading || result.refreshing} onClick={result.refresh}>Tải lại vị trí</button>
-    </div>
-    <div className="tracking-meta" role="status">
-      {result.updatedAt && <span>Cập nhật {formatDateTime(new Date(result.updatedAt).toISOString())}</span>}
-    </div>
+    label: driver.name + ' · ' + labels[driver.state], position: driver.currentLocation,
+    kind: driver.state === 'active' ? 'fresh' as const : 'stale' as const, vehicleState: driver.state }] : [])
+  return <section className="admin-page admin-map-page" aria-label="Bản đồ tài xế">
     <AdminPageFeedback loading={result.loading} error={result.error} empty={!!result.data && drivers.length === 0}
       label="vị trí tài xế" onRetry={result.refresh} />
-    {result.data && <>
-      <div className="tracking-fleet-stats" aria-label="GPS trong trang đã tải">
-        {(['fresh', 'stale', 'missing'] as const).map(state => <span key={state}><strong>{drivers.filter(driver => driver.freshness === state).length}</strong>{labels[state]}</span>)}
-      </div>
-      <AppliedFilters filters={filter === 'all' ? [] : [{ key: 'gps', label: 'GPS', value: labels[filter], onRemove: clearFilter }]} onClear={clearFilter} />
-      <div className="live-map-workspace">
-        <aside className="driver-map-sidebar">
-          <div className="driver-map-sidebar-header"><h2>Tài xế</h2></div>
-          <div className="map-filter-tabs" role="group" aria-label="Lọc dữ liệu GPS">
-            {(Object.keys(labels) as Filter[]).map(value => <button key={value} ref={value === 'all' ? firstFilter : undefined} type="button" aria-pressed={filter === value}
-              className={filter === value ? 'active' : ''} onClick={() => { setFilter(value); setSelectedId(undefined) }}>{labels[value]}</button>)}
+    {result.data && <div className="live-map-workspace">
+      <aside className="driver-map-sidebar" aria-label="Danh sách tài xế">
+        <div className="driver-map-sidebar-header"><h2>Tài xế</h2>
+          <div className="fleet-actions">
+            <DriverFilter value={filter} onChange={value => { setFilter(value); setSelectedId(undefined) }} />
+            <button type="button" className="fleet-icon-button" aria-label="Tải lại vị trí" title="Tải lại vị trí"
+              disabled={result.loading || result.refreshing} onClick={result.refresh}><Icon name="refresh" /></button>
           </div>
-          <div className="driver-map-list">
-            {visible.map(driver => <button type="button" key={driver.id} className={'driver-map-card' + (selected === driver.id ? ' selected' : '')}
-              aria-pressed={selected === driver.id} onClick={() => setSelectedId(driver.id)}>
-              <span className="driver-list-avatar" aria-hidden="true">{driver.name.slice(0, 1)}</span>
-              <span className="driver-list-info"><strong>{driver.name}</strong>
-                <small>{driver.activeShipmentCount} đơn đang xử lý</small>
-                <span className="tracking-gps-state" data-gps={driver.freshness}>{labels[driver.freshness]}</span>
-                {driver.locationClientTimestamp && <time className="tracking-driver-meta" dateTime={driver.locationClientTimestamp}>{formatDateTime(driver.locationClientTimestamp)}</time>}
-                {driver.currentLocation && <small>{driver.currentLocation.lat}, {driver.currentLocation.lng}</small>}
-              </span>
-            </button>)}
-            {visible.length === 0 && <p className="tracking-fleet-empty">Không có tài xế trong bộ lọc này.</p>}
-          </div>
-        </aside>
-        <div className="live-map-canvas">
-          {pins.length > 0 ? <Suspense fallback={<p role="status">Đang mở bản đồ…</p>}>
-            <TrackingMap pins={pins} scope={scope} selectedId={selected} onSelect={setSelectedId} />
-          </Suspense> : <p className="tracking-message">Chưa có vị trí GPS trong bộ lọc này.</p>}
         </div>
+        <div className="driver-map-list">
+          {visible.map(driver => <button type="button" key={driver.id} className={'driver-map-card' + (selected === driver.id ? ' selected' : '')}
+            aria-pressed={selected === driver.id} onClick={() => setSelectedId(driver.id)}>
+            <span className="driver-list-avatar" aria-hidden="true">{driver.name.slice(0, 1)}</span>
+            <span className="driver-list-info"><strong>{driver.name}</strong><small>{driver.activeShipmentCount} đơn đang xử lý</small></span>
+            <span className="fleet-status-dot" data-state={driver.state} role="img" aria-label={labels[driver.state]} title={labels[driver.state]} />
+          </button>)}
+          {visible.length === 0 && <p className="tracking-fleet-empty">Không có tài xế trong bộ lọc này.</p>}
+        </div>
+        <nav className="fleet-pager" aria-label="Phân trang bản đồ tài xế">
+          <button className="fleet-icon-button fleet-previous" type="button" aria-label="Trang trước" title="Trang trước"
+            disabled={result.loading || result.refreshing || cursors.length === 1}
+            onClick={() => setPaging({ account, cursors: cursors.slice(0, -1) })}><Icon name="chevron" /></button>
+          <span>Trang {cursors.length}</span>
+          <button className="fleet-icon-button" type="button" aria-label="Trang sau" title="Trang sau"
+            disabled={result.loading || result.refreshing || !result.data.pagination.hasMore}
+            onClick={() => { if (result.data?.pagination.nextCursor) setPaging({ account, cursors: [...cursors, result.data.pagination.nextCursor] }) }}><Icon name="chevron" /></button>
+        </nav>
+      </aside>
+      <div className="live-map-canvas">
+        <Suspense fallback={<p role="status">Đang mở bản đồ…</p>}>
+          <TrackingMap pins={pins} scope={scope} selectedId={selected} onSelect={setSelectedId} />
+        </Suspense>
       </div>
-    </>}
-    <AdminPager number={cursors.length} hasMore={result.data?.pagination.hasMore ?? false} disabled={result.loading || result.refreshing}
-      label="bản đồ tài xế" onPrevious={() => setPaging({ account, cursors: cursors.slice(0, -1) })}
-      onNext={() => { if (result.data?.pagination.nextCursor) setPaging({ account, cursors: [...cursors, result.data.pagination.nextCursor] }) }} />
-  </div>
+    </div>}
+  </section>
 }
