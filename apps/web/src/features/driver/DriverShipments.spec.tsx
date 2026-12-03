@@ -48,9 +48,9 @@ function button(label: string) {
   return result
 }
 async function click(label: string) { await act(async () => button(label).click()) }
-async function enterTrackingNumber(value: string) {
+async function enterSearch(value: string) {
   await act(async () => {
-    const input = node.querySelector<HTMLInputElement>('#driver-tracking-number')!
+    const input = node.querySelector<HTMLInputElement>('#driver-shipment-search')!
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
@@ -95,7 +95,7 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(getShipments).toHaveBeenLastCalledWith({ status: 'PICKED_UP', cursor: undefined, limit: 20 }, expect.any(AbortSignal))
     expect(button('Trang trước').disabled).toBe(true)
   })
-  it('searches by a normalized exact code from the first page and clears only the code filter', async () => {
+  it('submits a trimmed search from the first page and clears it while retaining status', async () => {
     vi.mocked(getShipments).mockImplementation(async ({ limit = 20 } = {}) => ({
       data: [assigned], pagination: { limit, hasMore: limit === 20, nextCursor: limit === 20 ? 'next-page' : null },
     }))
@@ -107,26 +107,26 @@ describe('Driver assigned shipments (mock API)', () => {
     await click('Trang tiếp')
     const previousListSignal = vi.mocked(getShipments).mock.lastCall![1]!
     vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } })
-    await enterTrackingNumber('  ' + assigned.trackingNumber.toLowerCase() + '  ')
+    await enterSearch('  ' + assigned.trackingNumber.toLowerCase() + '  ')
     await click('Tìm đơn')
     expect(previousListSignal.aborted).toBe(true)
     expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 20,
-      trackingNumber: assigned.trackingNumber }, expect.any(AbortSignal))
-    expect(node.textContent).toContain('Tìm thấy đơn khớp mã vận đơn')
+      search: assigned.trackingNumber.toLowerCase() }, expect.any(AbortSignal))
+    expect(node.textContent).toContain('1 đơn trên trang 1.')
     expect(node.querySelector('.driver-shipment-list a')?.getAttribute('href')).toBe('/driver/shipments/' + assigned.id)
     await click('Xóa tìm kiếm')
     expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 20 }, expect.any(AbortSignal))
-    expect(node.querySelector<HTMLInputElement>('#driver-tracking-number')?.value).toBe('')
+    expect(node.querySelector<HTMLInputElement>('#driver-shipment-search')?.value).toBe('')
     expect(button('Trang trước').disabled).toBe(true)
   })
-  it('shows an input error for a partial code without sending a request', async () => {
+  it('shows an input error for an oversized search without sending a request', async () => {
     await mount('/driver')
     vi.mocked(getShipments).mockClear()
-    await enterTrackingNumber('PF20261018'); await click('Tìm đơn')
+    await enterSearch('a'.repeat(256)); await click('Tìm đơn')
     expect(getShipments).not.toHaveBeenCalled()
-    expect(node.querySelector('#driver-tracking-number')?.getAttribute('aria-invalid')).toBe('true')
-    expect(node.querySelector('#driver-tracking-error')?.textContent).toContain('nhập đầy đủ mã vận đơn')
-    expect(document.activeElement).toBe(node.querySelector('#driver-tracking-number'))
+    expect(node.querySelector('#driver-shipment-search')?.getAttribute('aria-invalid')).toBe('true')
+    expect(node.querySelector('#driver-shipment-search-error')?.textContent).toContain('tối đa 255 ký tự')
+    expect(document.activeElement).toBe(node.querySelector('#driver-shipment-search'))
   })
   it('shows loading, read error, retry and a genuine empty state', async () => {
     const pending = deferred<ShipmentPage>(); vi.mocked(getShipments).mockReturnValue(pending.promise)

@@ -118,7 +118,12 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       shipmentRequests.push({ method: request.method(), path: url.pathname + url.search, body: request.postDataJSON() })
       let status = 200
       let body
-      if (request.method() === 'GET') {
+      if (request.method() === 'POST' && url.pathname === '/v1/shipments/search') {
+        const { search } = request.postDataJSON()
+        const fields = [currentShipment.trackingNumber, currentShipment.pickupAddress, currentShipment.dropoffAddress, currentShipment.recipientName]
+        body = { data: fields.some(value => value.toLowerCase().includes(search.toLowerCase())) ? [currentShipment] : [],
+          pagination: { limit: 20, hasMore: false, nextCursor: null } }
+      } else if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
         else if (url.pathname === '/v1/shipments') {
           const statusFilter = url.searchParams.get('status')
@@ -586,9 +591,24 @@ try {
   }
   for (const width of [320, 390, 1440]) {
     await check(`assigned shipment list and detail layout ${width}px`, async () => {
-      const { page, context } = await reviewPage({ width })
+      const { page, context, shipmentRequests } = await reviewPage({ width })
       try {
         await contains(page, shipmentFixture.trackingNumber)
+        const search = page.getByRole('searchbox', { name: 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận' })
+        const list = page.locator('.driver-shipment-list')
+        await search.fill('không có đơn khớp')
+        await search.press('Enter')
+        await contains(page, 'Không tìm thấy đơn khớp với từ khóa')
+        await search.fill('Nguoi nhan')
+        await page.getByRole('button', { name: 'Tìm đơn', exact: true }).click()
+        await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
+        assert.deepEqual(shipmentRequests.filter(item => item.path.startsWith('/v1/shipments/search')).at(-1), {
+          method: 'POST', path: '/v1/shipments/search?limit=20', body: { search: 'Nguoi nhan' },
+        })
+        await noOverflow(page)
+        await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click()
+        assert.equal(await search.inputValue(), '')
+        await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `shipments-${width}.png`), fullPage: true })
         await page.getByRole('link', { name: 'Xem đơn ' + shipmentFixture.trackingNumber, exact: true }).click()

@@ -60,14 +60,16 @@ function history(value: unknown, shipmentId: string): StatusEventResponse {
   return value as unknown as StatusEventResponse
 }
 
-export interface ShipmentQuery { status?: ShipmentStatus; cursor?: string; limit?: number; trackingNumber?: string }
+export interface ShipmentQuery { status?: ShipmentStatus; cursor?: string; limit?: number; trackingNumber?: string; search?: string }
 
 export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSignal): Promise<ShipmentPage> {
   const params = new URLSearchParams({ limit: String(query.limit ?? 20) })
   if (query.status) params.set('status', query.status)
   if (query.cursor) params.set('cursor', query.cursor)
   if (query.trackingNumber) params.set('trackingNumber', query.trackingNumber)
-  const value = await apiClient<unknown>('/shipments?' + params, { signal, expectedStatus: 200 })
+  const value = query.search
+    ? await apiClient<unknown>('/shipments/search?' + params, { method: 'POST', body: JSON.stringify({ search: query.search }), signal, expectedStatus: 200 })
+    : await apiClient<unknown>('/shipments?' + params, { signal, expectedStatus: 200 })
   if (!object(value) || !exact(value, ['data', 'pagination']) || !Array.isArray(value.data) || !object(value.pagination)) throw invalid()
   const p = value.pagination
   if (!exact(p, ['limit', 'hasMore', 'nextCursor']) || typeof p.limit !== 'number' || !Number.isInteger(p.limit) ||

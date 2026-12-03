@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { UserRole } from '../../auth/enums/user-role.enum';
 import type { BusinessUser } from '../../users/entities/user.entity';
 import { invalidField } from './create-shipment.dto';
@@ -13,6 +14,7 @@ export interface ShipmentListQuery {
   limit: number;
   status: ShipmentStatus | null;
   trackingNumber: string | null;
+  search: string | null;
   after: ShipmentCursor | null;
 }
 
@@ -21,15 +23,30 @@ export function parseShipmentId(id: string): string {
   return id;
 }
 
-function cursorScope(actor: BusinessUser, query: Pick<ShipmentListQuery, 'status' | 'trackingNumber'>): string {
-  return JSON.stringify([actor.role, actor.id, query.status, query.trackingNumber]);
+function cursorScope(actor: BusinessUser, query: ShipmentListQuery): string {
+  const scope = [actor.role, actor.id, query.status, query.trackingNumber];
+  if (query.search !== null) scope.push(createHash('sha256').update(query.search).digest('base64url'));
+  return JSON.stringify(scope);
 }
 
 export function encodeShipmentCursor(actor: BusinessUser, query: ShipmentListQuery, after: ShipmentCursor): string {
   return Buffer.from(JSON.stringify({ v: 1, scope: cursorScope(actor, query), ...after })).toString('base64url');
 }
 
-export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser): ShipmentListQuery {
+export function parseShipmentSearch(body: unknown): string {
+  if (!body || typeof body !== 'object' || Object.keys(body).join(',') !== 'search' ||
+      !('search' in body) || typeof body.search !== 'string') {
+    invalidField('search', 'Cần cung cấp một từ khóa tìm kiếm');
+  }
+  const keyword = body.search.trim();
+  const search = keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[Đđ]/g, 'd').toLowerCase().trim();
+  if (!search || keyword.includes('\0') || [...keyword].length > 255) {
+    invalidField('search', 'Từ khóa tìm kiếm phải có từ 1 đến 255 ký tự hợp lệ');
+  }
+  return search;
+}
+
+export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser, search: string | null = null): ShipmentListQuery {
   if (Object.keys(raw).some(key => !['limit', 'cursor', 'status', 'trackingNumber'].includes(key))) {
     invalidField('query', 'Tham số truy vấn không được hỗ trợ');
   }
@@ -47,7 +64,7 @@ export function parseShipmentListQuery(raw: Record<string, unknown>, actor: Busi
     invalidField('trackingNumber', 'Phải nhập đầy đủ mã vận đơn đúng định dạng');
   }
   const query: ShipmentListQuery = { limit, status: raw.status as ShipmentStatus ?? null,
-    trackingNumber: raw.trackingNumber as string ?? null, after: null };
+    trackingNumber: raw.trackingNumber as string ?? null, search, after: null };
   if (raw.cursor === undefined) return query;
   try {
     const token = raw.cursor;

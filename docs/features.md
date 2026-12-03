@@ -11,10 +11,11 @@ TV4 ngày 02/12/2026 chạy baseline LT01 trên Cloud với
 trong cả lượt, gồm 37.500 mẫu của cửa sổ đo. Kết luận NF01 chờ đối chiếu tiêu
 chí đặc tả v1.4. [Báo cáo baseline](evidence/gps-ingest-load/week-11-baseline.md).
 
-UI02 ngày 03/12/2026: Driver tìm đơn theo mã vận đơn đầy đủ, kết hợp với bộ
-lọc trạng thái. Đạt local với 18/18 ca web Nest/PGlite và 3/3 kịch bản Edge
-với Auth/API giả lập ở 320, 390 và 1440 px. Còn nghiệm thu trên Hosting.
-[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-theo-mã-vận-đơn).
+UI02 ngày 03/12/2026: Driver tìm theo mã vận đơn đầy đủ hoặc một phần địa chỉ
+lấy, địa chỉ giao hay tên người nhận, có dấu hoặc không dấu. Kết quả áp dụng
+bộ lọc trạng thái và có phân trang. Đạt local với 18/18 ca tích hợp Nest/PGlite
+và 58/58 kịch bản Edge với Auth/API giả lập. Còn nghiệm thu trên Hosting.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-được-phân-công).
 
 AC07/UI02 ngày 03/12/2026: Driver có thể chọn nhanh lý do giao thất bại hoặc
 nhập lý do khác. Kiểm tra local đạt 38/38 ca Driver UI và adapter với API giả lập.

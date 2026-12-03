@@ -24,13 +24,14 @@ Phạm vi do người dùng yêu cầu trực tiếp; [spec, D1–D5](driver-gps
 [plan](driver-gps/plan.md), [checklist](driver-gps/checklist.md)
 và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
-## Tìm đơn theo mã vận đơn
+## Tìm đơn được phân công
 
-Trong **Đơn được phân công**, dán hoặc nhập mã đầy đủ rồi bấm **Tìm đơn**
-hoặc Enter. Hệ thống bỏ khoảng trắng ở hai đầu, đổi chữ thường thành chữ hoa
-và tìm qua API trên toàn bộ đơn được gán cho tài xế. Nếu đang lọc trạng thái,
-đơn cũng phải khớp trạng thái đã chọn. Bấm **Xem đơn** để mở chi tiết hoặc
-**Xóa tìm kiếm** để quay về danh sách ở trang đầu và giữ bộ lọc trạng thái.
+Trong **Đơn được phân công**, nhập mã vận đơn đầy đủ hoặc một phần địa chỉ
+lấy hàng, địa chỉ giao hàng hay tên người nhận, rồi bấm **Tìm đơn** hoặc Enter.
+Có thể gõ có dấu hoặc không dấu, ví dụ `duong so 7` cho `Đường Số 7`. Hệ thống
+tìm trên toàn bộ đơn được giao cho tài xế và áp dụng bộ lọc trạng thái đang
+chọn. Dùng **Trang tiếp** để xem thêm kết quả hoặc **Xóa tìm kiếm** để quay về
+trang đầu của danh sách với bộ lọc trạng thái hiện tại.
 
 ## Đã làm
 

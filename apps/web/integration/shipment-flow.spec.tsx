@@ -2,7 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { assignShipment, createShipment, deliverShipment, pickupShipment } from '../src/api/endpoints/shipments'
+import { assignShipment, createShipment, deliverShipment, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
 import { getShipmentTracking } from '../src/api/endpoints/tracking'
 import { getNotifications } from '../src/api/endpoints/notifications'
 import { getCustomers } from '../src/api/endpoints/customers'
@@ -116,9 +116,9 @@ async function fill(name: string, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
-async function create() {
+async function create(overrides: Partial<typeof payload> = {}) {
   session.actor = 'customer'
-  return createShipment(payload, crypto.randomUUID())
+  return createShipment({ ...payload, ...overrides }, crypto.randomUUID())
 }
 async function assignment(id: string) {
   await mount('/admin/assignment?shipmentId=' + id, 'admin')
@@ -271,10 +271,11 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
 })
 
 describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixture)', () => {
-  it('finds a shipment outside the first page by exact code only for the assigned Driver', async () => {
-    const target = await create()
+  it('finds assigned shipments across pages by code, either address or recipient name', async () => {
+    const target = await create({ pickupAddress: '12 Đường Số 7, Hà Nội', dropoffAddress: '18 Phố Bạch Mai, Hà Nội',
+      recipientName: 'Nguyễn Thị Ánh' })
     const newerOrders = []
-    for (let index = 0; index < 20; index++) newerOrders.push(await create())
+    for (let index = 0; index < 20; index++) newerOrders.push(await create({ dropoffAddress: '60 Phố Huế, Hà Nội' }))
     session.actor = 'admin'
     for (const order of [target, ...newerOrders]) await assignShipment(order.id, userId(3))
 
@@ -282,22 +283,46 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
     expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(target.trackingNumber)
     await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain(target.trackingNumber))
-    await fill('trackingNumber', '  ' + target.trackingNumber.toLowerCase() + '  ')
-    await click('Tìm đơn')
+    await fill('search', 'ha noi'); await click('Tìm đơn')
+    await eventually(() => expect(button('Trang tiếp').disabled).toBe(false))
+    await click('Trang tiếp')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
-    const lookup = '/v1/shipments?limit=20&trackingNumber=' + target.trackingNumber
-    expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
+    const nextPage = requests.find(({ path }) => path.startsWith('/v1/shipments/search?limit=20&cursor='))!
+    const cursor = new URL(nextPage.path, server.base).searchParams.get('cursor')!
+    await expect(getShipments({ search: 'thi anh', cursor })).rejects.toMatchObject({ status: 400 })
+
+    await act(async () => {
+      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
+      select.value = 'PICKED_UP'; select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa và trạng thái đã chọn.'))
+    await act(async () => {
+      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
+      select.value = 'ASSIGNED'; select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    for (const keyword of ['duong so 7', 'PHỐ BẠCH MAI', 'thi anh', '  ' + target.trackingNumber.toLowerCase() + '  ']) {
+      await fill('search', keyword); await click('Tìm đơn')
+      await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
+      expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
+    }
+    await fill('search', '%')
+    await click('Tìm đơn')
+    await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
+    await fill('search', target.trackingNumber); await click('Tìm đơn')
+    await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     await follow('Xem đơn')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
-    await fill('trackingNumber', target.trackingNumber); await click('Tìm đơn')
-    await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với mã vận đơn'))
-    expect(requests).toContainEqual({ method: 'GET', path: lookup, status: 200 })
+    await fill('search', 'thi anh'); await click('Tìm đơn')
+    await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
+    expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=20', status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()
     await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.'))
     expect(node.textContent).not.toContain(target.trackingNumber)
+    session.actor = 'customer'
+    await expect(getShipments({ search: 'thi anh' })).rejects.toMatchObject({ status: 403 })
   })
 
   it('shows delivered orders in Customer history and the same lifecycle to Customer and Admin', async () => {

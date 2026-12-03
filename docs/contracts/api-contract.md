@@ -47,6 +47,14 @@ Xem [hướng dẫn TV1 tuần 6](../history/assignment-api-week6.md) để ch�
 Chưa thay schema production, IAM hoặc triển khai lên Cloud. Các mục có ngày
 bên dưới giữ kết quả tại thời điểm bàn giao trước đó.
 
+`POST /v1/shipments/search` dành cho DRIVER và chỉ đọc đơn được phân công.
+Gửi `{ "search": "..." }` trong body để giữ tên và địa chỉ ngoài URL. Từ khóa
+có 1–255 ký tự sau khi bỏ khoảng trắng hai đầu. API so khớp mã vận đơn đầy đủ
+hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận, bỏ qua dấu
+tiếng Việt và hoa thường. Dùng cùng bộ lọc và cấu trúc phân trang với
+`GET /v1/shipments`. Cursor chỉ dùng lại với cùng tài xế, bộ lọc và từ khóa
+đã chuẩn hóa. Tham số hoặc body sai trả `400`, role khác trả `403`.
+
 ## Tích hợp mã hóa địa lý VIETMAP — 2026-10-25
 
 Phương án thay Photon đã được người dùng duyệt. Bản demo frontend đang dùng gọi VIETMAP
