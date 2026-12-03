@@ -193,6 +193,7 @@ try {
     await check(`layout ${width}px and long account name`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: '?long=1' })
       try {
+        await page.getByRole('region', { name: 'Việc hôm nay' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         await noOverflow(page)
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
@@ -214,7 +215,8 @@ try {
         await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
         const express = await background()
         assert.notEqual(midnight, express)
-        const journey = page.getByRole('link', { name: 'Mở hành trình', exact: true })
+        const journey = page.getByRole('region', { name: 'Việc hôm nay' })
+          .getByRole('link', { name: /^Xem đơn lấy hàng/ })
         await journey.waitFor()
         const beforeSwitch = shipmentRequests.length
         for (const [theme, expected] of [['light', express], ['dark', midnight]]) {
@@ -550,7 +552,7 @@ try {
       await noOverflow(page)
       await page.clock.runFor(16000)
       assert.equal(sent.length, 0)
-      await page.getByRole('link', { name: 'Mở hành trình', exact: true }).click()
+      await page.getByRole('link', { name: /^Xem đơn lấy hàng/ }).click()
       await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).click()
       await contains(page, 'App sẽ chia sẻ vị trí')
       assert.equal(sent.length, 0)
@@ -561,7 +563,7 @@ try {
       assert.equal(sent[0].lng, 106.660172)
       await page.getByRole('link', { name: 'Về đơn được phân công' }).click()
       await contains(page, 'Đang chia sẻ vị trí')
-      await page.getByRole('link', { name: 'Mở hành trình', exact: true }).click()
+      await page.getByRole('link', { name: /^Tiếp tục giao/ }).click()
       await page.getByRole('button', { name: 'Giao thành công', exact: true }).click()
       await page.getByRole('button', { name: 'Xác nhận giao thành công', exact: true }).click()
       await contains(page, 'Chưa chia sẻ vị trí')
@@ -644,7 +646,7 @@ try {
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
-    'apps/web/src/features/driver/DriverDeliveryDirections.tsx',
+    'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverDeliveryDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
     [file, createHash('sha256').update(await readFile(path.join(repo, file))).digest('hex')])))

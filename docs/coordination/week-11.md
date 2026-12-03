@@ -77,3 +77,15 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   2 health, 503 API và 649 web, 137 ca cần môi trường riêng bỏ qua).
 - Còn kiểm với key Maps Embed thật, điện thoại thật và Firebase Hosting.
   [Cấu hình và cách kiểm](../features/deploy.md#frontend-firebase-hosting).
+
+## Việc hôm nay trên cổng Driver ngày 03/12/2026
+
+- Hiển thị hai nhóm **Đang giao** và **Chờ lấy hàng** theo hạn giao, lấy đủ
+  các trang của từng trạng thái. Nhãn **Quá hạn** lấy từ API. Phần danh sách
+  phía dưới vẫn dùng bộ lọc trạng thái và phân trang.
+- `npm run check` đạt local với 1.357 test đạt, 137 ca môi trường riêng bỏ
+  qua. Tích hợp Nest/PGlite với Firebase giả lập đạt 17/17. Edge đạt 53/53
+  kịch bản với Auth/API giả lập, gồm mở chi tiết từ mục mới và mở tuyến Google
+  Maps giả lập ở 320 px trong khi GPS gửi tiếp.
+- Còn kiểm trên Firebase Hosting và điện thoại thật.
+  [Bàn giao](../features/driver-shipments-handoff.md#việc-hôm-nay).

@@ -5,6 +5,7 @@ import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
+import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 
 export function DriverShipments() {
@@ -17,6 +18,7 @@ export function DriverShipments() {
       <span className="driver-glyph"><Icon name="box" /></span>
       <h2 id="driver-shipments-title">Đơn được phân công</h2>
     </div>
+    <DriverToday key={reload} />
     <div className="driver-shipment-controls">
       <label htmlFor="driver-shipment-status">Trạng thái đơn</label>
       <select id="driver-shipment-status" value={status} onChange={event => {
@@ -58,17 +60,7 @@ function DriverShipmentList({ status, cursor, pageNumber, onPrevious, onNext, on
   if (error) return <div className="driver-list-message" role="alert"><p>{error}</p>
     <button type="button" className="btn btn-outline" onClick={onRetry}>Thử tải lại danh sách</button></div>
   if (!page) return <p className="driver-list-message" role="status">Đang tải đơn được phân công…</p>
-  const priority = !status && !cursor && (page.data.find(item => item.status === 'PICKED_UP')
-    ?? page.data.find(item => item.status === 'ASSIGNED'))
   return <>
-    {priority && <section className="driver-priority" aria-labelledby="driver-priority-title">
-      <div className="driver-priority-heading">
-        <div><h3 id="driver-priority-title">Hành trình ưu tiên</h3><p translate="no">{priority.trackingNumber}</p></div>
-        <StatusBadge status={priority.status} />
-      </div>
-      <ShipmentStops shipment={priority} />
-      <Link className="btn btn-primary" to={'/driver/shipments/' + priority.id}>Mở hành trình</Link>
-    </section>}
     <p className="driver-list-count" role="status">{page.data.length} đơn trên trang {pageNumber}.</p>
     {page.data.length === 0 ? <p className="driver-list-message">{status ? 'Không có đơn phù hợp trạng thái đã chọn.' : 'Chưa có đơn trên trang này.'}</p> :
       <ul className="driver-shipment-list">{page.data.map(item => <li key={item.id}>

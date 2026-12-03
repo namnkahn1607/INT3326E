@@ -67,7 +67,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(node.textContent).not.toContain('Danh sách đơn chưa được kết nối')
   })
   it('paginates with opaque cursors and resets paging when status changes', async () => {
-    vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: true, nextCursor: 'opaque+/=' } })
+    vi.mocked(getShipments).mockImplementation(async ({ limit } = {}) => ({
+      data: [assigned], pagination: { limit: limit ?? 20, hasMore: limit === 20, nextCursor: limit === 20 ? 'opaque+/=' : null },
+    }))
     await mount('/driver'); await click('Trang tiếp')
     expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: 'opaque+/=', limit: 20 }, expect.any(AbortSignal))
     await act(async () => {
@@ -90,12 +92,59 @@ describe('Driver assigned shipments (mock API)', () => {
   it('aborts the old account list and ignores its late result', async () => {
     const pending = deferred<ShipmentPage>(); vi.mocked(getShipments).mockReturnValue(pending.promise)
     await mount('/driver')
-    const signal = vi.mocked(getShipments).mock.calls.at(-1)![1]!
+    const signals = vi.mocked(getShipments).mock.calls.map(([, signal]) => signal!)
     vi.mocked(getShipments).mockResolvedValue({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } })
     await mount('/driver', { ...driver, id: 'other-firebase-uid' })
-    expect(signal.aborted).toBe(true)
+    expect(signals.every(signal => signal.aborted)).toBe(true)
     await act(async () => pending.resolve({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } }))
     expect(node.textContent).not.toContain(assigned.trackingNumber)
+  })
+  it('loads every active page and orders the two groups by deadline independently of the history filter', async () => {
+    const pickup = { ...assigned, id: 'pickup', trackingNumber: 'PF20261203ABC234' }
+    const later = { ...picked, id: 'later', trackingNumber: 'PF20261203ABC235',
+      expectedDeliveryAt: '2026-12-03T10:00:00.000Z', isLate: false }
+    const overdue = { ...picked, id: 'overdue', trackingNumber: 'PF20261203ABC236',
+      expectedDeliveryAt: '2026-12-02T10:00:00.000Z', isLate: true }
+    const undated = { ...picked, id: 'undated', trackingNumber: 'PF20261203ABC237' }
+    vi.mocked(getShipments).mockImplementation(async ({ status, limit = 20, cursor } = {}) => {
+      const nextCursor = limit === 100 && status === 'PICKED_UP' && !cursor ? 'older-active' : null
+      const data = limit === 20 ? [delivered] : status === 'ASSIGNED' ? [pickup]
+        : cursor ? [overdue] : [undated, later]
+      return { data, pagination: { limit, hasMore: nextCursor !== null, nextCursor } }
+    })
+    await mount('/driver')
+    expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: 'older-active' }, expect.any(AbortSignal))
+    const today = node.querySelector('.driver-today')!
+    expect([...today.querySelectorAll('h4')].map(heading => heading.textContent)).toEqual(['Đang giao', 'Chờ lấy hàng'])
+    expect([...today.querySelectorAll('a')].map(link => link.getAttribute('href')))
+      .toEqual(['/driver/shipments/overdue', '/driver/shipments/later', '/driver/shipments/undated', '/driver/shipments/pickup'])
+    expect(today.querySelector('.driver-today-late')?.closest('li')?.textContent).toContain(overdue.trackingNumber)
+    expect(today.querySelector('time')?.dateTime).toBe(overdue.expectedDeliveryAt)
+    expect(today.textContent).toContain('Chưa có hạn giao')
+    expect(today.textContent).not.toContain(delivered.trackingNumber)
+    vi.mocked(getShipments).mockClear()
+    await act(async () => {
+      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
+      select.value = 'DELIVERED'; select.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    expect(getShipments).toHaveBeenCalledWith({ status: 'DELIVERED', cursor: undefined, limit: 20 }, expect.any(AbortSignal))
+    expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
+    expect(node.querySelector('.driver-today')).toBe(today)
+    expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(delivered.trackingNumber)
+  })
+  it('keeps history available when an active group fails and reloads both with the existing refresh', async () => {
+    const read = vi.mocked(getShipments)
+    read.mockImplementation(async ({ status, limit = 20 } = {}) => {
+      if (status === 'PICKED_UP') throw new ApiError(503, 'SERVICE_UNAVAILABLE')
+      return { data: [assigned], pagination: { limit, hasMore: false, nextCursor: null } }
+    })
+    await mount('/driver')
+    expect(node.querySelector('.driver-today [role="alert"]')?.textContent).toContain('Chưa tải được việc hôm nay')
+    expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(assigned.trackingNumber)
+    read.mockResolvedValue({ data: [], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await click('Làm mới danh sách')
+    expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn đang giao.')
+    expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.')
   })
 })
 
