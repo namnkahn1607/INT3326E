@@ -1,5 +1,10 @@
 # Danh sách tính năng và trạng thái
 
+Đăng ký Customer (yêu cầu bổ sung 03/12/2026): backend có
+`POST /v1/auth/register-customer`, xác minh Firebase, liên kết DATA01 và cấp claim
+CUSTOMER cố định; retry không tạo trùng, không đổi quyền tài khoản hiện có.
+28 test đăng ký Nest HTTP/PGlite với Firebase fixture đạt; chưa nghiệm thu Cloud.
+
 TV3 ngày 04/12/2026: đưa bộ frontend local vào nhánh `tuan` từ `develop1@f59e514`:
 phân công chọn tài xế trước, xác nhận trong dialog, tải thêm khi cuộn và xếp các
 đơn đã tải theo khoảng cách; bản đồ rộng, bộ lọc gọn và marker xe theo trạng thái

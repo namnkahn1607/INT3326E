@@ -1,5 +1,19 @@
 # Hợp đồng Auth và RBAC
 
+## Đăng ký Customer — bổ sung theo yêu cầu 03/12/2026
+
+`POST /v1/auth/register-customer` yêu cầu Firebase ID token đã xác minh và body
+`{name, phone}`; trả 200 `{uid, email, role: "CUSTOMER"}` khi cả bản ghi nghiệp vụ
+và custom claim đã hoàn tất. Không nhận password, email, UID hay role từ body.
+Chỉ route này cho phép token chưa có role; FirebaseAuthGuard vẫn xác minh chữ ký,
+thu hồi và tài khoản hiện tại, RolesGuard giới hạn CUSTOMER. Các API khác tiếp tục
+từ chối token thiếu role. Không đăng ký lại Admin/Driver thành Customer.
+
+SQL ghi trước, claim cập nhật sau; lỗi tạm thời trả 503 và có thể thử lại cùng
+danh tính mà không nhân đôi bản ghi. Profile hiện có không bị sửa khi retry.
+UID/email/role nghiệp vụ xung đột trả 409 `REGISTRATION_CONFLICT`. Client refresh
+token trước khi dùng API thường. Xem [đặc tả và kiểm chứng](../features/customer-registration.md).
+
 Trạng thái: hợp đồng đang áp dụng cho Auth/RBAC. Kết quả kiểm tra, hướng dẫn cấp claims và ghi nhận theo ngày nằm ở [Bàn giao Auth và RBAC](../tv6/auth-rbac-handoff.md). Báo cáo đó là bằng chứng tại thời điểm viết, không thay cho hợp đồng này.
 
 ## 1. Phạm vi
