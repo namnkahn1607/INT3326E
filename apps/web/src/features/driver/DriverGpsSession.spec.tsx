@@ -103,11 +103,7 @@ async function setOnline(value: boolean) {
 }
 async function finishWithFailure() {
   await click('Báo giao thất bại')
-  await act(async () => {
-    const input = node.querySelector('textarea')!
-    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, 'Người nhận từ chối')
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
+  await act(async () => node.querySelector<HTMLInputElement>('input[type="radio"][value="Người nhận từ chối"]')!.click())
   await click('Xem lại báo cáo')
   await click('Xác nhận giao thất bại')
 }
