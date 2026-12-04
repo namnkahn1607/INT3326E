@@ -6,7 +6,7 @@ import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { ShipmentAddressModal, type ShipmentAddressValue } from './ShipmentAddressModal'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
-import { readDefaultAddress } from './customer-address'
+import { getCustomerDefaultAddress } from '../../api/endpoints/customer-account'
 import type { AdministrativeSelection } from './administrative-areas'
 import { canRetryIntent, classifyCreateFailure, emptyShipmentDraft, shipmentErrorMessage, validateShipmentDraft,
   type CreateIntent, type CreateRequestIssue, type FieldErrors, type ShipmentDraft } from './shipment-form'
@@ -40,18 +40,17 @@ export function CustomerCreatePage() {
 }
 
 function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId?: string }) {
-  const [savedAddress] = useState(() => readDefaultAddress(userId))
-  const initialDraft = () => ({ ...emptyShipmentDraft, senderName, ...(savedAddress ? {
-    pickupAddress: savedAddress.street, pickupArea: savedAddress.area, pickupDetails: savedAddress.details,
-    pickupLat: String(savedAddress.point!.lat), pickupLng: String(savedAddress.point!.lng),
-  } : {}) })
+  const [defaultAddressError, setDefaultAddressError] = useState(false)
+  const [addressRevision, setAddressRevision] = useState(0)
+  const pickupTouched = useRef(false)
+  const initialDraft = () => ({ ...emptyShipmentDraft, senderName })
   const [draft, setDraft] = useState<ShipmentDraft>(initialDraft)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [locked, setLocked] = useState(false)
   const [editing, setEditing] = useState<'pickup' | 'dropoff' | null>(null)
-  const [divisions, setDivisions] = useState<Record<'pickup' | 'dropoff', AdministrativeSelection | null>>({ pickup: savedAddress?.divisions ?? null, dropoff: null })
+  const [divisions, setDivisions] = useState<Record<'pickup' | 'dropoff', AdministrativeSelection | null>>({ pickup: null, dropoff: null })
   const [intent, setIntent] = useState<CreateIntent | null>(null)
   const [created, setCreated] = useState<ShipmentResponse | null>(null)
   const [focusRequest, setFocusRequest] = useState<{ name: keyof ShipmentDraft } | null>(null)
@@ -63,6 +62,21 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
   const summary = useRef<HTMLDivElement>(null)
   const success = useRef<HTMLHeadingElement>(null)
   const hasDraft = !created && Object.values(draft).some(value => value.trim())
+
+  useEffect(() => {
+    if (!userId) return
+    const controller = new AbortController()
+    getCustomerDefaultAddress(controller.signal).then(value => {
+      if (controller.signal.aborted) return
+      setDefaultAddressError(false)
+      if (!value?.point || pickupTouched.current) return
+      setDraft(previous => previous.pickupAddress || previous.pickupLat || previous.pickupLng ? previous : ({ ...previous,
+        pickupAddress: value.street, pickupArea: value.area, pickupDetails: value.details,
+        pickupLat: String(value.point!.lat), pickupLng: String(value.point!.lng) }))
+      setDivisions(previous => ({ ...previous, pickup: value.divisions }))
+    }).catch(() => { if (!controller.signal.aborted) setDefaultAddressError(true) })
+    return () => controller.abort()
+  }, [userId, addressRevision])
 
   useEffect(() => {
     alive.current = true
@@ -185,7 +199,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
       <label id={id + '-label'} htmlFor={id}>{kind === 'pickup' ? 'Địa chỉ gửi / cửa hàng' : 'Địa chỉ người nhận'}<span className="shipment-required"> *</span></label>
       <button type="button" id={id} className={'shipment-address-trigger' + (text ? ' has-address' : '')}
         disabled={locked || busy} aria-haspopup="dialog" aria-invalid={!!message} title={text || undefined}
-        aria-labelledby={id + '-label ' + id + '-value'} aria-describedby={message ? id + '-error' : id + '-hint'} onClick={() => setEditing(kind)}>
+        aria-labelledby={id + '-label ' + id + '-value'} aria-describedby={message ? id + '-error' : id + '-hint'} onClick={() => { if (kind === 'pickup') pickupTouched.current = true; setEditing(kind) }}>
         <CustomerHomeIcon name="pin" /><span id={id + '-value'}>{text || 'Nhập địa chỉ ' + (kind === 'pickup' ? 'gửi hàng' : 'người nhận')}</span><CustomerHomeIcon name="chevron" />
       </button>
       <span className="customer-field-hint" id={id + '-hint'}>{value.point ? 'Đã lưu địa chỉ và điểm trên bản đồ. Bấm để chỉnh sửa.' : 'Chọn quận/huyện, phường/xã tại Hà Nội và xác nhận vị trí.'}</span>
@@ -214,6 +228,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
   }
 
   return <div className="page-container customer-api-page shipment-create-page">
+    {defaultAddressError && <p role="status">Chưa tải được địa chỉ mặc định. Bạn có thể nhập địa chỉ lấy hàng hoặc <button type="button" className="btn btn-outline" onClick={() => setAddressRevision(value => value + 1)}>Thử tải lại</button>.</p>}
     <div className="page-header">
       <h1 className="page-title">Tạo đơn giao hàng</h1>
       <Link to="/customer/shipments" className="btn btn-secondary">Danh sách đơn</Link>
@@ -226,7 +241,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
       <div className="form-actions">
         <Link className="btn btn-primary" to={'/customer/shipments/' + created.id}>Xem đơn vừa tạo</Link>
         <button type="button" className="btn btn-outline" onClick={() => {
-          setCreated(null); setIntent(null); setLocked(false); setDraft(initialDraft()); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: savedAddress?.divisions ?? null, dropoff: null })
+          setCreated(null); setIntent(null); setLocked(false); setDraft(initialDraft()); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: null, dropoff: null }); pickupTouched.current = false; setAddressRevision(value => value + 1)
         }}>Tạo đơn khác</button>
       </div>
     </section> : <form onSubmit={submit} className="shipment-create-card shipment-create-workspace" noValidate aria-busy={busy}>

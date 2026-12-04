@@ -26,3 +26,10 @@ hướng và hồi quy các API vận đơn.
 không lọc từ 20 đơn mới nhất. Kiểm tra chặt counts, trạng thái và phân trang.
 Polling 10 giây, dừng khi trang ẩn, cập nhật khi hiện lại, một request tại một
 thời điểm và hủy khi đổi tài khoản. Local 44 test hợp đồng/polling/trang đạt.
+
+## Địa chỉ mặc định
+
+Form tạo đơn đọc địa chỉ server, không dùng cache localStorage cũ. Phản hồi muộn
+không ghi đè địa chỉ đã mở/sửa trong modal. Đổi tài khoản hủy request cũ; tạo
+đơn khác đọc lại mặc định. Lỗi tải không khóa nhập thủ công, có nút thử lại.
+Local 23 test hành trình tạo đơn đạt.
