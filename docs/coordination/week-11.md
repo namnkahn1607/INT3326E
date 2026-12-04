@@ -1,5 +1,18 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV4 — chốt bốn cập nhật giao diện Driver, 04/12
+
+- Tiếp tục từ `develop1@3aa29d9`. Đã đối chiếu chi tiết đơn, bộ đếm **Chờ
+  phản hồi**, thẻ đơn trên ba màn và thanh đầu mobile có logo cùng nút GPS.
+- Giới hạn tên người nhận còn hai dòng trên thẻ. Chi tiết đơn hiển thị tên
+  đầy đủ và đặt nút chỉ đường dưới địa chỉ tương ứng. Bộ Edge kiểm tra từng
+  thẻ theo bố cục dọc ở mobile và hai cột nội dung ở desktop.
+- Đạt 66/66 kịch bản Edge local với Auth/API giả lập ở 320–1860 px.
+  Tích hợp luồng đơn đạt 17/17 với Nest HTTP, PGlite và Firebase giả lập.
+  `npm run check` đạt local với 1.922 test, bỏ qua 137 ca cần môi trường riêng.
+  Cloud và điện thoại thật còn chờ nghiệm thu.
+  [Bàn giao Driver](../features/driver-shipments-handoff.md).
+
 ## TV4 — hoàn thiện giao diện Hồ sơ và cảnh báo GPS cổng Driver, 04/12
 
 - Sắp xếp lại trang **Hồ sơ** (`DriverProfile`) theo bố cục 2 cột full-width trên desktop (tự gộp 1 cột dưới `960 px`): cột trái hiển thị định danh (`DriverAvatar`, email, badge **Tài xế**) và khối **Phiên đăng nhập / Đăng xuất** (`SessionControls`), cột phải hiển thị khối ảnh đại diện (**Duyệt ảnh đại diện** khi `DRIVER_TRUST_ENABLED=true`, giữ fallback **Đổi ảnh đại diện** khi flag tắt) và hàng điều hướng **Lịch sử đơn hàng**.

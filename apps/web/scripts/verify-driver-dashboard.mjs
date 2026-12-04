@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { assertGpsLocationRequest } from '../../../packages/types/src/gps.ts'
+import { priceFixture } from '../src/features/customer/pricing-fixture.ts'
 import { shipmentFixture } from '../src/features/customer/shipment-fixture.ts'
 
 const require = createRequire(import.meta.url)
@@ -141,6 +142,10 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
     }
     if (url.origin !== origin) { externalRequests.push(url.origin); await route.abort(); return }
     if (url.pathname === '/v1/driver-trust/config') return route.fulfill({ json: { enabled: false } })
+    if (/^\/v1\/shipments\/[^/]+\/pricing$/.test(url.pathname)) {
+      assert.equal(request.method(), 'GET')
+      return route.fulfill({ json: { price: priceFixture, confirmedAt: shipmentFixture.createdAt } })
+    }
     if (url.pathname === '/v1/driver/dispatch-availability/offers') {
       const trackingNumber = url.searchParams.get('trackingNumber')
       const include = pendingOffer && url.searchParams.get('view') === 'pending' && (!trackingNumber || trackingNumber === pendingOffer.trackingNumber)
@@ -342,9 +347,6 @@ try {
         await swipe(startX, startY, startX + direction * 120, startY)
       }
       await page.waitForLoadState('networkidle')
-      await swipe(190, 250, 195, 120)
-      assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
-      await page.evaluate(() => window.scrollTo(0, 0))
       await swipeFromHeading('Đơn đang xử lý', -1)
       await swipeFromHeading('Hồ sơ', 1)
       await swipeFromHeading('Đơn đang xử lý', 1)
@@ -380,6 +382,11 @@ try {
       assert.equal(await gps.getAttribute('aria-pressed'), 'true')
       await gps.click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'PAUSED', sharingLocation: false }))
+      await driverTab(page, 'Trang chủ').click()
+      await page.getByRole('heading', { name: 'Đơn đang xử lý', exact: true }).waitFor()
+      // Native scroll momentum can move the next swipe's target after its coordinates are read.
+      await swipe(190, 250, 195, 120)
+      assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
       await noOverflow(page)
     } finally { await context.close() }
   })
@@ -465,6 +472,7 @@ try {
       assert.equal(await card.locator('.driver-home-card-head .status-badge').textContent(), 'Chờ phản hồi')
       assert.equal(await card.locator('.driver-card-address').first().textContent(), newOffer.pickupAddress)
       await card.locator('.driver-home-card-side').getByRole('button', { name: 'Chấp nhận' }).waitFor()
+      await card.getByRole('region', { name: 'Cước đã xác nhận' }).waitFor()
       await noOverflow(page)
       await page.screenshot({ path: path.join(output, 'pending-stats-320.png'), fullPage: true })
       assert.equal(await assignedTab.getAttribute('aria-current'), 'page')
@@ -740,13 +748,13 @@ try {
         driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'DELIVERED', pickupAddress: '', recipientName: '',
         dropoffAddress: 'Địa chỉ giao cần đọc đầy đủ trong chi tiết đơn. '.repeat(15).trim() }
       const overdue = { ...completed, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAY', trackingNumber: 'PF20261018ABC236',
-        pickupAddress: completed.dropoffAddress, dropoffAddress: '1 Cầu Giấy', recipientName: 'Nguyễn Thị Minh Anh '.repeat(3).trim(),
+        pickupAddress: completed.dropoffAddress, dropoffAddress: '1 Cầu Giấy', recipientName: 'Nguyễn Thị Minh Anh '.repeat(16).trim(),
         expectedDeliveryAt: '2026-12-01T09:00:00.000Z', isLate: true }
       const short = { ...completed, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAZ', trackingNumber: 'PF20261018ABC237',
         pickupAddress: '1 Cầu Giấy', dropoffAddress: '144 Xuân Thủy', recipientName: 'Anh' }
       const failed = { ...short, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FB0', trackingNumber: 'PF20261018ABC238',
         status: 'DELIVERY_FAILED', failureReason: 'Không liên hệ được', failedByRole: 'DRIVER', failedByUserId: completed.driverId }
-      const { page, context, shipmentRequests } = await reviewPage({ width, extraShipment: completed,
+      const { page, context, shipmentRequests } = await reviewPage({ width, query: '?automatic=1', extraShipment: completed,
         historyShipments: [overdue, short, failed] })
       try {
         await contains(page, shipmentFixture.trackingNumber)
@@ -766,7 +774,7 @@ try {
         const listWidth = (await list.boundingBox()).width
         assert.equal(activeWidth, listWidth, 'home order card fills the list width')
         assert.equal(await page.locator('.driver-orders').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
-        if (width >= 640) {
+        if (width > 640) {
           const stopsBox = await card.locator('.driver-home-stops').boundingBox()
           const sideBox = await card.locator('.driver-home-card-side').boundingBox()
           assert.ok(stopsBox.x + stopsBox.width < sideBox.x, 'home card uses two-column layout on wider screens')
@@ -792,16 +800,23 @@ try {
         await completedCard.waitFor()
         assert.equal(await card.count(), 4)
         const layout = await card.evaluateAll(cards => cards.map(item => {
-          const box = item.getBoundingClientRect()
-          const offsets = ['.status-badge', '.driver-home-stops > div:first-child', '.driver-home-stops > div:last-child',
-            '.driver-home-card-side', '.driver-home-recipient', '.driver-history-deadline',
-            '.driver-home-cta'].map(selector => item.querySelector(selector).getBoundingClientRect().top - box.top)
-          return { width: box.width, height: box.height, offsets }
+          const rect = (element) => element.getBoundingClientRect().toJSON()
+          return {
+            box: rect(item),
+            stops: rect(item.querySelector('.driver-home-stops')),
+            side: rect(item.querySelector('.driver-home-card-side')),
+            deadline: rect(item.querySelector('.driver-history-deadline')),
+            action: rect(item.querySelector('.driver-home-cta')),
+          }
         }))
-        for (const item of layout) {
-          assert.ok(Math.abs(item.width - activeWidth) < 1)
-          assert.equal(item.height, layout[0].height)
-          assert.deepEqual(item.offsets, layout[0].offsets)
+        let previousBottom = 0
+        for (const { box, stops, side, deadline, action } of layout) {
+          assert.ok(Math.abs(box.width - activeWidth) < 1)
+          assert.ok(box.top >= previousBottom, 'history cards form one column')
+          previousBottom = box.bottom
+          assert.equal(side.left - box.left, layout[0].side.left - layout[0].box.left)
+          assert.ok(width > 640 ? stops.right < side.left : stops.bottom < side.top)
+          assert.ok(deadline.bottom < action.top && action.bottom < box.bottom, 'deadline and action fit inside the card')
         }
         assert.equal(await completedCard.locator('dd').first().textContent(), '...')
         assert.equal(await completedCard.locator('.driver-home-recipient-name').textContent(), '...')
@@ -809,12 +824,27 @@ try {
         const longAddress = completedCard.locator('dd').last()
         assert.equal(await longAddress.getAttribute('title'), completed.dropoffAddress)
         assert.ok(await longAddress.evaluate(element => element.scrollHeight > element.clientHeight))
+        const longName = card.getByText(overdue.recipientName, { exact: true })
+        assert.equal(await longName.getAttribute('title'), overdue.recipientName)
+        assert.ok(await longName.evaluate(element => element.scrollHeight > element.clientHeight))
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `shipment-history-${width}.png`), fullPage: true })
         await driverTab(page, 'Trang chủ').click()
         await page.getByRole('link', { name: 'Xem đơn lấy hàng ' + shipmentFixture.trackingNumber, exact: true }).click()
         await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).waitFor()
         await contains(page, shipmentFixture.recipientPhone)
+        const pickup = page.locator('.driver-detail-stops [data-stop="pickup"]')
+        const address = await pickup.locator('dd').boundingBox()
+        const directions = await pickup.getByRole('button', { name: 'Chỉ đường đến điểm lấy' }).boundingBox()
+        assert.equal(directions.x, address.x, 'directions align with the address')
+        assert.ok(directions.y >= address.y + address.height && directions.width >= directions.height * 2)
+        await page.getByRole('region', { name: 'Cước đã xác nhận' }).waitFor()
+        const history = page.locator('.shipment-history-disclosure')
+        assert.equal(await history.evaluate(element => element.open), false)
+        await history.getByText('Lịch sử trạng thái').click()
+        assert.equal(await history.evaluate(element => element.open), true)
+        await history.getByText('Lịch sử trạng thái').click()
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `shipment-detail-${width}.png`), fullPage: true })
       } finally { await context.close() }
@@ -1079,6 +1109,7 @@ try {
     'apps/web/src/features/driver/DriverPendingStats.tsx', 'apps/web/src/features/driver/useDriverAssignmentNotices.ts',
     'apps/web/src/features/driver/DriverAssignmentList.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverShipmentDirections.tsx',
+    'apps/web/src/features/customer/pricing-fixture.ts',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
     [file, createHash('sha256').update(await readFile(path.join(repo, file))).digest('hex')])))

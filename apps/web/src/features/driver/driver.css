@@ -1062,6 +1062,10 @@ button.driver-stat-card:hover {
   font-weight: 650;
 }
 .driver-home-recipient-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--driver-ink);
   font-size: 1.0625rem;
   font-weight: 750;
@@ -1150,9 +1154,13 @@ button.driver-stat-card:hover {
   -webkit-line-clamp: unset;
   overflow: visible;
 }
+.driver-detail-stops .driver-home-stop > :is(.driver-directions, .driver-note) {
+  grid-column: value;
+  min-width: 0;
+}
 .driver-directions { margin-top: 8px; }
-.driver-directions .btn {
-  min-height: 38px;
+.driver-shell .driver-directions .btn {
+  min-height: 44px;
   padding: 6px 12px;
   border-radius: 999px;
   border-color: #f3bccb;
@@ -1161,7 +1169,7 @@ button.driver-stat-card:hover {
   font-size: .8125rem;
   font-weight: 700;
 }
-.driver-directions .btn:hover:not(:disabled) { border-color: var(--driver-accent); background: var(--driver-wash); }
+.driver-shell .driver-directions .btn:hover:not(:disabled) { border-color: var(--driver-accent); background: var(--driver-wash); }
 .driver-directions iframe { display: block; width: 100%; height: 280px; margin-top: 10px; border: 1px solid var(--driver-line); border-radius: 12px; }
 .driver-detail-recipient {
   display: flex;

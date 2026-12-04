@@ -6,20 +6,31 @@ Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử 
 hai thẻ thống kê số đơn **Đang giao** và **Chờ lấy hàng** (bấm trực tiếp vào
 từng thẻ để lọc hoặc bỏ lọc danh sách), rồi đến thanh tìm kiếm tự lọc khi gõ
 (debounce 300 ms, nút xóa nhanh `×`) và nút icon làm mới nằm trên một hàng
-ngoài khung thẻ trắng của danh sách đơn (bỏ ô chọn trạng thái dư thừa trên Trang chủ; **Lịch sử đơn hàng** vẫn giữ bộ lọc trạng thái kết thúc). Đơn đang giao đứng trước đơn chờ lấy, với hạn giao sớm ở đầu mỗi nhóm. Cả **Trang chủ**, **Đơn được gán** và **Lịch sử đơn hàng** bỏ khung nền trắng bao ngoài danh sách và dùng chung thẻ ngang `DriverOrderCard`:
-- **Trang chủ**: dải tiêu đề hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái / `Quá hạn`), cột hành trình lấy/giao (tick xanh khi đã lấy, tách dòng chính/phụ ở điểm giao) và cột người nhận + nút **Tiếp tục giao** / **Xem đơn lấy hàng**.
-- **Đơn được gán**: dải tiêu đề hồng nhạt, cột hành trình, cột phải gồm tóm tắt cước (`ShipmentPriceDetails` `compact`), pill đếm ngược 30 giây và cụm 2 nút **Chấp nhận** / **Từ chối**.
-- **Lịch sử đơn hàng**: đơn đã kết thúc dùng dải tiêu đề trung tính kèm người nhận, hạn giao và nút phụ **Xem đơn**; lượt gán đã kết thúc dùng thẻ dòng gọn với mã đơn, mốc thời gian và trạng thái.
+phía trên danh sách đơn. **Lịch sử đơn hàng** có bộ lọc trạng thái kết thúc.
+Đơn đang giao đứng trước đơn chờ lấy, với hạn giao sớm ở đầu mỗi nhóm.
 
-Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài. Kiểm local `@parcelflow/web`: `npm run lint:web`, `npm test --workspace=@parcelflow/web` và `npm run build:web`. Chưa nghiệm thu trên Cloud.
-[Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý) · [Bàn giao TV4](features/driver-shipments-handoff.md).
+Cả ba màn dùng chung `DriverOrderCard`. Trang chủ hiển thị hành trình, người
+nhận và nút mở chi tiết. **Đơn được gán** hiển thị cước thu gọn, đồng hồ đếm
+ngược và nút **Chấp nhận** / **Từ chối**. **Lịch sử đơn hàng** hiển thị hạn
+giao và nút **Xem đơn**, với kiểu thẻ gọn hơn cho lượt gán đã kết thúc. Các thẻ
+dùng toàn chiều rộng danh sách và xếp dọc nội dung trên màn hình hẹp.
+
+Chi tiết đơn hiển thị tuyến lấy/giao, thông tin người nhận và bước xác nhận phù
+hợp với trạng thái của đơn. Cước và lịch sử trạng thái nằm trong mục có thể mở
+rộng. Bản chốt đạt `npm run check` local và 66/66 kịch bản Edge với Auth/API
+giả lập, gồm cả thanh đầu mobile và công tắc GPS. Cloud và điện thoại thật
+còn chờ nghiệm thu. [Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
 ## Điều hướng cổng Driver — 04/12/2026
 
 Driver dùng thanh bên trái trên desktop; trên điện thoại có thanh đầu trang
 (logo ParcelFlow bên trái và nút chia sẻ GPS bên phải) cùng thanh điều hướng
 ở đáy màn hình. Có thể chạm hoặc vuốt ngang qua **Đơn được gán**, **Trang chủ**
-và **Hồ sơ**. Trang chủ mở mặc định. Hồ sơ dùng bố cục 2 cột trên desktop (1 cột dưới `960 px`) gồm thẻ định danh + **Phiên đăng nhập / Đăng xuất** bên trái, khối **Ảnh đại diện** (**Duyệt ảnh đại diện** khi bật `DRIVER_TRUST_ENABLED=true`) và hàng **Lịch sử đơn hàng** bên phải; cảnh báo GPS hiển thị trong banner riêng. **Đơn được gán** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
+và **Hồ sơ**. Trang chủ mở mặc định. Hồ sơ dùng hai cột trên desktop, gộp
+thành một cột ở 960 px trở xuống. Trang có thông tin tài khoản, phiên đăng
+nhập, ảnh đại diện và lịch sử đơn hàng. Khi bật `DRIVER_TRUST_ENABLED=true`
+thì hiện **Duyệt ảnh đại diện**. Cảnh báo GPS hiển thị trong banner riêng.
+**Đơn được gán** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
 ngay dưới tiêu đề (đếm theo mã đơn khác nhau trên toàn bộ trang, cập nhật
 ngay khi tài xế chấp nhận/từ chối), ba chế độ nhận đơn và chấm đỏ kèm tổng số
 đơn chờ phản hồi. Trên desktop, nút chia sẻ GPS nằm ở cuối thanh bên trái. Giao diện

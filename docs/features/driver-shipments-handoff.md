@@ -123,22 +123,22 @@ và nội dung đã nhập.
 - Đơn đang giao đứng trước đơn chờ lấy. Trong từng trạng thái, hạn giao sớm
   đứng trước, đơn thiếu hạn giao xếp cuối. Nhãn **Quá hạn** theo cờ `isLate`
   từ API. Bấm **Tiếp tục giao** hoặc **Xem đơn lấy hàng** để mở chi tiết.
-- Trang chủ, Đơn được gán và Lịch sử đơn hàng bỏ khung nền trắng bao ngoài danh
-  sách đơn và dùng chung thẻ ngang `DriverOrderCard` (trên màn hình `<= 640 px`
-  tự xếp dọc):
-  - **Trang chủ**: dải tiêu đề nền hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái
-    và nhãn **Quá hạn** nếu trễ), cột hành trình lấy/giao (tick xanh **Đã lấy hàng**
-    khi đang giao, hoặc **Điểm lấy** khi chờ lấy, tách dòng chính/phụ tại điểm giao)
-    và cột **Người nhận** cùng nút chính **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
-  - **Đơn được gán**: dải tiêu đề hồng nhạt, cột hành trình lấy/giao, cột phải hiển
-    thị cước thu gọn (`ShipmentPriceDetails` `compact`: phần tài xế 80%, tổng cước,
-    chi tiết xổ xuống), pill đếm ngược 30 giây và hai nút **Chấp nhận** / **Từ chối**.
-  - **Lịch sử đơn hàng**: đơn đã kết thúc (`DELIVERED`, `DELIVERY_FAILED`) dùng dải
-    tiêu đề trung tính kèm **Người nhận**, **Hạn giao** và nút phụ **Xem đơn**;
-    lượt gán đã kết thúc (`REJECTED`, `EXPIRED`, `CANCELLED`) dùng thẻ dòng gọn
-    chỉ gồm mã đơn, thời gian `resolvedAt` và nhãn trạng thái.
-- Giá trị trống hiển thị `...`. Địa chỉ và tên quá dài được rút gọn trên thẻ và
-  xem đầy đủ trong chi tiết đơn.
+- **Trang chủ**, **Đơn được gán** và **Lịch sử đơn hàng** dùng chung
+  `DriverOrderCard`. Thẻ chiếm toàn chiều rộng danh sách và xếp nội dung dọc
+  ở màn hình từ 640 px trở xuống.
+  - **Trang chủ** hiển thị dải tiêu đề hồng nhạt, hành trình lấy/giao,
+    **Người nhận** và nút **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
+  - **Đơn được gán** hiển thị hành trình, cước thu gọn, đồng hồ đếm ngược
+    và hai nút **Chấp nhận** / **Từ chối**.
+  - **Lịch sử đơn hàng** hiển thị người nhận, hạn giao và nút **Xem đơn**.
+    Lượt gán đã kết thúc hiển thị mã đơn, trạng thái và thời điểm xử lý.
+- Thẻ hiển thị `...` cho giá trị trống. Địa chỉ và tên dài được rút gọn trên
+  thẻ, có thể đọc đầy đủ trong chi tiết đơn.
+- Chi tiết đơn đặt tuyến lấy/giao và số điện thoại ở đầu trang. Nút chỉ đường
+  nằm ngay dưới địa chỉ tương ứng. Khi đơn còn
+  xử lý, tài xế thấy thao tác xác nhận tương ứng và ảnh minh chứng nếu được
+  yêu cầu. Chi tiết tính cước có thể mở rộng. Lịch sử trạng thái mặc định
+  mở khi đơn đã kết thúc.
 
 ## Xem đường đến điểm giao
 
