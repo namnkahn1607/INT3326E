@@ -73,8 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!active || version.current !== currentVersion) return
           updateDriverSessionToken(profile.id, jwt)
           setToken(jwt)
-          setUser(profile.role === 'DRIVER' && currentUser.photoURL
-            ? { ...profile, photoURL: currentUser.photoURL }
+          setUser(profile.role === 'DRIVER'
+            ? { ...profile, displayName: currentUser.displayName?.trim() || profile.displayName,
+              ...(currentUser.photoURL ? { photoURL: currentUser.photoURL } : {}) }
             : profile)
         }
       } catch (cause) {

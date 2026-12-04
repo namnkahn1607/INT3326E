@@ -269,12 +269,11 @@
   background: var(--driver-tint);
 }
 .driver-assignment-notice p { margin: 0; font-weight: 650; }
-.driver-assignment-heading { display: flex; align-items: center; gap: 12px; }
-.driver-assignment-heading img { display: block; flex: none; border-radius: 12px; }
 .driver-assignment-notice ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 4px 0 8px; padding: 0; }
 .driver-assignment-notice a { display: inline-block; padding-block: 10px; color: var(--driver-accent); font-weight: 650; text-decoration: underline; }
 .driver-dashboard { display: grid; gap: 20px; padding: var(--driver-gutter); }
 .driver-overview { align-items: start; }
+.driver-overview > h1 { overflow-wrap: anywhere; }
 .driver-page-heading { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.2; letter-spacing: -.035em; }
 .driver-assigned-heading { margin: var(--driver-gutter) var(--driver-gutter) 16px; }
 .driver-reserved { display: flex; align-items: center; gap: 12px; color: var(--driver-muted); }
@@ -302,70 +301,6 @@
 .driver-mode-heading .driver-mode-check { margin-inline-start: auto; }
 .driver-mode-description { color: var(--driver-muted); font-size: .8rem; }
 .driver-dispatch-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; color: var(--driver-danger); }
-.driver-welcome {
-  --companion-surface: #fff9fb;
-  --companion-border: #f2dbe2;
-  --companion-ink: var(--driver-ink);
-  --companion-muted: var(--driver-muted);
-  --companion-accent: var(--driver-accent);
-  --companion-bubble: #fff;
-  display: grid;
-  grid-template: 'copy scene' auto 'message scene' auto / minmax(0, 1fr) minmax(0, 35%);
-  align-items: center;
-  gap: 14px clamp(18px, 4vw, 56px);
-  padding: clamp(16px, 2.5vw, 32px);
-  border: 1px solid var(--companion-border);
-  border-radius: 20px;
-  overflow-wrap: anywhere;
-  color: var(--companion-ink);
-  background: radial-gradient(ellipse at right, var(--driver-wash), transparent 70%), var(--companion-surface);
-}
-
-.driver-welcome-copy { grid-area: copy; align-self: end; }
-
-.driver-welcome h1 {
-  font-size: clamp(1.5rem, 3.35vw, 3rem);
-  line-height: 1.15;
-  letter-spacing: -.045em;
-  margin-bottom: 6px;
-}
-
-.driver-welcome-account, .driver-companion-reminder { color: var(--companion-muted); font-size: .875rem; }
-.driver-companion-message {
-  grid-area: message;
-  align-self: start;
-  justify-self: start;
-  padding: 10px 14px;
-  border: 1px solid var(--companion-border);
-  border-radius: 4px 16px 16px;
-  background: var(--companion-bubble);
-  line-height: 1.45;
-}
-
-.driver-companion-name { color: var(--companion-accent, var(--driver-accent)); font-size: .8125rem; font-weight: 750; }
-.driver-companion-message [role='status'] { margin-top: 2px; }
-.driver-companion-reminder { margin-top: 4px; }
-.driver-companion-scene {
-  grid-area: scene;
-  justify-self: end;
-  width: 100%;
-  max-width: 274px;
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--companion-bubble);
-}
-
-.driver-companion-scene img { display: block; width: 100%; height: auto; }
-
-@media (prefers-reduced-motion: no-preference) {
-  .driver-companion-scene img { animation: driver-companion-settle 3.2s ease-in-out; }
-}
-
-@keyframes driver-companion-settle {
-  0%, 100% { transform: scale(1); }
-  45% { transform: scale(1.045) translateY(-1%); }
-}
-
 .driver-panel {
   min-width: 0;
   padding: clamp(16px, 2.4vw, 26px);
@@ -581,12 +516,6 @@
 
 @media (max-width: 640px) {
   .driver-shipment-search { grid-template-columns: minmax(0, 1fr); }
-  .driver-welcome {
-    grid-template: 'copy scene' auto 'message message' auto / minmax(0, 1fr) minmax(0, 42%);
-    gap: 12px;
-  }
-  .driver-welcome-copy { align-self: center; }
-  .driver-companion-message { justify-self: stretch; }
 }
 
 @media (max-width: 360px) {

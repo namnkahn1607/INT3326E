@@ -6,14 +6,14 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
 import { characterCount } from '../../utils'
-import { DriverCompanion } from './DriverCompanion'
+import { DriverGreeting } from './DriverGreeting'
 import { useDriverToday, type DriverTodayState } from './useDriverToday'
 import { DriverAssignmentList } from './DriverAssignmentList'
 import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
-export function DriverShipments({ welcome }: { welcome?: { name: string; account: string } }) {
+export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   const [params] = useSearchParams()
   const view = params.get('view') === 'pending' ? 'pending' : params.get('view') === 'history' ? 'history' : 'active'
   const trackingNumber = params.get('trackingNumber')
@@ -21,7 +21,7 @@ export function DriverShipments({ welcome }: { welcome?: { name: string; account
   const [todayRevision, setTodayRevision] = useState(0)
   const today = useDriverToday(todayRevision, view === 'active')
   return <>
-    {welcome && view === 'active' && <DriverCompanion {...welcome} groups={today.groups} />}
+    {welcomeName && view === 'active' && <DriverGreeting name={welcomeName} />}
     {view === 'history' && <>
       <Link className="driver-back" to="/driver?view=profile"><span aria-hidden="true">←</span> Về hồ sơ</Link>
       <h1 className="driver-page-heading">Lịch sử đơn hàng</h1>
