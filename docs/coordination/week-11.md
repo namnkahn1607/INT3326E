@@ -1,5 +1,15 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Sửa đăng nhập Driver với API cũ — 04/12
+
+API Cloud đang cấu hình cho web local trả `404 RESOURCE_NOT_FOUND` cho endpoint
+phiên Driver và chưa cho phép `X-Driver-Session` qua CORS. Web kiểm lại endpoint
+bằng Bearer token khi gặp lỗi mạng ở bước claim, rồi cho vào trang Driver nếu
+API xác nhận thiếu endpoint và `/auth/me` đã xác minh tài xế.
+48 ca auth đạt local với fixture. `npm run check` local đạt, bỏ qua 137 ca môi
+trường riêng. Đã kiểm HTTP/CORS trên API Cloud. Chưa kiểm tài khoản thật hoặc
+triển khai bản sửa.
+
 ## TV3 — sửa Customer và phiên Driver trên nhánh riêng 04/12
 
 Theo yêu cầu người dùng, xử lý sáu vấn đề đã review trên
