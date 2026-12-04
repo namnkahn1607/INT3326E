@@ -9,7 +9,7 @@ export function ShipmentQuoteReceipt({ quote, loading, error, onRetry }: {
 }) {
   const price = quote?.price
   return <section className="shipment-receipt" aria-label="Biên lai giao hàng" aria-busy={loading}>
-    <header className="shipment-receipt-header"><h2>Cước giao hàng</h2><span>Tạm tính</span></header>
+    <div className="shipment-receipt-header"><h2>Cước giao hàng</h2><span>Tạm tính</span></div>
     <dl className="shipment-receipt-measures">
       <div><dt>Quãng đường</dt><dd>{price ? measure(price.distanceMeters / 1000) + ' km' : '—'}</dd></div>
       <div><dt>Cân nặng</dt><dd>{price ? measure(price.actualWeightKg) + ' kg' : '—'}</dd></div>
