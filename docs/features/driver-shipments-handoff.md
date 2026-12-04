@@ -1,11 +1,13 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
-Cổng Driver dùng giao diện sáng. Năm mục theo thứ tự là **Mục 1**,
-**Đơn được gán**, **Trang chủ**, **Mục 4** và **Hồ sơ**. Desktop có thanh
+Cổng Driver dùng giao diện sáng. Ba mục theo thứ tự là
+**Đơn được gán**, **Trang chủ** và **Hồ sơ**. Desktop có thanh
 bên trái. Điện thoại có thanh ở đáy màn hình và hỗ trợ vuốt ngang trong nội
 dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
-bản đồ. Mục 1 và Mục 4 được chừa để bổ sung sau. Trang chủ chứa đơn
-đang xử lý. Đơn được gán chứa đề nghị chờ và [ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
+bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn được gán** hiển thị chấm đỏ
+kèm tổng số đơn chờ phản hồi và chứa [ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
+Chấm đỏ tiếp tục hiển thị sau khi tài xế đánh dấu đã xem thông báo và ẩn
+khi hết đơn chờ phản hồi.
 
 **Hồ sơ** chứa **Lịch sử đơn hàng**, thông tin tài khoản, ảnh đại diện và
 **Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối

@@ -1,33 +1,38 @@
 import { useEffect, useRef, type TouchEvent } from 'react'
 import { Link, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { Icon } from '../components/ui/Icon'
+import type { UserProfile } from '../features/auth/context'
 import { useAuth } from '../features/auth/useAuth'
 import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
 import { DriverDispatchModes } from '../features/driver/DriverDispatchModes'
 import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
 import { DriverProfile } from '../features/driver/DriverProfile'
+import { useDriverAssignmentNotices } from '../features/driver/useDriverAssignmentNotices'
 import wordmark from '../features/driver/parcelflow-light.svg'
 import '../features/driver/driver.css'
 
+const homeTab = { view: 'active', label: 'Trang chủ', icon: 'home', to: '/driver' } as const
 const tabs = [
-  { view: 'reserved-first', label: 'Mục 1', icon: 'grid', to: '/driver?view=reserved-first' },
   { view: 'pending', label: 'Đơn được gán', icon: 'box', to: '/driver?view=pending' },
-  { view: 'active', label: 'Trang chủ', icon: 'home', to: '/driver' },
-  { view: 'reserved-fourth', label: 'Mục 4', icon: 'grid', to: '/driver?view=reserved-fourth' },
+  homeTab,
   { view: 'profile', label: 'Hồ sơ', icon: 'user', to: '/driver?view=profile' },
 ] as const
 
 export function DriverLayout() {
   const { user } = useAuth()
+  return <DriverLayoutContent key={user?.role === 'DRIVER' ? user.id : undefined} user={user} />
+}
+
+function DriverLayoutContent({ user }: { user: UserProfile | null }) {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const gps = useOutletContext<DriverGpsOutlet | null>()
   const touch = useRef<{ x: number; y: number } | null>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
   const view = new URLSearchParams(search).get('view')
-  const tab = tabs.find(item => item.view === (view === 'history' ? 'profile' : view)) ?? tabs[2]
-  const reserved = isOverview && (tab.view === 'reserved-first' || tab.view === 'reserved-fourth')
+  const tab = tabs.find(item => item.view === (view === 'history' ? 'profile' : view)) ?? homeTab
   const pending = isOverview && tab.view === 'pending'
+  const { pendingCount, notices, dismiss } = useDriverAssignmentNotices(user?.role === 'DRIVER', isOverview)
   const gpsTitle = gps?.gpsChecking ? 'Đang kiểm tra đơn đang giao…'
     : gps?.gpsLocked ? 'GPS bắt buộc khi đang giao hàng'
       : gps?.gpsEnabled ? 'Tắt chia sẻ GPS' : 'Bật chia sẻ GPS'
@@ -68,10 +73,16 @@ export function DriverLayout() {
       </Link>
       <div className="driver-dock">
         <nav className="driver-navigation" aria-label="Cổng tài xế">
-          {tabs.map(item => <Link key={item.view} to={item.to} aria-current={isOverview && item === tab ? 'page' : undefined}>
-            <Icon name={item.icon} /><span>{item.label}</span>
-          </Link>)}
+          {tabs.map(item => {
+            const showCount = item.view === 'pending' && pendingCount > 0
+            return <Link key={item.view} to={item.to} aria-current={isOverview && item === tab ? 'page' : undefined}
+              aria-describedby={showCount ? 'driver-pending-count' : undefined}>
+              <Icon name={item.icon} /><span>{item.label}</span>
+              {showCount && <span className="driver-navigation-badge" aria-hidden="true">{pendingCount}</span>}
+            </Link>
+          })}
         </nav>
+        {pendingCount > 0 && <span id="driver-pending-count" hidden>{pendingCount} đơn chờ phản hồi</span>}
         {gps && <button type="button" className="driver-gps-toggle" aria-label="Chia sẻ GPS"
           aria-pressed={gps.gpsEnabled} aria-describedby="driver-gps-status" title={gpsTitle}
           disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
@@ -85,16 +96,10 @@ export function DriverLayout() {
     <main id="driver-main" className="driver-main" tabIndex={-1} data-swipe={isOverview || undefined}
       onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={() => { touch.current = null }}>
       {gps?.gpsFeedback}
-      {user?.role === 'DRIVER' && <DriverAssignmentNotice key={`notices:${user.id}`} isOverview={isOverview} />}
+      {user?.role === 'DRIVER' && <DriverAssignmentNotice notices={notices} dismiss={dismiss} />}
       {pending && <h1 className="driver-page-heading driver-assigned-heading">Đơn được gán</h1>}
       {gps && user?.role === 'DRIVER' && <DriverDispatchModes key={`dispatch:${user.id}`} sharingLocation={gps.gpsEnabled} visible={pending} />}
-      {reserved ? <div className="driver-dashboard">
-        <h1 className="driver-page-heading">{tab.label}</h1>
-        <section className="driver-panel driver-reserved" aria-label={tab.label}>
-          <span className="driver-glyph"><Icon name={tab.icon} /></span>
-          <p>Mục này đang để dành.</p>
-        </section>
-      </div> : isOverview && view === 'profile' && user ? <DriverProfile key={user.id} user={user} /> : <Outlet context={gps} />}
+      {isOverview && view === 'profile' && user ? <DriverProfile key={user.id} user={user} /> : <Outlet context={gps} />}
     </main>
   </div>
 }

@@ -570,6 +570,17 @@ mặc định, cần migration/quyền trước khi bật.
   `npm run check` đạt local với 1.914 test, 137 ca cần môi trường riêng được
   bỏ qua. Bản sửa gộp trực tiếp vào `develop1` theo yêu cầu.
 
+### Rút gọn điều hướng và đếm đơn Driver
+
+- Cổng Driver còn **Đơn được gán**, **Trang chủ** và **Hồ sơ**. Chấm đỏ ở
+  **Đơn được gán** đếm các đơn đang chờ phản hồi trên toàn bộ danh sách.
+  Sau khi xem thông báo, số đơn vẫn hiển thị đến khi hết đơn chờ.
+- Đạt 67 test Driver và 66 kịch bản Edge local với API giả lập. Đã kiểm
+  ba mục ở 320, 375, 390 và 1440 px, thao tác vuốt ở 390 px và chấm đỏ
+  ở 320 px. Chưa kiểm trên Cloud hoặc thiết bị thật.
+- `npm run check` đạt local với 1.915 test, bỏ qua 137 ca cần môi trường
+  riêng. Tích hợp trực tiếp vào `develop1` theo yêu cầu.
+
 ## Thống nhất thẻ đơn Driver ngày 04/12/2026
 
 - Trang chủ dùng một danh sách **Đơn đang xử lý**. Bộ lọc và tìm kiếm dùng

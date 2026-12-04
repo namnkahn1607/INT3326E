@@ -117,11 +117,13 @@ describe('Driver assigned shipments (mock API)', () => {
       }))
     })
 
+    expect([...node.querySelectorAll('.driver-navigation a')].map(link => link.textContent))
+      .toEqual(['Đơn được gán', 'Trang chủ', 'Hồ sơ'])
     expect(currentTab()).toBe('/driver')
     await swipeLeft(map)
     expect(currentTab()).toBe('/driver')
     await swipeLeft(content)
-    expect(currentTab()).toBe('/driver?view=reserved-fourth')
+    expect(currentTab()).toBe('/driver?view=profile')
   })
 
   it('updates the greeting and active shipments when the driver returns', async () => {
@@ -227,13 +229,17 @@ describe('Driver assigned shipments (mock API)', () => {
   it('finds a new offer on a later page while another tab is open and dismisses it once', async () => {
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     const notice = () => node.querySelector('[aria-label="Đơn mới được phân công"]')
+    const badge = () => node.querySelector('.driver-navigation-badge')?.textContent
     await mount('/driver?view=history', driver, true)
     expect(notice()).toBeNull()
+    expect(badge()).toBeUndefined()
     let latest = firstOffer
+    const earlier = { ...firstOffer, shipmentId: 'other-shipment', trackingNumber: 'PF20261203ABC735',
+      offerId: 'f76dbe18-700d-437e-8dca-9a34622b0e2f' }
     vi.mocked(getDriverAssignments).mockImplementation(async (view, cursor) => {
       if (view === 'history') return offerPage()
       if (cursor) return offerPage(latest)
-      return { data: [], nextCursor: 'next-page' }
+      return { data: [earlier], nextCursor: 'next-page' }
     })
     const readsBefore = vi.mocked(getDriverAssignments).mock.calls.length
     visibility.mockReturnValue('hidden')
@@ -241,17 +247,21 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(getDriverAssignments).toHaveBeenCalledTimes(readsBefore)
     visibility.mockReturnValue('visible')
     await act(async () => document.dispatchEvent(new Event('visibilitychange')))
-    expect(notice()?.querySelector('a')?.getAttribute('href')).toBe('/driver?view=pending&trackingNumber=' + latest.trackingNumber)
+    expect(notice()?.querySelector('li:last-child a')?.getAttribute('href')).toBe('/driver?view=pending&trackingNumber=' + latest.trackingNumber)
     expect(notice()?.querySelector('img')).toBeNull()
+    expect(badge()).toBe('2')
+    expect(node.querySelector('#driver-pending-count')?.textContent).toBe('2 đơn chờ phản hồi')
     await click('Đã xem thông báo')
     await act(async () => window.dispatchEvent(new Event('focus')))
     expect(notice()).toBeNull()
+    expect(badge()).toBe('2')
     latest = { ...latest, offerId: 'bdbbd3f5-92b6-4085-9a3c-ec919d62a10b' }
     await act(async () => window.dispatchEvent(new Event('focus')))
     expect(notice()?.textContent).toContain(latest.trackingNumber)
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage())
     await act(async () => window.dispatchEvent(new Event('focus')))
     expect(notice()).toBeNull()
+    expect(badge()).toBeUndefined()
   })
   it('keeps notices through a failed refresh and discards an old account response', async () => {
     const notice = () => node.querySelector('[aria-label="Đơn mới được phân công"]')
@@ -260,6 +270,7 @@ describe('Driver assigned shipments (mock API)', () => {
     vi.mocked(getDriverAssignments).mockRejectedValue(new ApiError(503, 'UNAVAILABLE'))
     await act(async () => window.dispatchEvent(new Event('focus')))
     expect(notice()?.textContent).toContain(firstOffer.trackingNumber)
+    expect(node.querySelector('.driver-navigation-badge')?.textContent).toBe('1')
 
     const pending = deferred<ReturnType<typeof offerPage>>()
     vi.mocked(getDriverAssignments).mockReturnValue(pending.promise)
@@ -270,6 +281,7 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(oldLookup?.[3]?.aborted).toBe(true)
     await act(async () => pending.resolve(offerPage(firstOffer)))
     expect(notice()).toBeNull()
+    expect(node.querySelector('.driver-navigation-badge')).toBeNull()
   })
   it('shows the server countdown, confirms the decision and displays both kinds of closed offers', async () => {
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage(firstOffer))

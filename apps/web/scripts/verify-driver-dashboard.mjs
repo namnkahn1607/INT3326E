@@ -282,12 +282,12 @@ try {
   }
 
   for (const width of [320, 375, 390, 1440]) {
-    await check(`five Driver sections and GPS placement at ${width}px`, async () => {
+    await check(`three Driver sections and GPS placement at ${width}px`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: width < 390 ? '?long=1&automatic=1' : '?automatic=1' })
       try {
         await page.getByRole('region', { name: 'Đơn đang xử lý' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         const nav = page.getByRole('navigation', { name: 'Cổng tài xế' })
-        assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Mục 1', 'Đơn được gán', 'Trang chủ', 'Mục 4', 'Hồ sơ'])
+        assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Đơn được gán', 'Trang chủ', 'Hồ sơ'])
         assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
         await noOverflow(page)
         const gps = page.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
@@ -339,7 +339,7 @@ try {
       assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.scrollTo(0, 0))
       await swipeFromHeading('Đơn đang xử lý', -1)
-      await swipeFromHeading('Mục 4', 1)
+      await swipeFromHeading('Hồ sơ', 1)
       await swipeFromHeading('Đơn đang xử lý', 1)
       await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
       const modes = page.getByRole('group', { name: 'Chế độ nhận đơn' })
@@ -431,11 +431,16 @@ try {
         trackingNumber: shipmentFixture.trackingNumber, pickupAddress: shipmentFixture.pickupAddress, dropoffAddress: shipmentFixture.dropoffAddress,
         status: 'PENDING', resolvedAt: null, serverNow: new Date().toISOString(), expiresAt: new Date(Date.now() + 30_000).toISOString() }
       const notice = page.getByRole('list', { name: 'Đơn mới được phân công' })
+      const assignedTab = driverTab(page, 'Đơn được gán')
+      const badge = assignedTab.locator('.driver-navigation-badge')
       await page.waitForLoadState('networkidle')
       assert.equal(await notice.count(), 0)
+      assert.equal(await badge.count(), 0)
       setPendingOffer(newOffer)
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
       await contains(page, 'Bạn có 1 đơn mới được phân công.')
+      assert.equal(await badge.textContent(), '1')
+      assert.equal(await badge.evaluate(element => getComputedStyle(element).backgroundColor), 'rgb(168, 34, 53)')
       const link = notice.getByRole('link', { name: newOffer.trackingNumber })
       assert.equal(await link.getAttribute('href'), '/driver?view=pending&trackingNumber=' + newOffer.trackingNumber)
       await noOverflow(page)
@@ -447,10 +452,14 @@ try {
       assert.equal(await card.locator('.driver-card-address').first().textContent(), newOffer.pickupAddress)
       await card.locator('.driver-card-foot').getByRole('button', { name: 'Chấp nhận' }).waitFor()
       await noOverflow(page)
-      assert.equal(await driverTab(page, 'Đơn được gán').getAttribute('aria-current'), 'page')
+      assert.equal(await assignedTab.getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.waitForLoadState('networkidle')
       assert.equal(await notice.count(), 0)
+      assert.equal(await badge.textContent(), '1')
+      setPendingOffer(null)
+      await page.clock.runFor(3000)
+      await badge.waitFor({ state: 'hidden' })
     } finally { await context.close() }
   })
   await check('eight-second cadence, acceptance, Stop and restart sequence', async () => {

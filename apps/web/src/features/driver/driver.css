@@ -63,18 +63,10 @@
   white-space: nowrap;
 }
 
-.driver-brand-icon, .driver-glyph {
+.driver-brand-icon {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
   flex: none;
-  border-radius: 12px;
-  background: var(--driver-tint);
-  color: var(--driver-accent);
-}
-
-.driver-brand-icon {
   width: 36px;
   height: 36px;
   border-radius: 11px;
@@ -103,7 +95,20 @@
 .driver-navigation svg, .driver-gps-toggle svg { width: 21px; height: 21px; flex: none; }
 .driver-navigation a:hover, .driver-gps-toggle:hover:not(:disabled) { background: var(--driver-bg); }
 .driver-navigation a[aria-current='page'] { background: var(--driver-tint); color: var(--driver-accent); font-weight: 750; }
-.driver-navigation a:is([href$='reserved-first'], [href$='reserved-fourth']):not([aria-current='page']) { color: var(--driver-muted); }
+.driver-navigation-badge {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-inline-start: auto;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--driver-danger);
+  color: #fff;
+  font-size: .69rem;
+  font-weight: 750;
+  line-height: 1;
+}
 
 .driver-gps-toggle {
   width: 100%;
@@ -282,7 +287,6 @@
 .driver-overview > h1 { overflow-wrap: anywhere; }
 .driver-page-heading { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.2; letter-spacing: -.035em; }
 .driver-assigned-heading { margin: var(--driver-gutter) var(--driver-gutter) 16px; }
-.driver-reserved { display: flex; align-items: center; gap: 12px; color: var(--driver-muted); }
 .driver-dispatch-modes { margin-inline: var(--driver-gutter); }
 .driver-dispatch-modes h2 { font-size: 1.125rem; }
 .driver-dispatch-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 10px; margin-top: 12px; }
@@ -495,9 +499,10 @@
     background: var(--driver-surface);
     box-shadow: 0 -4px 18px var(--driver-shadow);
   }
-  .driver-navigation { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; padding-block: 3px; }
-  .driver-navigation a { flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 1px; font-size: .69rem; line-height: 1.1; text-align: center; }
+  .driver-navigation { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding-block: 3px; }
+  .driver-navigation a { position: relative; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 4px 1px; font-size: .69rem; line-height: 1.1; text-align: center; }
   .driver-navigation svg { width: 19px; height: 19px; }
+  .driver-navigation-badge { position: absolute; inset-block-start: 3px; inset-inline-start: calc(50% + 5px); }
   .driver-gps-toggle { order: -1; align-self: flex-start; width: auto; min-height: 44px; margin-top: 4px; padding: 5px 10px; font-size: .8rem; }
   .driver-gps-toggle svg { width: 17px; height: 17px; }
 }

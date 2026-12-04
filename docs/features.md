@@ -21,9 +21,9 @@ môi trường riêng. Chưa nghiệm thu trên Cloud.
 ## Điều hướng cổng Driver — 04/12/2026
 
 Driver dùng thanh bên trái trên desktop và thanh đáy trên điện thoại. Có thể
-chạm hoặc vuốt ngang qua Mục 1, Đơn được gán, Trang chủ, Mục 4 và Hồ sơ. Trang
-chủ mở mặc định. Hai mục đánh số để dành. Hồ sơ chứa lịch sử đơn, ảnh đại diện
-và đăng xuất. Đơn được gán có ba chế độ nhận đơn và các đề nghị chờ phản hồi.
+chạm hoặc vuốt ngang qua **Đơn được gán**, **Trang chủ** và **Hồ sơ**. Trang
+chủ mở mặc định. Hồ sơ chứa lịch sử đơn, ảnh đại diện và đăng xuất.
+Đơn được gán có ba chế độ nhận đơn và chấm đỏ kèm tổng số đơn chờ phản hồi.
 Nút chia sẻ GPS nằm dưới cùng bên trái. Giao diện Driver dùng bảng màu sáng.
 Vuốt bắt đầu trong vùng bản đồ Google Maps không đổi mục. Đã kiểm local bằng
 test giả lập thao tác chạm ở chiều rộng 390 px.
@@ -33,6 +33,10 @@ qua. Đạt 65 kịch bản local trên Edge với Auth/API giả lập, gồm b
 375, 390 và 1440 px.
 Kiểm vuốt ngang và cuộn dọc, vị trí GPS, lưu ba chế độ, gia hạn điều phối khi
 đang ở Hồ sơ, đổi ảnh và mở lịch sử. Chưa kiểm trên Hosting hoặc thiết bị thật.
+Đợt rút gọn còn ba mục đạt 67 test Driver và 66 kịch bản Edge local với
+API giả lập. Đã kiểm điều hướng ở 320–1440 px, vuốt ở 390 px và chấm đỏ
+ở 320 px khi có đơn mới, sau khi xem thông báo và khi hết đơn chờ phản hồi.
+`npm run check` đạt local với 1.915 test, bỏ qua 137 ca cần môi trường riêng.
 [Hướng dẫn sử dụng](features/driver-shipments-handoff.md).
 
 ## Chẩn đoán lỗi tạo phiên Driver — 04/12/2026
