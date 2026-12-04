@@ -306,6 +306,22 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   qua). Còn kiểm trên điện thoại thật và Firebase Hosting.
   [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
 
+### Nhúng tuyến đến điểm lấy ngày 04/12/2026
+
+- Bấm **Chỉ đường đến điểm lấy** để mở tuyến trên trang chi tiết đơn. Cổng
+  Driver dùng mẫu GPS mới nếu đã có, hoặc lấy vị trí một lần cho tuyến.
+- Đạt local 66/66 test Driver và 3/3 ca Edge ở 320 px với Auth, API, định vị
+  và Google Maps giả lập. Edge kiểm cổng Driver vẫn ở cùng tab, mẫu GPS mới
+  vẫn được gửi khi có đơn khác đang giao và thao tác chỉ đường không tự bật
+  chia sẻ GPS khi chỉ có đơn chờ lấy.
+- `npm run check` đạt local với 1.913 test, 137 ca cần môi trường riêng được
+  bỏ qua. Đã sửa riêng thẻ bọc tiêu đề báo giá để trang Customer giữ một
+  `header` và đạt lại kiểm tra bố cục.
+- Script Edge đầy đủ dừng ở kiểm tra vị trí thanh công cụ so với logo trên
+  màn hình hẹp. Chạy lại script gốc của `develop1` gặp cùng lỗi.
+- Chưa nghiệm thu trên điện thoại thật hoặc Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
+
 ## Việc hôm nay trên cổng Driver ngày 03/12/2026
 
 - Hiển thị hai nhóm **Đang giao** và **Chờ lấy hàng** theo hạn giao, lấy đủ

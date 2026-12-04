@@ -79,10 +79,14 @@ Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc 
 ## Chỉ đường đến điểm lấy
 
 - Khi đơn vừa được phân công (`ASSIGNED`), mở chi tiết đơn và bấm **Chỉ đường
-  đến điểm lấy**. Google Maps mở riêng với tọa độ điểm lấy của đơn. Maps dùng
-  vị trí hiện tại của thiết bị nếu có hoặc cho tài xế chọn điểm xuất phát.
-- Nút dùng liên kết Maps URLs và không cần khóa Maps Embed. Bấm nút không xác
-  nhận lấy hàng hoặc bật chia sẻ GPS trong ParcelFlow.
+  đến điểm lấy** để xem tuyến Google Maps ngay trên trang. Điểm đến là tọa độ
+  lấy hàng của đơn. Nếu phiên GPS có mẫu mới, app dùng mẫu đó làm điểm xuất phát
+  và tiếp tục gửi GPS cho các đơn đang giao trong khi tuyến mở.
+- Khi chưa có mẫu GPS mới, app xin vị trí một lần để dựng tuyến. Nếu trình
+  duyệt từ chối, cho phép định vị rồi bấm lại. Thao tác chỉ đường không bật chia
+  sẻ GPS hoặc xác nhận lấy hàng. Ẩn và mở lại tuyến để lấy điểm xuất phát mới.
+- Bản đồ dùng khóa Maps Embed như tuyến đến điểm giao.
+  [Cấu hình Hosting](deploy.md#frontend-firebase-hosting).
 
 ## Phản hồi đề nghị phân công
 

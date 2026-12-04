@@ -24,7 +24,7 @@ export interface DriverGpsOutlet {
   gpsLocked: boolean
   gpsChecking: boolean
   toggleGps: () => void
-  getDirectionsOrigin: (shipmentId: string) => Coordinates | null
+  getDirectionsOrigin: (shipmentId?: string) => Coordinates | null
 }
 
 export function DriverGpsSession() {
@@ -270,9 +270,9 @@ function DriverGps({ token }: { token: string | null }) {
     void refreshActive()
   }, [confirmActive, refreshActive, retryPosition, updateActive])
 
-  function getDirectionsOrigin(shipmentId: string): Coordinates | null {
+  function getDirectionsOrigin(shipmentId?: string): Coordinates | null {
     const sample = latestSample.current
-    if (!activeIds.current.has(shipmentId) || !samplingStarted.current || !sample ||
+    if ((shipmentId !== undefined && !activeIds.current.has(shipmentId)) || !samplingStarted.current || !sample ||
       !isGpsTimestampInWindow(Date.parse(sample.clientTimestamp), MAX_GPS_SAMPLE_AGE_MS)) return null
     return { lat: sample.lat, lng: sample.lng }
   }

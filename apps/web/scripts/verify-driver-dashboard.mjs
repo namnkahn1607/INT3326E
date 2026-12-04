@@ -106,7 +106,8 @@ createRoot(document.getElementById('root')).render(<StrictMode><Review /></Stric
 `
 
 async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation,
-  permissions = [], hidePermissionsApi = false, clockStart = new Date(), timezoneId, reducedMotion = 'reduce' } = {}) {
+  permissions = [], hidePermissionsApi = false, clockStart = new Date(), timezoneId, reducedMotion = 'reduce',
+  extraShipment = null } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, reducedMotion, serviceWorkers: 'block',
     geolocation, permissions, timezoneId })
   if (hidePermissionsApi) {
@@ -119,7 +120,7 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   const shipmentAborted = []
   let currentShipment = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',
     status: shipmentMode === 'picked' || shipmentMode === 'deliver-pending' ? 'PICKED_UP' : 'ASSIGNED' }
-  let extraAssignment = null
+  let extraAssignment = extraShipment
   let failReads = false
   let avatar = null
   page.on('pageerror', error => errors.push(error.message))
@@ -857,28 +858,42 @@ try {
       assert.equal(await header.getByRole('button', { name: 'Chia sẻ GPS', exact: true }).isDisabled(), true)
     } finally { await context.close() }
   })
-  await check('Driver opens pickup directions at 320px without starting GPS sharing', async () => {
-    const { page, context, sent, shipmentRequests } = await reviewPage({ width: 320, query: '?automatic=1&detail=1' })
-    try {
-      const mapRequests = []
-      await context.route('https://www.google.com/maps/dir/?*', async route => {
-        mapRequests.push(new URL(route.request().url()))
-        await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Điểm lấy thử nghiệm</h1>' })
-      })
-      await gpsStatus(page, 'Chưa chia sẻ vị trí')
-      await noOverflow(page)
-      assert.deepEqual(mapRequests, [])
-      const [map] = await Promise.all([
-        page.waitForEvent('popup'),
-        page.getByRole('link', { name: 'Chỉ đường đến điểm lấy', exact: true }).click(),
-      ])
-      await map.getByText('Điểm lấy thử nghiệm').waitFor()
-      assert.equal(mapRequests.length, 1)
-      assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.pickupLocation.lat},${shipmentFixture.pickupLocation.lng}`)
-      assert.equal(shipmentRequests.some(request => request.method === 'POST'), false)
-      assert.deepEqual(sent, [])
-    } finally { await context.close() }
-  })
+  for (const sharing of [false, true]) {
+    await check(`Driver views embedded pickup directions at 320px with GPS sharing ${sharing ? 'on' : 'off'}`, async () => {
+      const extraShipment = sharing ? { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW',
+        trackingNumber: 'PF20261204ABC235', driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'PICKED_UP' } : null
+      const { page, context, sent, shipmentRequests } = await reviewPage({ width: 320, query: '?automatic=1&detail=1',
+        extraShipment, geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
+      try {
+        const mapRequests = []
+        await context.route('https://www.google.com/maps/embed/v1/directions?*', async route => {
+          mapRequests.push(new URL(route.request().url()))
+          await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Điểm lấy thử nghiệm</h1>' })
+        })
+        const status = sharing ? 'Đang chia sẻ vị trí' : 'Chưa chia sẻ vị trí'
+        await gpsStatus(page, status)
+        assert.deepEqual(mapRequests, [])
+        await page.getByRole('button', { name: 'Chỉ đường đến điểm lấy', exact: true }).click()
+        await page.frameLocator('iframe[title="Google Maps chỉ đường đến điểm lấy"]').getByText('Điểm lấy thử nghiệm').waitFor()
+        await noOverflow(page)
+        assert.equal(context.pages().length, 1)
+        assert.equal(mapRequests.length, 1)
+        assert.equal(mapRequests[0].searchParams.get('origin'), '10.762622,106.660172')
+        assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.pickupLocation.lat},${shipmentFixture.pickupLocation.lng}`)
+        await context.setGeolocation({ latitude: 10.77, longitude: 106.66, accuracy: 10 })
+        await page.clock.runFor(8000)
+        await gpsStatus(page, status)
+        if (sharing) {
+          await eventually(() => assert.equal(sent.length, 2))
+          assert.equal(sent[1].lat, 10.77)
+        } else {
+          assert.deepEqual(sent, [])
+        }
+        assert.equal(mapRequests.length, 1)
+        assert.equal(shipmentRequests.some(request => request.method === 'POST'), false)
+      } finally { await context.close() }
+    })
+  }
   await check('Driver views embedded directions at 320px while GPS continues sharing', async () => {
     const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
       geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
@@ -983,7 +998,7 @@ try {
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/src/api/endpoints/driver-avatar.ts',
     'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
-    'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverDeliveryDirections.tsx',
+    'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverShipmentDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
     [file, createHash('sha256').update(await readFile(path.join(repo, file))).digest('hex')])))

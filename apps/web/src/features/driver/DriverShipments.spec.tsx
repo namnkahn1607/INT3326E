@@ -375,16 +375,6 @@ describe('Driver pickup/delivery UI (mock API)', () => {
   })
   it('requires confirmation, supports cancel, and reads server state/history after pickup', async () => {
     await mount()
-    const link = node.querySelector<HTMLAnchorElement>('a[href^="https://www.google.com/maps/dir/"]')!
-    const url = new URL(link.href)
-    expect(link.textContent).toBe('Chỉ đường đến điểm lấy')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      api: '1',
-      destination: `${assigned.pickupLocation.lat},${assigned.pickupLocation.lng}`,
-      dir_action: 'navigate',
-    })
-    expect(link.target).toBe('_blank')
-    expect(link.relList.contains('noreferrer')).toBe(true)
     await click('Đã lấy hàng')
     expect(pickupShipment).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(node.querySelector('.driver-shipment-review'))

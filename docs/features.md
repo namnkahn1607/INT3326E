@@ -413,6 +413,14 @@ gửi GPS hoặc xác nhận lấy hàng khi mở tuyến. `npm run check` đạ
 thật và Firebase Hosting.
 [Hành vi](features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
 
+Ngày 04/12/2026, nút **Chỉ đường đến điểm lấy** (UI02) hiển thị tuyến ngay trong
+chi tiết đơn. Nếu đang giao đơn khác, cổng Driver dùng mẫu GPS mới nhất và
+tiếp tục gửi vị trí khi tuyến vẫn mở. Đạt local 66/66 test Driver và 3/3 ca
+bản đồ ở 320 px trên Edge với Auth, API, định vị và Google Maps giả lập.
+`npm run check` đạt local với 1.913 test, 137 ca cần môi trường riêng được bỏ qua.
+Chưa kiểm Google Maps thật, điện thoại thật hoặc Firebase Hosting.
+[Hành vi và cấu hình](features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
+
 Ngày 03/12/2026, UI02 có mục **Việc hôm nay**. Mục này tải tất cả đơn đang giao
 và chờ lấy của Driver qua API02, xếp theo hạn trong từng nhóm và hiển thị nhãn
 quá hạn từ API. Đạt local với `npm run check` (1.357 test đạt, 137 ca môi trường riêng

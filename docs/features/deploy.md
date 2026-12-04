@@ -37,17 +37,18 @@ Máy build/CI phải có `VITE_GOOGLE_MAPS_API_KEY` và Map ID tùy chọn trong
 không chuyển nhà cung cấp và không coi API GPS trả 200 là bằng chứng map đã tải.
 Không commit file môi trường hoặc key. Xem [nghiệm thu frontend](../evidence/tv3-tracking-cloud-week8/report.md).
 
-Để bật nút **Xem đường đến điểm giao**, bật Maps Embed API trong project Google Cloud
+Để hiển thị tuyến đến điểm lấy và điểm giao trên cổng Driver, bật Maps Embed API trong project Google Cloud
 đã bật billing. Dùng key dành riêng cho Maps Embed API, giới hạn theo website
 Hosting được sử dụng (ví dụ `https://int3326e.web.app/*`). Khi chạy local, thêm
 origin của Vite vào key thử nghiệm và đặt `VITE_GOOGLE_MAPS_EMBED_API_KEY` trong
 `apps/web/.env.local`. GitHub Actions nhận biến này từ secret của environment
-`production` khi build Hosting. Thiếu key thì nút được ẩn.
+`production` khi build Hosting. Thiếu key thì chỉ đường trong trang không khả dụng.
 [Cấu hình Maps Embed API](https://developers.google.com/maps/documentation/embed/get-api-key).
 
-Sau khi deploy với key, kiểm trên điện thoại có đơn đang giao. Cấp quyền GPS,
-mở tuyến từ chi tiết đơn, đối chiếu ghim đích và kiểm một mẫu mới đến màn theo
-dõi Customer khi tuyến vẫn mở.
+Sau khi deploy với key, kiểm trên điện thoại có một đơn đang giao và một đơn
+chờ lấy. Cấp quyền GPS, mở tuyến đến điểm lấy ngay trong chi tiết đơn chờ lấy,
+đối chiếu ghim đích và kiểm một mẫu mới đến màn theo dõi Customer của đơn đang
+giao khi tuyến vẫn mở. Kiểm lại với tuyến đến điểm giao.
 
 ## API và Worker (Cloud Run)
 
