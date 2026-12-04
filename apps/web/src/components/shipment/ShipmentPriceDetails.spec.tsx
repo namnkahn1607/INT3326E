@@ -40,3 +40,13 @@ it('allows retry after a price read error', async () => {
   await act(async () => node.querySelector('button')!.click())
   expect(node.textContent).toContain('21.000')
 })
+it('supports a compact driver summary with expandable fare breakdown', async () => {
+  mocks.role = 'DRIVER'
+  await act(async () => root.render(<ShipmentPriceDetails shipmentId={shipmentFixture.id} compact />))
+  expect(node.querySelector('.shipment-price-breakdown--compact')).not.toBeNull()
+  expect(node.textContent).toContain('16.800')
+  expect(node.textContent).toContain('21.000')
+  const disclosure = node.querySelector('details.shipment-price-disclosure')
+  expect(disclosure).not.toBeNull()
+  expect(disclosure?.textContent).toContain('20%')
+})

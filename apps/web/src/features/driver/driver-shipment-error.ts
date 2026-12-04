@@ -15,3 +15,11 @@ export function driverShipmentError(cause: unknown): string {
   }
   return 'Chưa kết nối được máy chủ. Hãy kiểm tra mạng và đọc lại thông tin.'
 }
+
+export function splitAddressLine(address: string) {
+  const comma = address.indexOf(',')
+  if (comma <= 0 || comma >= address.length - 1) return { primary: address, secondary: null }
+  const primary = address.slice(0, comma).trim()
+  const secondary = address.slice(comma + 1).trim()
+  return primary && secondary ? { primary, secondary } : { primary: address, secondary: null }
+}

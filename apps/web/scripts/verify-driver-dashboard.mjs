@@ -462,9 +462,9 @@ try {
       assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'pending')
       await contains(page, 'Cần xác nhận')
       const card = page.locator('.driver-shipment-list > li')
-      assert.equal(await card.locator('.driver-card-heading .status-badge').textContent(), 'Chờ phản hồi')
+      assert.equal(await card.locator('.driver-home-card-head .status-badge').textContent(), 'Chờ phản hồi')
       assert.equal(await card.locator('.driver-card-address').first().textContent(), newOffer.pickupAddress)
-      await card.locator('.driver-card-foot').getByRole('button', { name: 'Chấp nhận' }).waitFor()
+      await card.locator('.driver-home-card-side').getByRole('button', { name: 'Chấp nhận' }).waitFor()
       await noOverflow(page)
       await page.screenshot({ path: path.join(output, 'pending-stats-320.png'), fullPage: true })
       assert.equal(await assignedTab.getAttribute('aria-current'), 'page')
@@ -793,22 +793,18 @@ try {
         assert.equal(await card.count(), 4)
         const layout = await card.evaluateAll(cards => cards.map(item => {
           const box = item.getBoundingClientRect()
-          const offsets = ['.status-badge', '.driver-stops > div:first-child', '.driver-stops > div:last-child',
-            '.driver-card-foot', '.driver-card-recipient', '.driver-card-details p:nth-child(2)',
-            '.driver-card-foot a'].map(selector => item.querySelector(selector).getBoundingClientRect().top - box.top)
+          const offsets = ['.status-badge', '.driver-home-stops > div:first-child', '.driver-home-stops > div:last-child',
+            '.driver-home-card-side', '.driver-home-recipient', '.driver-history-deadline',
+            '.driver-home-cta'].map(selector => item.querySelector(selector).getBoundingClientRect().top - box.top)
           return { width: box.width, height: box.height, offsets }
         }))
         for (const item of layout) {
-          assert.ok(Math.abs(item.width - layout[0].width) < 1)
+          assert.ok(Math.abs(item.width - activeWidth) < 1)
           assert.equal(item.height, layout[0].height)
           assert.deepEqual(item.offsets, layout[0].offsets)
         }
-        if (width === 1860) {
-          const tops = await card.evaluateAll(cards => cards.map(item => item.getBoundingClientRect().top))
-          assert.equal(new Set(tops).size, 1, 'all four cards fit on the same row')
-        }
         assert.equal(await completedCard.locator('dd').first().textContent(), '...')
-        assert.equal(await completedCard.locator('.driver-card-recipient').textContent(), 'Người nhận: ...')
+        assert.equal(await completedCard.locator('.driver-home-recipient-name').textContent(), '...')
         assert.equal(await card.locator('.driver-card-late').textContent(), 'Quá hạn')
         const longAddress = completedCard.locator('dd').last()
         assert.equal(await longAddress.getAttribute('title'), completed.dropoffAddress)

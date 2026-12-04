@@ -123,16 +123,22 @@ và nội dung đã nhập.
 - Đơn đang giao đứng trước đơn chờ lấy. Trong từng trạng thái, hạn giao sớm
   đứng trước, đơn thiếu hạn giao xếp cuối. Nhãn **Quá hạn** theo cờ `isLate`
   từ API. Bấm **Tiếp tục giao** hoặc **Xem đơn lấy hàng** để mở chi tiết.
-- Trang chủ không bọc khung nền trắng bao ngoài danh sách đơn; mỗi đơn hiển thị
-  thẻ ngang gồm dải tiêu đề nền hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái
-  và nhãn **Quá hạn** nếu trễ), cột hành trình lấy/giao (tick xanh **Đã lấy hàng**
-  khi đang giao, hoặc **Điểm lấy** khi chờ lấy, tách dòng chính/phụ tại điểm giao)
-  và cột **Người nhận** cùng nút **Tiếp tục giao** hoặc **Xem đơn lấy hàng**
-  (trên màn hình hẹp tự xếp dọc).
-- **Đơn được gán** và **Lịch sử đơn hàng** dùng chung khung thẻ lưới (`DriverOrderCard`),
-  trên desktop một đơn chiếm một cột và căn thẳng hàng người nhận, hạn giao, nút mở đơn.
-  Giá trị trống hiển thị `...`. Địa chỉ và tên quá dài được rút gọn trên thẻ và
-  xem đầy đủ trong chi tiết đơn. Đề nghị đang chờ có cước và nút phản hồi ngay trên thẻ.
+- Trang chủ, Đơn được gán và Lịch sử đơn hàng bỏ khung nền trắng bao ngoài danh
+  sách đơn và dùng chung thẻ ngang `DriverOrderCard` (trên màn hình `<= 640 px`
+  tự xếp dọc):
+  - **Trang chủ**: dải tiêu đề nền hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái
+    và nhãn **Quá hạn** nếu trễ), cột hành trình lấy/giao (tick xanh **Đã lấy hàng**
+    khi đang giao, hoặc **Điểm lấy** khi chờ lấy, tách dòng chính/phụ tại điểm giao)
+    và cột **Người nhận** cùng nút chính **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
+  - **Đơn được gán**: dải tiêu đề hồng nhạt, cột hành trình lấy/giao, cột phải hiển
+    thị cước thu gọn (`ShipmentPriceDetails` `compact`: phần tài xế 80%, tổng cước,
+    chi tiết xổ xuống), pill đếm ngược 30 giây và hai nút **Chấp nhận** / **Từ chối**.
+  - **Lịch sử đơn hàng**: đơn đã kết thúc (`DELIVERED`, `DELIVERY_FAILED`) dùng dải
+    tiêu đề trung tính kèm **Người nhận**, **Hạn giao** và nút phụ **Xem đơn**;
+    lượt gán đã kết thúc (`REJECTED`, `EXPIRED`, `CANCELLED`) dùng thẻ dòng gọn
+    chỉ gồm mã đơn, thời gian `resolvedAt` và nhãn trạng thái.
+- Giá trị trống hiển thị `...`. Địa chỉ và tên quá dài được rút gọn trên thẻ và
+  xem đầy đủ trong chi tiết đơn.
 
 ## Xem đường đến điểm giao
 

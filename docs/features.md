@@ -6,11 +6,13 @@ Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử 
 hai thẻ thống kê số đơn **Đang giao** và **Chờ lấy hàng** (bấm trực tiếp vào
 từng thẻ để lọc hoặc bỏ lọc danh sách), rồi đến thanh tìm kiếm tự lọc khi gõ
 (debounce 300 ms, nút xóa nhanh `×`) và nút icon làm mới nằm trên một hàng
-ngoài khung thẻ trắng của danh sách đơn (bỏ ô chọn trạng thái dư thừa trên Trang chủ; **Lịch sử đơn hàng** vẫn giữ bộ lọc trạng thái kết thúc). Đơn đang giao đứng trước đơn chờ lấy, với hạn giao sớm ở đầu mỗi nhóm. Trên Trang chủ, danh sách đơn bỏ khung nền trắng bao ngoài và hiển thị thẻ ngang gồm tiêu đề tinted hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái/quá hạn), cột hành trình lấy/giao (icon kiểm tra xanh khi đã lấy, tách dòng đường/khu vực ở điểm giao) và cột người nhận cùng nút **Tiếp tục giao** / **Xem đơn lấy hàng**. **Đơn được gán** và **Lịch sử đơn hàng** giữ thẻ lưới dùng chung (`DriverOrderCard`). Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài. Kiểm local `@parcelflow/web`: `npm run lint:web`, `npm test --workspace=@parcelflow/web` và `npm run build:web`. Chưa nghiệm thu trên Cloud.
-[Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
+ngoài khung thẻ trắng của danh sách đơn (bỏ ô chọn trạng thái dư thừa trên Trang chủ; **Lịch sử đơn hàng** vẫn giữ bộ lọc trạng thái kết thúc). Đơn đang giao đứng trước đơn chờ lấy, với hạn giao sớm ở đầu mỗi nhóm. Cả **Trang chủ**, **Đơn được gán** và **Lịch sử đơn hàng** bỏ khung nền trắng bao ngoài danh sách và dùng chung thẻ ngang `DriverOrderCard`:
+- **Trang chủ**: dải tiêu đề hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái / `Quá hạn`), cột hành trình lấy/giao (tick xanh khi đã lấy, tách dòng chính/phụ ở điểm giao) và cột người nhận + nút **Tiếp tục giao** / **Xem đơn lấy hàng**.
+- **Đơn được gán**: dải tiêu đề hồng nhạt, cột hành trình, cột phải gồm tóm tắt cước (`ShipmentPriceDetails` `compact`), pill đếm ngược 30 giây và cụm 2 nút **Chấp nhận** / **Từ chối**.
+- **Lịch sử đơn hàng**: đơn đã kết thúc dùng dải tiêu đề trung tính kèm người nhận, hạn giao và nút phụ **Xem đơn**; lượt gán đã kết thúc dùng thẻ dòng gọn với mã đơn, mốc thời gian và trạng thái.
 
-Đơn được gán và Lịch sử đơn hàng dùng chung khung thẻ Driver (`DriverOrderCard`) căn thẳng hàng giữa các thẻ. Trang chủ dùng thẻ ngang toàn chiều rộng vùng danh sách (trên màn hình nhỏ xếp dọc một cột).
-[Bàn giao TV4](features/driver-shipments-handoff.md).
+Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài. Kiểm local `@parcelflow/web`: `npm run lint:web`, `npm test --workspace=@parcelflow/web` và `npm run build:web`. Chưa nghiệm thu trên Cloud.
+[Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý) · [Bàn giao TV4](features/driver-shipments-handoff.md).
 
 ## Điều hướng cổng Driver — 04/12/2026
 

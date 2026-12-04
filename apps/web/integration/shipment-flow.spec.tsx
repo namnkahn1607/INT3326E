@@ -385,7 +385,7 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await fill('search', target.trackingNumber); await submitSearch()
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     await follow('Xem đơn lấy hàng')
-    await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
+    await eventually(() => expect(node.querySelector('.driver-detail-card .driver-home-card-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
     await fill('search', 'thi anh'); await submitSearch()

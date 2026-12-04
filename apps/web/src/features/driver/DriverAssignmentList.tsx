@@ -54,13 +54,22 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
     {page?.data.length === 0 && <p className="driver-list-message">
       {view === 'pending' ? 'Không có đơn chờ phản hồi.' : 'Không có lượt gán đã kết thúc.'}
     </p>}
-    {page && page.data.length > 0 && <ul className="driver-shipment-list">{page.data.map(assignment => <DriverOrderCard
-      key={assignment.offerId} order={assignment} showStops={assignment.status === 'PENDING'}
+    {page && page.data.length > 0 && <ul className={view === 'pending'
+      ? 'driver-shipment-list driver-shipment-list--home'
+      : 'driver-shipment-list driver-shipment-list--compact'}>{page.data.map(assignment => <DriverOrderCard
+      key={assignment.offerId}
+      order={assignment}
+      tone={view === 'pending' ? 'pending' : 'history'}
+      highlightDropoff={view === 'pending'}
+      showStops={assignment.status === 'PENDING'}
+      meta={assignment.status !== 'PENDING' && assignment.resolvedAt
+        ? <time className="driver-compact-time" dateTime={assignment.resolvedAt}>{formatDateTime(assignment.resolvedAt)}</time>
+        : undefined}
       status={<span className="status-badge driver-offer-status" data-status={assignment.status}>
         <i aria-hidden="true" />{labels[assignment.status]}
       </span>}>
-      {assignment.status === 'PENDING' ? <>
-        <ShipmentPriceDetails key={assignment.offerId} shipmentId={assignment.shipmentId} />
+      {assignment.status === 'PENDING' && <>
+        <ShipmentPriceDetails key={assignment.offerId} shipmentId={assignment.shipmentId} compact />
         <DriverAssignmentActions assignment={assignment} onResolved={decision => {
           setPage(current => current && { ...current, data: current.data.filter(item => item.offerId !== assignment.offerId) })
           notifyDriverAssignmentsChanged(assignment.offerId)
@@ -68,7 +77,7 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
             : decision === 'REJECTED' ? 'Đã từ chối đơn.' : 'Lượt gán đã thay đổi. Đang cập nhật danh sách.')
           setReload(value => value + 1)
         }} />
-      </> : assignment.resolvedAt && <time dateTime={assignment.resolvedAt}>{formatDateTime(assignment.resolvedAt)}</time>}
+      </>}
     </DriverOrderCard>)}</ul>}
     {page && (cursors.length > 1 || page.nextCursor) && <nav className="driver-shipment-actions" aria-label="Phân trang lượt gán">
       <button type="button" className="btn btn-outline" disabled={cursors.length === 1}

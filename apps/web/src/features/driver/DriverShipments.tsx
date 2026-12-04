@@ -152,9 +152,8 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
         {view === 'pending' ? 'Nhập đầy đủ mã vận đơn để tìm đề nghị được gán.' : 'Từ khóa tìm kiếm tối đa 255 ký tự.'}
       </p>}
     </div>
-    <section className={view === 'active' ? 'driver-orders driver-orders--home' : 'driver-panel driver-orders'}
-      aria-labelledby="driver-shipments-title">
-      {view !== 'active' && <div className="driver-panel-title">
+    <section className="driver-orders driver-orders--home" aria-labelledby="driver-shipments-title">
+      {view !== 'active' && <div className="driver-panel-title driver-orders-title">
         <span className="driver-glyph"><Icon name="box" /></span>
         <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : 'Đơn và lượt gán'}</h2>
       </div>}
@@ -194,82 +193,60 @@ async function readActiveShipments(query: ShipmentQuery, signal: AbortSignal) {
     shipmentDeadline(a) - shipmentDeadline(b))
 }
 
-function splitDropoffAddress(address: string) {
-  const comma = address.indexOf(',')
-  if (comma <= 0 || comma >= address.length - 1) return { primary: address, secondary: null }
-  const primary = address.slice(0, comma).trim()
-  const secondary = address.slice(comma + 1).trim()
-  return primary && secondary ? { primary, secondary } : { primary: address, secondary: null }
-}
-
-function DriverHomeOrderCard({ shipment }: { shipment: ShipmentResponse }) {
-  const pickupAddress = shipment.pickupAddress?.trim() || '...'
-  const dropoffAddress = shipment.dropoffAddress?.trim() || '...'
-  const dropoff = splitDropoffAddress(dropoffAddress)
+function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {
   const recipientName = shipment.recipientName?.trim() || '...'
   const isDelivering = shipment.status === 'PICKED_UP'
-  const action = isDelivering ? 'Tiếp tục giao' : 'Xem đơn lấy hàng'
-  return <li className="driver-home-card">
-    <div className="driver-home-card-head">
-      <div className="driver-home-card-identity">
-        <span className="driver-home-card-icon" aria-hidden="true"><Icon name="box" /></span>
-        <h3 translate="no">{shipment.trackingNumber}</h3>
-      </div>
-      <div className="driver-home-card-badges">
-        {shipment.isLate && <span className="driver-card-late">Quá hạn</span>}
-        <StatusBadge status={shipment.status} />
-      </div>
-    </div>
-    <div className="driver-home-card-body">
-      <dl className="driver-home-stops">
-        <div className="driver-home-stop" data-stop="pickup" data-done={isDelivering || undefined}>
-          <span className="driver-home-stop-icon" aria-hidden="true">
-            <Icon name={isDelivering ? 'check' : 'box'} />
-          </span>
-          <dt>{isDelivering ? 'Đã lấy hàng' : 'Điểm lấy'}</dt>
-          <dd className="driver-card-address" title={pickupAddress}>{pickupAddress}</dd>
-        </div>
-        <div className="driver-home-stop" data-stop="dropoff">
-          <span className="driver-home-stop-icon" aria-hidden="true">
-            <Icon name="pin" />
-          </span>
-          <dt>Điểm giao</dt>
-          <dd className="driver-card-address driver-home-dropoff" title={dropoffAddress}>
-            <strong className="driver-home-dropoff-primary">{dropoff.primary}</strong>
-            {dropoff.secondary && <span className="driver-home-dropoff-secondary">{dropoff.secondary}</span>}
-          </dd>
-        </div>
-      </dl>
-      <div className="driver-home-card-side">
-        <div className="driver-home-recipient">
-          <span className="driver-home-side-label">Người nhận</span>
-          <strong className="driver-home-recipient-name" title={recipientName}>{recipientName}</strong>
-        </div>
-        <Link className="btn btn-primary driver-home-cta" to={'/driver/shipments/' + shipment.id}
-          state={{ fromHistory: false }} aria-label={action + ' ' + shipment.trackingNumber}>
-          {action}
-          <Icon name="arrow" />
-        </Link>
-      </div>
-    </div>
-  </li>
-}
+  const action = fromHistory ? 'Xem đơn' : isDelivering ? 'Tiếp tục giao' : 'Xem đơn lấy hàng'
+  const badges = <>
+    {shipment.isLate && <span className="driver-card-late">Quá hạn</span>}
+    <StatusBadge status={shipment.status} />
+  </>
 
-function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {
-  if (!fromHistory) return <DriverHomeOrderCard shipment={shipment} />
-  const recipientName = shipment.recipientName?.trim() || '...'
-  return <DriverOrderCard order={shipment} status={<StatusBadge status={shipment.status} />}>
-    <div className="driver-card-details">
-      <p className="driver-card-recipient" title={recipientName}><strong>Người nhận:</strong> {recipientName}</p>
-      <p><strong>Hạn giao:</strong> {shipment.expectedDeliveryAt
-        ? <time dateTime={shipment.expectedDeliveryAt}>{formatDateTime(shipment.expectedDeliveryAt)}</time>
-        : '...'}</p>
+  if (!fromHistory) {
+    return <DriverOrderCard
+      order={shipment}
+      tone="active"
+      pickupLabel={isDelivering ? 'Đã lấy hàng' : 'Điểm lấy'}
+      pickupDone={isDelivering}
+      highlightDropoff
+      status={badges}>
+      <div className="driver-home-recipient">
+        <span className="driver-home-side-label">Người nhận</span>
+        <strong className="driver-home-recipient-name" title={recipientName}>{recipientName}</strong>
+      </div>
+      <Link className="btn btn-primary driver-home-cta" to={'/driver/shipments/' + shipment.id}
+        state={{ fromHistory: false }} aria-label={action + ' ' + shipment.trackingNumber}>
+        {action}
+        <Icon name="arrow" />
+      </Link>
+    </DriverOrderCard>
+  }
+
+  return <DriverOrderCard
+    order={shipment}
+    tone="history"
+    pickupLabel="Điểm lấy"
+    pickupDone={shipment.status === 'DELIVERED'}
+    status={badges}>
+    <div className="driver-history-meta">
+      <div className="driver-home-recipient">
+        <span className="driver-home-side-label">Người nhận</span>
+        <strong className="driver-home-recipient-name" title={recipientName}>{recipientName}</strong>
+      </div>
+      <div className="driver-history-deadline">
+        <span className="driver-home-side-label">Hạn giao</span>
+        <span className="driver-history-deadline-value">
+          {shipment.expectedDeliveryAt
+            ? <time dateTime={shipment.expectedDeliveryAt}>{formatDateTime(shipment.expectedDeliveryAt)}</time>
+            : '...'}
+        </span>
+      </div>
     </div>
-    <div className="driver-card-actions">
-      <Link className="btn btn-outline" to={'/driver/shipments/' + shipment.id} state={{ fromHistory }}
-        aria-label={'Xem đơn ' + shipment.trackingNumber}>Xem đơn</Link>
-      {shipment.isLate && <span className="driver-card-late">Quá hạn</span>}
-    </div>
+    <Link className="btn btn-outline driver-home-cta" to={'/driver/shipments/' + shipment.id}
+      state={{ fromHistory: true }} aria-label={action + ' ' + shipment.trackingNumber}>
+      {action}
+      <Icon name="arrow" />
+    </Link>
   </DriverOrderCard>
 }
 
@@ -339,7 +316,7 @@ function DriverShipmentList({ view, status, search, cursor, historyPageNumber, o
   return <>
     {(!search || shipments.length > 0) && <p className="driver-list-count" role="status">{shipments.length} đơn trên trang {pageNumber}.</p>}
     {shipments.length === 0 ? <p className="driver-list-message" role={search ? 'status' : undefined}>{emptyMessage}</p> :
-      <ul className={active ? 'driver-shipment-list driver-shipment-list--home' : 'driver-shipment-list'}>{shipments.map(shipment => <DriverShipmentCard key={shipment.id}
+      <ul className="driver-shipment-list driver-shipment-list--home">{shipments.map(shipment => <DriverShipmentCard key={shipment.id}
         shipment={shipment} fromHistory={!active} />)}</ul>}
     {(!search || pageNumber > 1 || hasNext) && <nav className="driver-shipment-actions" aria-label="Phân trang đơn tài xế">
       <button type="button" className="btn btn-outline" disabled={pageNumber === 1}
