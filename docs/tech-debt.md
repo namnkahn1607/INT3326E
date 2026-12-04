@@ -19,6 +19,5 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 
 ## Tự động phân công — 04/12/2026
 
-- Cổng Driver đã đọc và phản hồi đề nghị. Còn điều khiển chế độ sẵn sàng và GPS trước khi có đơn để cổng tự duy trì lease. Nếu thiếu GPS hoặc lease, điều phối tự động tiếp tục chờ tài xế đủ điều kiện. [Bàn giao](features/auto-dispatch.md).
 - Chưa nghiệm thu nhiều connection trên PostgreSQL native, đo tải scanner hoặc Cloud Run scheduler/CPU. PGlite tuần tự không chứng minh khóa giữa instance. TV5/QA cần kiểm trước khi bật production.
 - Mỗi cặp đơn/tài xế đã từ chối hoặc hết hạn không được mời lại tự động; nếu chỉ có một người thì đơn chờ Admin xử lý. Chính sách cooldown/re-offer để sau.

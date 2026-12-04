@@ -100,7 +100,7 @@
   color: var(--driver-accent);
 }
 
-.driver-shell .driver-topbar :is(.driver-icon-control, .driver-account-menu button):focus-visible {
+.driver-shell .driver-topbar :is(.driver-icon-control, .driver-account-menu button, .driver-dispatch-menu button):focus-visible {
   outline: 2px solid var(--driver-accent);
   outline-offset: 1px;
 }
@@ -155,7 +155,7 @@
   font-weight: 700;
 }
 
-.driver-account-menu {
+:is(.driver-account-menu, .driver-dispatch-menu) {
   inset: 74px max(12px, calc((100% - 1240px) / 2)) auto auto;
   position-anchor: auto;
   top: calc(anchor(bottom) + 8px);
@@ -177,7 +177,8 @@
 .driver-theme-options > span { display: block; padding: 4px 10px; color: var(--driver-muted); font-size: .8rem; }
 
 .driver-account-menu :is(.driver-theme-options, .auth-session, .driver-profile) > button,
-.driver-account-menu > .driver-profile-toggle {
+.driver-account-menu > .driver-profile-toggle,
+.driver-dispatch-menu > button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -206,6 +207,17 @@
 .driver-profile > p[role='alert'] { color: var(--driver-danger); }
 .driver-profile > button:disabled { opacity: .55; cursor: wait; }
 .driver-theme-check { margin-inline-start: auto; }
+.driver-dispatch-trigger:is([data-mode='AUTO'], [data-mode='CONFIRM'], :has(+ :popover-open)),
+.driver-dispatch-menu > button:is([aria-pressed='true'], :hover:not(:disabled)) {
+  background: var(--driver-tint);
+  color: var(--driver-accent);
+}
+.driver-dispatch-menu { right: clamp(12px, anchor(right), 100vw - 240px); }
+.driver-dispatch-menu > :is(strong, p) { display: block; padding: 7px 10px; }
+.driver-dispatch-menu > p { margin: 0; font-size: .8rem; color: var(--driver-muted); }
+.driver-dispatch-menu > [role='alert'] { color: var(--driver-danger); }
+.driver-dispatch-menu > button:disabled { opacity: .55; cursor: wait; }
+.driver-dispatch-check { width: 18px; height: 18px; margin-inline-start: auto; }
 .driver-account-menu .auth-session { gap: 4px; margin-top: 6px; }
 .driver-account-menu .auth-session :is(button, [role='alert']) { color: var(--driver-danger); }
 .driver-account-menu .auth-session button:hover:not(:disabled) { background: var(--driver-danger-bg); }
@@ -584,14 +596,15 @@
   .driver-companion-message { justify-self: stretch; }
 }
 
-@media (width < 390px) {
+@media (max-width: 420px) {
   .driver-topbar-inner { column-gap: 8px; padding-inline: 12px; }
   .driver-wordmark { gap: 8px; }
   .driver-brand-icon { width: 36px; height: 36px; }
 }
 
-@media (max-width: 365px) {
+@media (max-width: 375px) {
   .driver-brand-icon { display: none; }
+  .driver-wordmark img { width: 9.25rem; }
 }
 
 @media (max-width: 360px) {

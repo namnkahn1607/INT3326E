@@ -1,5 +1,14 @@
 # Danh sách tính năng và trạng thái
 
+## Menu chế độ nhận đơn Driver — 04/12/2026
+
+Nút cạnh GPS mở ba lựa chọn **Tự động nhận**, **Hỏi trước khi nhận** và
+**Tạm ngừng nhận**. Driver lưu lựa chọn qua API và tự gia hạn AUTO/CONFIRM
+khi đang chia sẻ GPS. Tắt GPS giữ chế độ đã chọn và báo dừng chia sẻ cho API.
+`npm run check` local đạt 1.819 test, bỏ qua 137 ca cần môi trường riêng.
+Edge với API giả lập đạt ở 320/390/1440 px, sáng và tối. Chưa kiểm Cloud.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md#phản-hồi-đề-nghị-phân-công).
+
 ## Customer và khóa phiên Driver — nhánh riêng 04/12/2026
 
 `tuan-customer-session-fixes` sửa tìm tên/SĐT, overview toàn bộ đơn active,

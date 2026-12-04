@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
+import { getDriverAvailability, setDriverAvailability } from '../../api/endpoints/auto-dispatch'
 import { sendLocation } from '../../api/endpoints/locations'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
 import { DriverLayout } from '../../layouts/DriverLayout'
@@ -15,6 +16,9 @@ import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 
 vi.mock('../../api/endpoints/locations', () => ({ sendLocation: vi.fn() }))
+vi.mock('../../api/endpoints/auto-dispatch', async original => ({ ...await original<object>(),
+  getDriverAvailability: vi.fn(), setDriverAvailability: vi.fn(),
+}))
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn(),
 }))
@@ -57,6 +61,8 @@ beforeEach(() => {
   vi.mocked(deliverShipment).mockImplementation(async id => setShipment({ ...shipments.get(id)!, status: 'DELIVERED' }))
   vi.mocked(failShipment).mockImplementation(async id => setShipment({ ...shipments.get(id)!, status: 'DELIVERY_FAILED' }))
   vi.mocked(sendLocation).mockResolvedValue(accepted)
+  vi.mocked(getDriverAvailability).mockResolvedValue({ mode: 'PAUSED', sharingLocation: false })
+  vi.mocked(setDriverAvailability).mockImplementation(async (mode, sharingLocation) => ({ mode, sharingLocation }))
   node = document.createElement('div')
   document.body.append(node)
   root = createRoot(node)
@@ -114,6 +120,57 @@ async function finishWithFailure() {
 }
 
 describe('automatic Driver GPS across the shipment lifecycle', () => {
+  it('chooses dispatch modes independently of the GPS switch and renews only while ready', async () => {
+    await render()
+    const menu = node.querySelector('#driver-dispatch-menu')!
+    expect(gpsButton().nextElementSibling?.getAttribute('popovertarget')).toBe(menu.id)
+    expect(button('Tạm ngừng nhận').getAttribute('aria-pressed')).toBe('true')
+    await click('Hỏi trước khi nhận')
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('CONFIRM', false, expect.any(AbortSignal))
+    expect(locate).not.toHaveBeenCalled()
+    await toggleGps()
+    await position()
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('CONFIRM', true, expect.any(AbortSignal))
+    await click('Tự động nhận')
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('AUTO', true, expect.any(AbortSignal))
+    await tick(15_000)
+    expect(setDriverAvailability).toHaveBeenCalledTimes(4)
+    await click('Tạm ngừng nhận')
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('PAUSED', true, expect.any(AbortSignal))
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    await tick(15_000)
+    expect(setDriverAvailability).toHaveBeenCalledTimes(5)
+  })
+
+  it('reports GPS off with the saved mode even when an availability renewal is still pending', async () => {
+    vi.mocked(getDriverAvailability).mockResolvedValue({ mode: 'AUTO', sharingLocation: false })
+    await render()
+    await toggleGps()
+    await position()
+    let finishRenewal!: () => void
+    vi.mocked(setDriverAvailability).mockImplementationOnce(() => new Promise(resolve => {
+      finishRenewal = () => resolve({ mode: 'AUTO', sharingLocation: true })
+    }))
+    await tick(15_000)
+    await toggleGps()
+    expect(setDriverAvailability).toHaveBeenCalledTimes(2)
+    await act(async () => finishRenewal())
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('AUTO', false, expect.any(AbortSignal))
+    expect(button('Tự động nhận').getAttribute('aria-pressed')).toBe('true')
+    await tick(15_000)
+    expect(setDriverAvailability).toHaveBeenCalledTimes(3)
+  })
+
+  it('reads back a mode change after a lost response before showing the saved choice', async () => {
+    await render()
+    vi.mocked(setDriverAvailability).mockRejectedValueOnce(new ApiError(0, 'REQUEST_TIMEOUT'))
+    vi.mocked(getDriverAvailability).mockResolvedValueOnce({ mode: 'CONFIRM', sharingLocation: false })
+    await click('Hỏi trước khi nhận')
+    expect(button('Hỏi trước khi nhận').getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('#driver-dispatch-menu [role="alert"]')).toBeNull()
+    expect(setDriverAvailability).toHaveBeenCalledTimes(1)
+  })
+
   it('does not acquire or request permissions with assigned orders only', async () => {
     await render()
     expect(node.querySelector('main .driver-gps')).toBeNull()

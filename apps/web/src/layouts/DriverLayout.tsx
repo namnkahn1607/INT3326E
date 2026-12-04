@@ -7,6 +7,7 @@ import type { UserProfile } from '../features/auth/context'
 import { SessionControls } from '../features/auth/SessionControls'
 import { useAuth } from '../features/auth/useAuth'
 import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
+import { DriverDispatchMenu } from '../features/driver/DriverDispatchMenu'
 import darkWordmark from '../features/driver/parcelflow-dark.svg'
 import lightWordmark from '../features/driver/parcelflow-light.svg'
 import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
@@ -174,6 +175,7 @@ export function DriverLayout() {
               <Icon name="pin" />
               {gps.gpsLocked && <Icon name="lock" className="driver-gps-lock" />}
             </button>}
+            {gps && user && <DriverDispatchMenu key={`dispatch-${user.id}`} sharingLocation={gps.gpsSharing} />}
             {user && <DriverAccount key={user.id} user={user} theme={theme} changeTheme={changeTheme} />}
           </div>
         </div>

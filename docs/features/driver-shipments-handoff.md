@@ -86,6 +86,12 @@ Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc 
 
 ## Phản hồi đề nghị phân công
 
+- Nút **Chế độ nhận đơn** cạnh GPS mở menu **Tự động nhận**, **Hỏi trước khi
+  nhận** và **Tạm ngừng nhận**. Dấu tích đánh dấu lựa chọn đã lưu. Tắt GPS giữ
+  chế độ đã chọn và thông báo dừng chia sẻ cho hệ thống điều phối. Bật GPS lại
+  dùng chế độ đã lưu khi API nhận được mẫu vị trí.
+- **Tạm ngừng nhận** dừng điều phối tự động cho tài xế. Các đơn đã nhận vẫn
+  tiếp tục và Admin vẫn có thể gửi đề nghị thủ công.
 - **Đơn được gán** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
   máy chủ. **Chấp nhận** đưa đơn sang **Đơn đang xử lý** và mở quyền lấy hàng.
   **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
