@@ -20,6 +20,21 @@ API và 16 test nghiệp vụ. Không chụp ảnh, không commit/push/merge.
 [Hợp đồng bổ sung](contracts/driver-trust.openapi.json) ·
 [Ranh giới hai chat](coordination/driver-trust-session-handoff-20261204.md).
 
+## Customer và khóa phiên Driver — nhánh riêng 04/12/2026
+
+`tuan-customer-session-fixes` sửa tìm tên/SĐT, overview toàn bộ đơn active,
+địa chỉ mặc định server, đồng bộ đã đọc và khôi phục tên/ảnh Customer ở mọi route.
+Thêm khóa phiên Driver phía API/web, không đổi luồng avatar/minh chứng của agent
+khác. Các test phần việc đã chạy local; kết quả gate tổng thể ghi ở
+[bàn giao](features/customer-session-fixes.md). Chưa deploy/kiểm Cloud.
+Khóa Driver chỉ có hiệu lực trên API sau migration 006, cấp quyền SQL và bật
+`DRIVER_SINGLE_SESSION_ENABLED=true`; cả cờ này và `AUTO_DISPATCH_ENABLED` nay
+mặc định true theo yêu cầu merge develop1. Cần migration/quyền trước khi deploy.
+
+Gate trước đổi mặc định runtime `npm run check` đạt local: 1813 test đạt, 137 ca môi trường riêng skipped;
+lint/typecheck/build đạt. Tích hợp SQL/HTTP: 23 ca cũ và 3 ca Customer mới đã kiểm.
+Sau đổi runtime: 90 test API liên quan, 6 ca tích hợp và typecheck/build API/lint đạt.
+
 ## Tích hợp auth và PR Driver #97–#105 — 04/12/2026
 
 Theo yêu cầu người dùng, tích hợp `tuan-frontend` (login/register cam, bỏ intro,

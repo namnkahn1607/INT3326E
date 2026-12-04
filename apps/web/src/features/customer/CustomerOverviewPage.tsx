@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { getShipments } from '../../api/endpoints/shipments'
+import { getCustomerOverview } from '../../api/endpoints/customer-overview'
+import { usePolledResource } from '../../hooks/usePolledResource'
 import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { useCustomerIdentity } from './customer-identity'
@@ -10,6 +11,7 @@ import './customer-home.css'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { CustomerBackdrop } from './CustomerBackdrop'
 import './customer-overview.css'
+import { customerSearch } from './customer-search'
 
 interface OverviewOrders {
   shipments: ShipmentResponse[]
@@ -21,27 +23,21 @@ export function CustomerOverviewPage() {
   const { user } = useAuth()
   const identity = useCustomerIdentity()
   const name = identity.fullName?.trim() || user?.fullName?.trim() || 'bạn'
-  return <CustomerOverviewContent key={user?.id ?? 'signed-out'} name={name} />
+  return <CustomerOverviewContent key={user?.id ?? 'signed-out'} name={name} userId={user?.id} />
 }
 
-function CustomerOverviewContent({ name }: { name: string }) {
+function CustomerOverviewContent({ name, userId }: { name: string; userId?: string }) {
   const [trackingNumber, setTrackingNumber] = useState('')
   const navigate = useNavigate()
-  const [orders, setOrders] = useState<OverviewOrders>({ shipments: [], loading: true, error: false })
-  useEffect(() => {
-    const controller = new AbortController()
-    getShipments({ limit: 20 }, controller.signal).then(page => {
-      if (!controller.signal.aborted) setOrders({ shipments: page.data, loading: false, error: false })
-    }).catch(() => {
-      if (!controller.signal.aborted) setOrders({ shipments: [], loading: false, error: true })
-    })
-    return () => controller.abort()
-  }, [])
+  const load = useCallback((signal: AbortSignal) => getCustomerOverview({ activeLimit: 1 }, signal), [])
+  const state = usePolledResource(load, userId, 10_000, undefined, true)
+  const orders: OverviewOrders = { shipments: state.data?.activeShipments.data ?? [], loading: state.loading, error: !!state.error }
 
   function track(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = trackingNumber.trim()
-    navigate('/customer/shipments' + (query ? '?' + new URLSearchParams({ trackingNumber: query }) : ''))
+    const filters = customerSearch(query)
+    navigate('/customer/shipments' + (query ? '?' + new URLSearchParams(Object.entries(filters).filter(([, value]) => value)) : ''))
   }
 
   return <div className="pf-home pf-home-container">
@@ -159,7 +155,7 @@ function ActiveShipment({ orders }: { orders: OverviewOrders }) {
     </> : <div className="pf-shipment-state" role={error ? 'alert' : 'status'}>
       <span className="pf-empty-package"><CustomerHomeIcon name="box" /></span>
       <h3>{error ? 'Chưa tải được đơn hàng' : 'Chưa có đơn đang giao'}</h3>
-      <p>{error ? 'Mở danh sách đơn để kiểm tra hoặc thử tải lại.' : 'Không có đơn đang giao trong các đơn vừa tải.'}</p>
+      <p>{error ? 'Mở danh sách đơn để kiểm tra hoặc thử tải lại.' : 'Bạn chưa có đơn đang được xử lý.'}</p>
       <Link className="pf-shipment-detail" to={error ? '/customer/shipments' : '/customer/create'}>
         {error ? 'Xem đơn hàng' : 'Gửi bưu kiện'}<CustomerHomeIcon name="arrow" /></Link>
     </div>}

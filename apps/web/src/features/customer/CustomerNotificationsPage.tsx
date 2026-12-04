@@ -33,7 +33,7 @@ function Notifications() {
   const load = useCallback((signal: AbortSignal) => getNotifications(cursor, signal), [cursor])
   const state = usePolledResource(load, JSON.stringify([cursor]), 10_000)
   const page = state.data
-  const { markRead } = useCustomerNotifications()
+  const { markRead, readError } = useCustomerNotifications()
   useEffect(() => {
     if (page) markRead(page.data.map(item => item.id))
   }, [page, markRead])
@@ -43,7 +43,7 @@ function Notifications() {
         {state.refreshing ? 'Đang cập nhật…' : 'Làm mới'}
       </button>
     </div>
-    <p className="customer-helper">Thông báo đã xem được ghi nhớ trên trình duyệt này.</p>
+    {readError && <p role="alert">{readError} <button type="button" className="btn btn-outline" onClick={() => { if (page) markRead(page.data.map(item => item.id)) }}>Thử lưu lại</button></p>}
     {state.loading && <DataSkeleton label="Đang tải thông báo." />}
     {state.error && <div className="notification-error" role="alert"><p>{notificationError(state.error)}</p>
       <button className="btn btn-outline" type="button" onClick={state.refresh}>Thử lại</button></div>}

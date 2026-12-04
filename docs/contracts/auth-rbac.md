@@ -1,5 +1,16 @@
 # Hợp đồng Auth và RBAC
 
+## Khóa phiên Driver — 04/12/2026
+
+Sau FirebaseAuthGuard và RolesGuard, DriverSessionGuard kiểm credential
+`X-Driver-Session` trên các API Driver khi `DRIVER_SINGLE_SESSION_ENABLED=true`.
+Phiên đầu tiên còn hạn được giữ; login khác nhận 409, không đẩy phiên đầu ra.
+Customer/Admin vẫn được dùng nhiều nơi. `/auth/me` miễn khóa phiên để xác định
+vai trò; POST/PATCH/DELETE `/auth/driver-session` yêu cầu DRIVER và business mapping.
+Chi tiết TTL, migration 006, quyền SQL và thứ tự triển khai tại
+[bàn giao phiên](../features/customer-session-fixes.md).
+Phần này không thay kiểm disabled/revoked của Firebase hay quyền trên từng đơn.
+
 `GET` và `PUT /v1/drivers/me/avatar` yêu cầu Firebase hợp lệ, role DRIVER
 và BusinessUserGuard. API lấy ID tài xế từ liên kết tài khoản nghiệp vụ và
 chỉ đọc hoặc ghi ảnh của tài xế đó.

@@ -42,7 +42,7 @@
     },
     {
       "name": "Automatic dispatch",
-      "description": "Opt-in deterministic dispatch with a single offer/decision pipeline. Requires migration 003 and AUTO_DISPATCH_ENABLED; Driver UI/GPS integration is a separate handoff."
+      "description": "Admin-controlled deterministic dispatch with a single offer/decision pipeline. Requires migration 003; AUTO_DISPATCH_ENABLED defaults to true; Driver UI/GPS integration is a separate handoff."
     },
     {
       "name": "Customer Account",
@@ -2644,6 +2644,202 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/auth/driver-session": {
+      "parameters": [
+        {
+          "in": "header",
+          "name": "X-Driver-Session",
+          "required": true,
+          "description": "256-bit random per-browser credential, persisted in sessionStorage only. Required when single-session enforcement is enabled.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      ],
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Claim or resume the authenticated Driver session; first unexpired owner wins",
+        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql; DRIVER_SINGLE_SESSION_ENABLED defaults to true and explicit false disables enforcement. Other Driver business endpoints require the same session header after Firebase and role checks.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session lease or explicitly disabled enforcement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "enforced"
+                      ],
+                      "properties": {
+                        "enforced": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "enforced",
+                        "expiresAt"
+                      ],
+                      "properties": {
+                        "enforced": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unexpected body or query fields"
+          },
+          "401": {
+            "description": "Invalid Firebase token, missing credential or expired session"
+          },
+          "403": {
+            "description": "Driver role required"
+          },
+          "409": {
+            "description": "Another session owns this Driver, or business user is not provisioned"
+          },
+          "503": {
+            "description": "Session database or authentication service unavailable"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Renew the owning Driver session without claiming an expired session",
+        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql; DRIVER_SINGLE_SESSION_ENABLED defaults to true and explicit false disables enforcement. Other Driver business endpoints require the same session header after Firebase and role checks.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session lease or explicitly disabled enforcement",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "enforced"
+                      ],
+                      "properties": {
+                        "enforced": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "enforced",
+                        "expiresAt"
+                      ],
+                      "properties": {
+                        "enforced": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unexpected body or query fields"
+          },
+          "401": {
+            "description": "Invalid Firebase token, missing credential or expired session"
+          },
+          "403": {
+            "description": "Driver role required"
+          },
+          "409": {
+            "description": "Another session owns this Driver, or business user is not provisioned"
+          },
+          "503": {
+            "description": "Session database or authentication service unavailable"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Release only the matching Driver session",
+        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql; DRIVER_SINGLE_SESSION_ENABLED defaults to true and explicit false disables enforcement. Other Driver business endpoints require the same session header after Firebase and role checks.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Released"
+          },
+          "400": {
+            "description": "Unexpected body or query fields"
+          },
+          "401": {
+            "description": "Invalid Firebase token, missing credential or expired session"
+          },
+          "403": {
+            "description": "Driver role required"
+          },
+          "409": {
+            "description": "Another session owns this Driver, or business user is not provisioned"
+          },
+          "503": {
+            "description": "Session database or authentication service unavailable"
           }
         }
       }

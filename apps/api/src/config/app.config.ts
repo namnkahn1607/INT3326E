@@ -6,7 +6,7 @@ export function configureApp(app: INestApplication, corsOrigins = DEFAULT_CORS_O
     origin: (origin: string | undefined, callback: (error: Error | null, allow?: boolean) => void) =>
       callback(null, !!origin && corsOrigins.includes(origin)),
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key', 'X-Driver-Session'],
   });
   app.setGlobalPrefix('v1', {
     exclude: [

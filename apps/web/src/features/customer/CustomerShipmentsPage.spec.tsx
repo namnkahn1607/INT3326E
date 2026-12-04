@@ -9,7 +9,7 @@ import { shipmentFixture } from './shipment-fixture'
 import { ApiError } from '../../api/client'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn() }))
-vi.mock('../../api/endpoints/shipments', () => ({ getShipments: api.list, getShipmentById: api.detail }))
+vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(), getShipments: api.list, getShipmentById: api.detail }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'customer-a' } }) }))
 vi.mock('../../components/shipment/ShipmentTracking', () => ({ ShipmentTracking: () => null }))
 let node: HTMLDivElement
@@ -110,6 +110,15 @@ describe('Customer reads (mock only)', () => {
       node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     expect(api.list.mock.calls.at(-1)![0]).toEqual({ status: 'ASSIGNED', cursor: undefined, trackingNumber: 'PF20261018ABC234' })
+  })
+  it('uses recipient search from the URL and preserves status when submitting a phone', async () => {
+    api.list.mockResolvedValue(page([])); await mount('/customer/shipments?status=ASSIGNED&search=Nguyen')
+    expect(api.list.mock.calls.at(-1)![0]).toEqual({ status: 'ASSIGNED', cursor: undefined, search: 'Nguyen', searchMode: 'query' })
+    await act(async () => {
+      node.querySelector<HTMLInputElement>('[name="trackingNumber"]')!.value = '0901234567'
+      node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(api.list.mock.calls.at(-1)![0]).toEqual({ status: 'ASSIGNED', cursor: undefined, search: '0901234567', searchMode: 'query' })
   })
   it('shows a layout skeleton while loading and recovers from a failed request', async () => {
     let fail!: (cause: Error) => void

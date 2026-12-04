@@ -7,7 +7,7 @@ import { CustomerCreatePage } from './CustomerCreatePage'
 import { defaultAddressKey, readDefaultAddress } from './customer-address'
 import type { ShipmentAddressValue } from './ShipmentAddressModal'
 
-const api = vi.hoisted(() => ({ id: 'customer-a', create: vi.fn(), value: null as ShipmentAddressValue | null,
+const api = vi.hoisted(() => ({ id: 'customer-a', create: vi.fn(), defaultAddress: vi.fn(), value: null as ShipmentAddressValue | null,
   address: { street: '144 Xuân Thủy', area: 'Hà Nội', details: 'Cổng sau', point: { lat: 21, lng: 105 },
     divisions: { province: { code: 1, name: 'Hà Nội' }, district: { code: 5, name: 'Cầu Giấy' }, ward: { code: 160, name: 'Quan Hoa' } } } }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: api.id, displayName: 'Phương Em', email: 'pe@example.invalid' } }) }))
@@ -15,7 +15,7 @@ vi.mock('../../api/endpoints/shipments', () => ({ createShipment: api.create }))
 vi.mock('../../api/endpoints/customer-account', () => ({
   getCustomerSettings: async () => ({ fullName: 'Phương Em', email: 'pe@example.invalid', phone: null, companyName: null,
     createdAt: '2026-01-02T00:00:00.000Z', shipmentCount: 0, avatarVersion: null }),
-  getCustomerDefaultAddress: async () => null, getCustomerAvatar: vi.fn(), updateCustomerSettings: vi.fn(),
+  getCustomerDefaultAddress: api.defaultAddress, getCustomerAvatar: vi.fn(), updateCustomerSettings: vi.fn(),
   saveCustomerDefaultAddress: vi.fn(), deleteCustomerDefaultAddress: vi.fn(), uploadCustomerAvatar: vi.fn(), deleteCustomerAvatar: vi.fn(),
 }))
 vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSave }: {
@@ -24,6 +24,7 @@ vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSav
 let root: Root, node: HTMLDivElement
 beforeEach(() => {
   vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); localStorage.clear(); api.id = 'customer-a'
+  api.defaultAddress.mockResolvedValue(null)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
 })
 afterEach(async () => { await act(async () => root.unmount()); node.remove(); localStorage.clear(); vi.unstubAllGlobals() })
@@ -37,7 +38,8 @@ it('shows the signed-in profile without exposing account IDs or role codes', asy
   expect(node.textContent).not.toMatch(/customer-a|CUSTOMER/)
 })
 
-it('retains legacy saved pickup addresses in Create without the removed standalone address page', async () => {
+it('prefills the server-saved pickup without changing legacy browser storage', async () => {
+  api.defaultAddress.mockResolvedValue(api.address)
   localStorage.setItem(defaultAddressKey(api.id), JSON.stringify(api.address))
   expect(readDefaultAddress(api.id)?.point).toEqual({ lat: 21, lng: 105 })
   await mount(<CustomerCreatePage />)
@@ -49,11 +51,12 @@ it('retains legacy saved pickup addresses in Create without the removed standalo
   expect(api.create).not.toHaveBeenCalled()
 })
 
-it('isolates legacy prefill by account without editing or deleting the other account address', async () => {
+it('isolates server prefill by account without editing or deleting legacy addresses', async () => {
   localStorage.setItem(defaultAddressKey('customer-b'), JSON.stringify({ ...api.address, street: '1 Đại Cồ Việt' }))
   await mount(<CustomerCreatePage />)
   expect(readDefaultAddress('customer-a')).toBeNull()
   expect(readDefaultAddress('customer-b')?.street).toBe('1 Đại Cồ Việt')
+  api.defaultAddress.mockResolvedValue(readDefaultAddress('customer-b'))
   api.id = 'customer-b'; await mount(<CustomerCreatePage />)
   expect(node.querySelector('#shipment-pickupLocation')?.getAttribute('title')).toContain('1 Đại Cồ Việt')
   expect(readDefaultAddress('customer-b')?.street).toBe('1 Đại Cồ Việt')
