@@ -12,7 +12,7 @@ import { ApiProblem } from '../../common/api-problem';
 import { FIREBASE_AUTH } from '../auth/providers/firebase-auth.provider';
 import { USER_DATABASE } from '../users/user-database.provider';
 import { RoadDistanceService } from './road-distance.service';
-import { PRICE_TARIFF, PRICING_REQUIRED } from './pricing.service';
+import { PRICE_TARIFF, PRICING_REQUIRED, PricingService } from './pricing.service';
 import { DEFAULT_TARIFF } from './pricing-calculator';
 
 const uid = (n: number) => 'usr_' + String(n).padStart(26, '0');
@@ -55,6 +55,7 @@ beforeAll(async () => {
   app = module.createNestApplication({ logger: false }); configureApp(app); await app.listen(0, '127.0.0.1'); base = await app.getUrl() + '/v1';
 }, 30000);
 beforeEach(async () => {
+  app.get(PricingService)['routeCache'].clear();
   failNotifications = false; distance.mockReset().mockResolvedValue(2500); Object.assign(tariff, DEFAULT_TARIFF);
   await db.exec(`TRUNCATE users CASCADE; UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z', period='', requests=0`);
   for (const [i, [actor, role]] of Object.entries(actors).entries()) {
@@ -90,8 +91,24 @@ it('restricts quotes to the Customer and confirms only the owning Customer', asy
 });
 it('reuses an identical live quote without another provider call and limits distinct calls globally', async () => {
   const first = await quote(); const second = await quote(); expect(second.id).toBe(first.id); expect(distance).toHaveBeenCalledTimes(1);
-  expect((await request('/shipments/quotes', 'POST', { ...payload(), recipientName: 'Another name' })).status).toBe(429);
+  expect((await request('/shipments/quotes', 'POST', { ...payload(), dropoffLocation: { lat: 21.03, lng: 105 } })).status).toBe(429);
   expect(distance).toHaveBeenCalledTimes(1);
+});
+it('recalculates weight and contact edits without another Google route call for the same two points', async () => {
+  const first = await quote();
+  const response = await request('/shipments/quotes', 'POST', { ...payload(), recipientName: 'Updated recipient', packageWeightKg: 4 });
+  expect(response.status).toBe(200);
+  const next = await response.json();
+  expect(next.id).not.toBe(first.id); expect(next.price.totalVnd).toBe(24000);
+  expect(distance).toHaveBeenCalledTimes(1);
+  expect((await db.query<{ requests: number }>('SELECT requests FROM shipment_routing_budget')).rows[0].requests).toBe(1);
+});
+it('does not reuse a route after five minutes', async () => {
+  await quote();
+  for (const entry of app.get(PricingService)['routeCache'].values()) entry.expires = Date.now() - 1;
+  await db.exec(`UPDATE shipment_routing_budget SET "nextAllowedAt"='epoch'`);
+  expect((await request('/shipments/quotes', 'POST', { ...payload(), packageWeightKg: 4 })).status).toBe(200);
+  expect(distance).toHaveBeenCalledTimes(2);
 });
 it('does not fabricate distance or create a quote/order when routing fails', async () => {
   distance.mockRejectedValueOnce(new ApiProblem(503, 'ROUTE_UNAVAILABLE', 'Isolated route failure'));

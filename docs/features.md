@@ -23,6 +23,12 @@ Customer/phiên Driver của `develop1`; kết quả kiểm bản ghép ghi ở 
 [Ranh giới hai chat](coordination/driver-trust-session-handoff-20261204.md).
 ## Báo giá giao hàng và Google — 04/12/2026
 
+Biên lai tạo đơn đã tự tính sau khi ngừng nhập 1,2 giây, bỏ thao tác xem giá.
+Giữ xác nhận gửi đơn, hủy giá cũ khi sửa form, không chuyển focus. Cache tuyến
+5 phút mỗi API instance giảm gọi Google khi chỉ đổi số đo/liên hệ. Local 31 test
+form, 13 test báo giá và 1 ca UI/Nest/PGlite đạt; lint/typecheck/build liên quan
+đã kiểm. Chưa push/deploy bản biên lai, chưa kiểm Google thật.
+
 Theo yêu cầu nâng cấp của Tuấn: Google Maps JavaScript cho bản đồ, Geocoding
 qua proxy có xác thực, Routes phía backend cho khoảng cách tính cước. Customer
 nhập cân/kích thước thật, xem giá rồi xác nhận tạo đơn; lưu bản giá và chia

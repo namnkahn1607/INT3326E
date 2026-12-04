@@ -2,6 +2,12 @@
 
 ## TV3 — báo giá và chuyển Google, 04/12
 
+Điều chỉnh theo ảnh: sidebar tạo đơn là biên lai gọn, tự cập nhật giá sau 1,2 giây
+ngừng nhập; khách chỉ bấm xác nhận gửi. Thêm cache tuyến RAM 5 phút, không sửa
+thanh toán hay GPS. Nhánh `tuan-price-receipt`: 31 test form, 13 API và 1 tích hợp
+UI/Nest/PGlite đạt với provider fixture; lint/typecheck/build liên quan đạt.
+Không chạy lại gate toàn repo hoặc chụp ảnh; chưa push/deploy bản này.
+
 Phạm vi mới do Tuấn giao: cân thực/kích thước, tuyến Google, báo giá 10 phút,
 xác nhận rồi mới tạo đơn; chốt cước và chia 20/80, chưa làm thanh toán. Bản đồ
 đang dùng chuyển Maps JavaScript; địa chỉ qua Google Geocoding phía server.

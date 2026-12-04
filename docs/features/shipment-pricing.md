@@ -6,13 +6,30 @@ avatar/minh chứng Driver của agent khác. Chưa deploy hay chạy migration 
 
 ## Hành vi
 
+Cập nhật biên lai tự tính: khung bên phải luôn hiện cước và các khoản chi tiết;
+bỏ nút xem giá. Khi đủ thông tin hợp lệ, đợi ngừng nhập 1,2 giây rồi tự báo giá.
+Không khóa ô nhập hoặc chuyển focus khi giá cập nhật. Đổi nội dung sẽ ẩn giá cũ
+ngay, hủy request cũ; lỗi có nút thử lại, báo giá hết hạn tự làm mới. Khách vẫn
+phải bấm **Xác nhận và gửi đơn** để tạo đơn; loading/lỗi/chưa đủ dữ liệu không
+thể gửi. Không hiển thị giá 0đ hoặc giá tối thiểu giả khi chưa tính được tuyến.
+
+Kết quả tuyến được giữ RAM tối đa 5 phút, 200 mục mỗi API instance, theo Customer,
+mode và hai tọa độ. Các báo giá đang chờ cùng tuyến dùng chung một lời gọi Google;
+đổi cân nặng/liên hệ dùng lại tuyến và tính cước mới. Hết hạn không gia hạn cache
+khi chỉ đọc lại; lỗi không được cache. SQL budget vẫn giới hạn các lần gọi tuyến mới.
+Không có migration bổ sung ngoài SQL 009 đã có.
+
+Kiểm bản biên lai local: 31 test form, 13 test API báo giá và 1 ca tích hợp
+form → báo giá tự động → xác nhận → lưu cước. Lint/build web, typecheck/build API
+đã kiểm với provider fixture; chưa kiểm Google thật/Cloud, không chụp ảnh.
+
 Customer nhập cân nặng thật, dài/rộng/cao và chọn điểm lấy/giao. Các số đo ban đầu
 để trống, không tự gán khoảng cách hoặc cân nặng tối thiểu. Backend gọi Google
 Routes lấy quãng đường bộ, tính giá và trả báo giá có hiệu lực 10 phút. Xem giá
 chưa tạo đơn, chưa thông báo hay phân công. Customer bấm **Xác nhận giá và gửi đơn**
 mới tạo đơn, lịch sử, thông báo và bản chốt giá trong cùng transaction.
 
-Thay thông tin phải xem giá lại. Cùng nội dung và Customer tái sử dụng báo giá
+Thay thông tin sẽ tự cập nhật biên lai. Cùng nội dung và Customer tái sử dụng báo giá
 còn hạn để tránh gọi tuyến thêm. Giá đã xác nhận giữ nguyên khi bảng cước hoặc
 GPS thay đổi. Retry cùng `Idempotency-Key` trả đơn cũ, kể cả khi báo giá đã hết hạn;
 hai key khác nhau không thể dùng cùng báo giá tạo hai đơn. Giá hết hạn hoặc đã

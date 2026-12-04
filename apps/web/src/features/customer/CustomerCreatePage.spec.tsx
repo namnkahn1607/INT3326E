@@ -23,6 +23,7 @@ vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSav
 let node: HTMLDivElement
 let root: Root
 beforeEach(async () => {
+  vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   api.quote.mockReset().mockImplementation(async () => quoteFixture())
   api.create.mockReset(); api.identity = 'customer-a'; api.value = null
@@ -51,10 +52,10 @@ async function valid() {
   await fill('packageWeightKg', '3'); await fill('packageLengthCm', '10'); await fill('packageWidthCm', '10'); await fill('packageHeightCm', '10')
 }
 async function prepare() { await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) }
+async function quoteReady() { await act(async () => vi.advanceTimersByTimeAsync(1200)) }
 async function submit() {
+  await quoteReady()
   await prepare()
-  const confirmation = node.querySelector<HTMLButtonElement>('button[type=submit]')
-  if (confirmation?.textContent === 'X\u00e1c nh\u1eadn gi\u00e1 v\u00e0 g\u1eedi \u0111\u01a1n' && !confirmation.disabled) await prepare()
 }
 
 describe('Customer Create journey (mock address dialog/API)', () => {
@@ -67,22 +68,61 @@ describe('Customer Create journey (mock address dialog/API)', () => {
   })
   it('requires explicit price confirmation and sends only the quote reference to create', async () => {
     api.create.mockResolvedValue(shipmentFixture)
-    await valid(); await prepare()
+    await valid(); await quoteReady()
     expect(api.quote).toHaveBeenCalledTimes(1); expect(api.create).not.toHaveBeenCalled()
-    expect(node.querySelector('[aria-label="Xem lại cước trước khi gửi"]')).not.toBeNull()
+    expect(node.querySelector('[aria-label="Biên lai giao hàng"]')).not.toBeNull()
+    expect(node.querySelector('.shipment-receipt-total')?.textContent).toContain('21.000')
     await prepare()
     expect(api.create).toHaveBeenCalledWith({ quoteId: quoteFixture().id }, expect.any(String), expect.any(AbortSignal))
   })
   it('discards a displayed quote when measurements change and requires another review', async () => {
-    await valid(); await prepare(); await fill('packageWeightKg', '4')
-    expect(node.querySelector('[aria-label="Xem lại cước trước khi gửi"]')).toBeNull()
-    await prepare(); expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
+    await valid(); await quoteReady(); await fill('packageWeightKg', '4')
+    expect(node.querySelector('.shipment-receipt-total')?.textContent).toContain('—')
+    expect(node.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true)
+    await quoteReady(); expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
   })
   it('keeps the form editable and never submits when route calculation fails', async () => {
     api.quote.mockRejectedValue(new ApiError(503, 'ROUTE_UNAVAILABLE'))
-    await valid(); await prepare()
+    await valid(); await quoteReady()
     expect(api.create).not.toHaveBeenCalled()
     expect(node.querySelector<HTMLInputElement>('[name=packageWeightKg]')!.disabled).toBe(false)
+  })
+  it('debounces automatic quotes without disabling inputs or moving keyboard focus', async () => {
+    await valid()
+    const weight = node.querySelector<HTMLInputElement>('[name=packageWeightKg]')!
+    weight.focus()
+    await act(async () => vi.advanceTimersByTimeAsync(800))
+    await fill('packageWeightKg', '4')
+    await act(async () => vi.advanceTimersByTimeAsync(800))
+    expect(api.quote).not.toHaveBeenCalled(); expect(weight.disabled).toBe(false)
+    await quoteReady()
+    expect(api.quote).toHaveBeenCalledTimes(1); expect(document.activeElement).toBe(weight)
+    expect(api.create).not.toHaveBeenCalled()
+  })
+  it('ignores an obsolete quote even if the previous API call completes late', async () => {
+    let finish!: (value: ReturnType<typeof quoteFixture>) => void
+    api.quote.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await valid(); await quoteReady()
+    const signal = api.quote.mock.calls[0][1] as AbortSignal
+    await fill('packageWeightKg', '4')
+    expect(signal.aborted).toBe(true)
+    await act(async () => finish(quoteFixture()))
+    expect(node.querySelector('.shipment-receipt-total')?.textContent).toContain('—')
+    await quoteReady(); expect(api.quote).toHaveBeenCalledTimes(2)
+  })
+  it('refreshes an expired quote automatically while keeping confirmation explicit', async () => {
+    api.quote.mockImplementationOnce(async () => ({ ...quoteFixture(), expiresAt: new Date(Date.now() + 2000).toISOString() }))
+    await valid(); await quoteReady()
+    await act(async () => vi.advanceTimersByTimeAsync(2000))
+    await quoteReady()
+    expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
+  })
+  it('does not loop automatic requests when a quote is already expired on arrival', async () => {
+    api.quote.mockImplementation(async () => ({ ...quoteFixture(), createdAt: new Date(Date.now() - 600000).toISOString(), expiresAt: new Date(Date.now() - 1).toISOString() }))
+    await valid(); await quoteReady()
+    await act(async () => vi.advanceTimersByTimeAsync(60000))
+    expect(api.quote).toHaveBeenCalledTimes(1); expect(api.create).not.toHaveBeenCalled()
+    expect(node.querySelector('[role=alert]')?.textContent).toContain('hết hạn')
   })
   async function remount() {
     await act(async () => root.render(<MemoryRouter><CustomerCreatePage key="fresh" /></MemoryRouter>))
