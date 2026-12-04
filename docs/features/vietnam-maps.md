@@ -118,3 +118,12 @@ Key Firebase hiện có chặn referrer `http://127.0.0.1:5187/` và
 (HTTP 200); API `/auth/me` xác nhận ADMIN và CORS cho origin này.
 Đã mở lại Vite cùng mã nguồn ở localhost:5173, không sửa key restrictions hoặc
 CORS Cloud, không đổi mật khẩu/quyền. Không dùng liên kết cổng 5188 cũ để login.
+
+## Customer: nối tra địa chỉ local và dán nhanh — 04/12/2026
+
+Đã bật API local cổng 3001 bằng key hiện có và ADC. Vite serve trên localhost:5173
+proxy geocoding sang API này, business API sang Cloud hiện có. Production build
+giữ URL Cloud. Đã kiểm tìm UET và reverse 200; Customer settings Cloud 200.
+Chưa có DB cho API local nên không suy diễn báo giá/chỉ đường mới đã chạy Cloud.
+Có thêm sửa giữ quận/phường khi đổi điểm và nhập nhanh liên hệ hai bên.
+[Bàn giao Customer](customer-quick-fill.md).
