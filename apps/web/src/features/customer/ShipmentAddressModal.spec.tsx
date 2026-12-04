@@ -274,6 +274,8 @@ describe('Address modal (real form/directory controls; mock map and directory AP
     await submit(); expect(mocks.save).not.toHaveBeenCalled()
     await act(async () => mocks.resolving!('pickup', false)); await submit()
     expect(document.activeElement).toBe(dialog().querySelector('[role=alert]'))
+    await act(async () => mocks.select!({ lat: 21.03, lng: 105.78 }, { street: 'Resolved road', area: 'Ha Noi' }))
+    expect(dialog().querySelector('[role=alert]')).toBeNull()
   })
   it('offers directory retry without bringing back manual area input', async () => {
     mocks.load.mockRejectedValue(new Error('Danh mục tạm gián đoạn'))

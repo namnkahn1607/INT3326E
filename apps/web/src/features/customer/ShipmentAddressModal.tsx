@@ -106,6 +106,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose, saving = fa
       }
       setDraft(current => ({ ...current, point, street: address.street.trim() || current.street, area: administrativeAddress(divisions), divisions }))
       setNeedsReview(false)
+      setError(null)
     } catch (cause) {
       if (controller.signal.aborted) return
       setNeedsReview(true)
