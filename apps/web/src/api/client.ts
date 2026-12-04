@@ -2,6 +2,7 @@
  * Centralized API client with auth token interceptor and base error handling.
  */
 import { readSessionToken } from '../features/auth/session'
+import { driverSessionHeader } from '../features/auth/driver-session-state'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/v1'
 
@@ -52,6 +53,8 @@ export async function apiClient<T>(
     const reqHeaders = new Headers(headers)
     if (restOptions.body !== undefined && !(restOptions.body instanceof FormData) && !reqHeaders.has('Content-Type')) reqHeaders.set('Content-Type', 'application/json')
     if (token) reqHeaders.set('Authorization', `Bearer ${token}`)
+    const driverSession = driverSessionHeader(token)
+    if (driverSession && !reqHeaders.has('X-Driver-Session')) reqHeaders.set('X-Driver-Session', driverSession)
     const response = await fetch(url, { ...restOptions, headers: reqHeaders, signal: controller.signal })
     if (!response.ok) {
       let body: Record<string, unknown> = {}

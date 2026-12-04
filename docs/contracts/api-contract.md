@@ -1,5 +1,10 @@
 # Hợp đồng API
 
+Khóa phiên Driver bổ sung POST/PATCH/DELETE `/v1/auth/driver-session` và header
+`X-Driver-Session` trên API Driver khi bật `DRIVER_SINGLE_SESSION_ENABLED`.
+Hợp đồng máy đọc tại OpenAPI; migration 006 và kế hoạch rollout được ghi trong
+[bàn giao Customer/phiên](../features/customer-session-fixes.md). Chưa triển khai Cloud.
+
 ## Ảnh đại diện Driver — bổ sung 04/12/2026
 
 Hai endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
@@ -312,7 +317,7 @@ API hiện trả ProblemDetails cho lỗi qua ApiExceptionFilter; không còn d�
 
 ## Nâng cấp tự động phân công (04/12/2026)
 
-ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định tắt, cần migration 003; chưa nghiệm thu Cloud.
+ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định bật (`AUTO_DISPATCH_ENABLED=true`), policy do Admin bật/tắt; cần migration 003 trước khi deploy, chưa nghiệm thu Cloud.
 
 ### Đề nghị phân công 30 giây
 

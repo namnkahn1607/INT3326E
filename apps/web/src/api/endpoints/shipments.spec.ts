@@ -4,6 +4,16 @@ import { shipmentFixture } from '../../features/customer/shipment-fixture'
 
 afterEach(() => vi.unstubAllGlobals())
 
+it('uses the Customer GET search contract without sending the Driver-only POST', async () => {
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } }))
+  vi.stubGlobal('fetch', fetcher)
+  await getShipments({ search: 'Nguyễn Văn An', searchMode: 'query', status: 'ASSIGNED' })
+  const [url, options] = fetcher.mock.calls[0]
+  expect(new URL(url).searchParams.get('search')).toBe('Nguyễn Văn An')
+  expect(new URL(url).pathname).toMatch(/\/shipments$/)
+  expect(options.method).toBeUndefined()
+})
+
 describe('Admin Fail contract', () => {
   const failed = { ...shipmentFixture, status: 'DELIVERY_FAILED', driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',
     failureReason: 'Không liên hệ được', failedByRole: 'DRIVER', failedByUserId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX' }

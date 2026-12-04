@@ -7,12 +7,13 @@ import { shipmentFixture } from './shipment-fixture'
 import { ApiError } from '../../api/client'
 import type { ShipmentAddressValue } from './ShipmentAddressModal'
 
-const api = vi.hoisted(() => ({ create: vi.fn(), identity: 'customer-a',
+const api = vi.hoisted(() => ({ create: vi.fn(), defaultAddress: vi.fn(), identity: 'customer-a',
   value: null as ShipmentAddressValue | null,
   save: undefined as undefined | ((value: ShipmentAddressValue) => void),
   close: undefined as undefined | (() => void),
 }))
 vi.mock('../../api/endpoints/shipments', () => ({ createShipment: api.create }))
+vi.mock('../../api/endpoints/customer-account', () => ({ getCustomerDefaultAddress: api.defaultAddress }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: api.identity } }) }))
 vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSave, onClose }: {
   value: ShipmentAddressValue; onSave: (value: ShipmentAddressValue) => void; onClose: () => void
@@ -22,6 +23,7 @@ let root: Root
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   api.create.mockReset(); api.identity = 'customer-a'; api.value = null
+  api.defaultAddress.mockReset().mockResolvedValue(null)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
   await act(async () => root.render(<MemoryRouter><CustomerCreatePage /></MemoryRouter>))
 })
@@ -47,6 +49,30 @@ async function valid() {
 async function submit() { await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) }
 
 describe('Customer Create journey (mock address dialog/API)', () => {
+  async function remount() {
+    await act(async () => root.render(<MemoryRouter><CustomerCreatePage key="fresh" /></MemoryRouter>))
+  }
+  it('prefills from the server rather than a stale localStorage address', async () => {
+    const saved = { ...address('pickup'), street: 'Server default address' }
+    localStorage.setItem('parcelflow:customer:customer-a:default-address', JSON.stringify({ ...saved, street: 'Old local address' }))
+    api.defaultAddress.mockResolvedValue(saved); await remount()
+    expect(node.querySelector('#shipment-pickupLocation')?.textContent).toContain(saved.street)
+    expect(node.textContent).not.toContain('Old local address')
+    localStorage.removeItem('parcelflow:customer:customer-a:default-address')
+  })
+  it('does not overwrite a pickup edited while the saved address is loading', async () => {
+    let finish!: (value: ShipmentAddressValue) => void
+    api.defaultAddress.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await remount(); await save('pickup', { street: 'Manually chosen address' })
+    await act(async () => finish({ ...address('pickup'), street: 'Late default address' }))
+    expect(node.querySelector('#shipment-pickupLocation')?.textContent).toContain('Manually chosen address')
+    expect(node.textContent).not.toContain('Late default address')
+  })
+  it('keeps manual entry available when the default address service fails', async () => {
+    api.defaultAddress.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE')); await remount()
+    expect(node.textContent).toContain('Chưa tải được địa chỉ mặc định')
+    await save('pickup'); expect(node.querySelector('#shipment-pickupLocation')?.textContent).toContain(address('pickup').street)
+  })
   it('shows compact address triggers without coordinate or address inputs on the main form', () => {
     expect(node.querySelectorAll('[aria-haspopup="dialog"]')).toHaveLength(2)
     expect(node.querySelector('[name="pickupAddress"]')).toBeNull()

@@ -17,7 +17,7 @@ export function CustomerLayout() {
   const isProfile = Boolean(useMatch({ path: '/customer/profile', end: true }))
   const showServices = isOverview || isProfile
   return (
-    <CustomerIdentityProvider key={user?.id ?? 'signed-out'}>
+    <CustomerIdentityProvider key={user?.id ?? 'signed-out'} userId={user?.id}>
     <CustomerNotificationsProvider key={user?.id ?? 'signed-out'} userId={user?.id}>
     <CustomerThemeContext.Provider value="light">
     <div className={'customer-layout customer-layout--premium dashboard-layout pf-dark' + (isOverview ? ' customer-layout--overview' : '') + (isProfile ? ' customer-layout--settings' : '')} data-theme="light" data-background-paused={backgroundPaused || reducedMotion}>
