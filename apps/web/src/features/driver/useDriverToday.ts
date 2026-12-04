@@ -29,10 +29,11 @@ async function readActiveShipments(status: ActiveStatus, signal: AbortSignal) {
   return [...shipments.values()].sort((a, b) => deadline(a) - deadline(b))
 }
 
-export function useDriverToday(reload: number) {
+export function useDriverToday(reload: number, enabled: boolean) {
   const [today, setToday] = useState<DriverTodayState>({ groups: null, error: '' })
 
   useEffect(() => {
+    if (!enabled) return
     let pending: AbortController | null = null
     async function refresh() {
       if (pending) return
@@ -60,7 +61,7 @@ export function useDriverToday(reload: number) {
     const stopWatching = watchDriverResume(refresh)
     void refresh()
     return () => { stopWatching(); pending?.abort() }
-  }, [reload])
+  }, [enabled, reload])
 
   return today
 }

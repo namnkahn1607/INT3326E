@@ -1,6 +1,6 @@
 # Bàn giao GPS cổng Driver
 
-## Nút chia sẻ GPS trên thanh đầu trang (04/12/2026)
+## Nút chia sẻ GPS ở góc dưới trái (04/12/2026)
 
 - Khi không có đơn đang giao, bấm nút ghim để bật hoặc tắt chia sẻ vị trí
   trên trang tổng quan hoặc chi tiết đơn. Lần bật có thể cần cấp quyền cho
@@ -8,8 +8,9 @@
 - Khi còn ít nhất một đơn `PICKED_UP`, GPS tự bật và nút ghim hiển thị khóa.
   Sau khi đơn đang giao cuối cùng kết thúc, nút dùng được trở lại. Nếu tài xế
   đã tự bật GPS trước đó, GPS tiếp tục chạy đến khi tài xế tắt hoặc rời cổng Driver.
-- Nút ghim cho biết GPS bật hay tắt. Lỗi, mất mạng và thao tác **Thử lại định vị**
-  hiện ngay dưới thanh đầu trang khi cần, trên cả tổng quan và chi tiết đơn.
+- Nút ghim cho biết GPS bật hay tắt. Nút nằm ở cuối thanh bên desktop và phía
+  trái của thanh đáy trên điện thoại. Lỗi, mất mạng và thao tác **Thử lại định vị**
+  hiện ở đầu nội dung khi cần, trên cả tổng quan và chi tiết đơn.
 
 ## Chia sẻ vị trí tự động (02/12/2026)
 

@@ -1,5 +1,20 @@
 # Danh sách tính năng và trạng thái
 
+## Điều hướng cổng Driver — 04/12/2026
+
+Driver dùng thanh bên trái trên desktop và thanh đáy trên điện thoại. Có thể
+chạm hoặc vuốt ngang qua Mục 1, Đơn được gán, Trang chủ, Mục 4 và Hồ sơ. Trang
+chủ mở mặc định. Hai mục đánh số để dành. Hồ sơ chứa lịch sử đơn, ảnh đại diện
+và đăng xuất. Đơn được gán có ba chế độ nhận đơn và các đề nghị chờ phản hồi.
+Nút chia sẻ GPS nằm dưới cùng bên trái. Giao diện Driver dùng bảng màu sáng.
+
+`npm run check` đạt local với 1.913 test, 137 ca cần môi trường riêng được bỏ
+qua. Đạt 65 kịch bản local trên Edge với Auth/API giả lập, gồm bố cục ở 320,
+375, 390 và 1440 px.
+Kiểm vuốt ngang và cuộn dọc, vị trí GPS, lưu ba chế độ, gia hạn điều phối khi
+đang ở Hồ sơ, đổi ảnh và mở lịch sử. Chưa kiểm trên Hosting hoặc thiết bị thật.
+[Hướng dẫn sử dụng](features/driver-shipments-handoff.md).
+
 ## Chẩn đoán lỗi tạo phiên Driver — 04/12/2026
 
 Web báo dịch vụ đăng nhập tạm gián đoạn khi API trả 503. API ghi mã lỗi
@@ -97,7 +112,8 @@ giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS
 
 ## Driver phản hồi đề nghị phân công — 04/12/2026
 
-Cổng Driver có **Đơn đang xử lý**, **Đơn được gán** và **Lịch sử**. Cổng Admin
+Cổng Driver có đề nghị ở **Đơn được gán**, đơn đang xử lý ở **Trang chủ** và
+**Lịch sử đơn hàng** ở **Hồ sơ**. Cổng Admin
 gửi đề nghị thủ công cùng luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
 Driver có 30 giây theo giờ máy chủ để nhận hoặc từ chối. Lịch sử phân biệt
 **Đã từ chối** và **Hết thời gian phản hồi**.
@@ -107,11 +123,11 @@ qua. Tích hợp web qua Nest/PGlite đạt 23/23 với Firebase giả lập.
 Chưa áp dụng migration 005 hoặc nghiệm thu trên Cloud.
 [Bàn giao Driver](features/driver-shipments-handoff.md#phản-hồi-đề-nghị-phân-công).
 
-## Menu tài khoản Driver — 04/12/2026
+## Ảnh đại diện Driver — 04/12/2026
 
-Bấm ảnh đại diện → **Profile** → **Đổi ảnh đại diện** để chọn ảnh JPG, PNG
+Mở **Hồ sơ** → **Đổi ảnh đại diện** để chọn ảnh JPG, PNG
 hoặc WebP tối đa 2 MiB. Ảnh lưu riêng theo tài xế, hiển thị ngay sau khi lưu
-và sau khi tải lại. Khi chưa tải ảnh lên, menu dùng ảnh hồ sơ Firebase hoặc
+và sau khi tải lại. Khi chưa tải ảnh lên, ứng dụng dùng ảnh hồ sơ Firebase hoặc
 chữ cái theo tài khoản. Đạt local `npm run check`, 3 ca API ảnh qua Nest/PGlite
 với Firebase giả lập và 60 kịch bản Edge với Auth/API giả lập ở 320–1440 px.
 Cloud cần áp dụng SQL 005 trước khi triển khai API và nghiệm thu.
@@ -229,12 +245,12 @@ Thông báo đơn mới trong cổng Driver có hình linh vật và liên kết
 Đạt local với API/Auth giả lập, gồm ba cảnh trên Edge từ 320 đến 1440 px.
 Còn kiểm trên Hosting. [Hướng dẫn Driver](features/driver-shipments-handoff.md#thỏ-giao-hàng).
 
-UI02 ngày 04/12/2026: Driver bật/tắt GPS bằng nút ghim trên thanh đầu trang.
+UI02 ngày 04/12/2026: Driver bật/tắt GPS bằng nút ghim ở góc dưới trái.
 Nút bị khóa khi còn đơn `PICKED_UP` và mở khóa khi đơn đang giao cuối cùng
 kết thúc. Thông báo GPS và nút thử lại chỉ hiện ở đầu trang khi cần.
 Đạt local với 154 ca Driver/GPS và 60 kịch bản Edge, dùng Auth/API
 và tọa độ giả lập. `npm run check` đạt local. Còn nghiệm thu trên Hosting.
-[Hướng dẫn GPS](features/driver-dashboard-gps.md#nút-chia-sẻ-gps-trên-thanh-đầu-trang-04122026).
+[Hướng dẫn GPS](features/driver-dashboard-gps.md#nút-chia-sẻ-gps-ở-góc-dưới-trái-04122026).
 
 UI02 ngày 04/12/2026: Bỏ nút **Đơn hàng** trên thanh đầu trang Driver.
 Danh sách **Đơn được phân công** nằm trong trang tổng quan. Edge local đạt
@@ -529,4 +545,4 @@ toàn repo đạt ngày 18/11 trên `c344f50` đã tích hợp `develop@ef93b55`
 
 ## Nâng cấp điều phối tự động — 04/12/2026
 
-Backend/Admin dùng một luồng đề nghị → quyết định → phân công; hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có một nút tự gán trên toolbar, không thêm panel lớn. Đạt local: `npm run check` (1.593 test đạt, 137 ca môi trường riêng bỏ qua), tích hợp Nest/PGlite 22/22; Chrome fixture 390/768/1440px sáng/tối. Chưa nối UI/GPS Driver, chưa deploy Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).
+Backend/Admin dùng luồng đề nghị → quyết định → phân công, hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có nút tự gán trên toolbar. Driver chọn chế độ trong **Đơn được gán** và bật GPS từ thanh điều hướng. Đợt Backend/Admin đạt local `npm run check` với 1.593 test, 137 ca môi trường riêng bỏ qua, tích hợp Nest/PGlite 22/22 và kiểm Chrome với fixture ở 390, 768 và 1440 px. Chưa nghiệm thu Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).

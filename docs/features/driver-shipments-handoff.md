@@ -1,25 +1,24 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
-Thanh đầu trang Driver dùng nút ghim để bật/tắt GPS; khi còn đơn đang giao,
-nút bị khóa. Lỗi GPS và nút thử lại nằm dưới thanh đầu trang khi cần. Không
-còn shortcut Đơn hàng/GPS cũ hoặc nút bảng màu/đăng xuất tách riêng.
-Bấm ảnh đại diện để mở menu tài khoản: Hệ thống, Express · Sáng,
-Midnight · Tối và Đăng xuất. Ảnh lấy từ Firebase sau khi backend xác minh
-đúng tài khoản Driver; thiếu ảnh HTTPS hoặc ảnh lỗi thì dùng chữ cái/màu.
+Cổng Driver dùng giao diện sáng. Năm mục theo thứ tự là **Mục 1**,
+**Đơn được gán**, **Trang chủ**, **Mục 4** và **Hồ sơ**. Desktop có thanh
+bên trái. Điện thoại có thanh ở đáy màn hình và hỗ trợ vuốt ngang trong nội
+dung tổng quan. Mục 1 và Mục 4 được chừa để bổ sung sau. Trang chủ chứa đơn
+đang xử lý. Đơn được gán chứa đề nghị chờ và [ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
 
-Bấm ảnh đại diện → **Profile** → **Đổi ảnh đại diện**
-để chọn ảnh JPG, PNG hoặc WebP tối đa 2 MiB. Ảnh cập nhật ngay khi lưu thành
-công và hiển thị lại sau khi đăng nhập. Khi chưa tải ảnh lên, nút ưu tiên ảnh
-HTTPS từ hồ sơ Firebase, sau đó dùng chữ cái và màu theo tài khoản.
-Menu cũng có lựa chọn giao diện và nút **Đăng xuất**.
+**Hồ sơ** chứa **Lịch sử đơn hàng**, thông tin tài khoản, ảnh đại diện và
+**Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối
+đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển thị lại sau khi
+đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của Firebase hoặc
+chữ cái và màu theo tài khoản.
 
 Khi triển khai, áp dụng một lần SQL `005-driver-avatars.sql` và cấp cho tài
 khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE` trên bảng
 `driver_avatars`. [Hướng dẫn SQL](../../packages/database/README.md).
 
-Logo ParcelFlow đổi theo sáng/tối, nhãn CỔNG TÀI XẾ nằm dưới và căn trái.
-Các điều khiển có vùng bấm tối thiểu 44px. Dùng Enter mở menu, Tab chọn
-và Escape đóng. Lựa chọn giao diện được lưu trên trình duyệt.
+Nút GPS nằm ở góc dưới trái, truy cập được cả từ chi tiết đơn. Các mục
+điều hướng hoạt động bằng chạm, chuột và bàn phím. Logo ParcelFlow và nhãn
+CỔNG TÀI XẾ nằm trên thanh bên desktop.
 
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm
@@ -48,14 +47,14 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
 ## Tìm đơn được phân công
 
-Tab Đơn đang xử lý và Lịch sử tìm theo mã đầy đủ hoặc một phần địa chỉ
+Trang chủ và Lịch sử đơn hàng tìm theo mã đầy đủ hoặc một phần địa chỉ
 lấy/giao, tên người nhận, có dấu hoặc không dấu. Kết quả chỉ thuộc tài xế,
 khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ khóa/tab phải
 đặt lại cursor. Dùng Trang tiếp hoặc Xóa tìm kiếm để quay về trang đầu.
 Tab Đơn được gán tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề nghị mới
 mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
-Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc đủ các trang;
-đổi tab không làm mất hoặc tạo lại luồng đọc chung này.
+Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc đủ các trang
+khi mở Trang chủ.
 
 ## Đã làm
 
@@ -91,11 +90,11 @@ Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc 
 ## Phản hồi đề nghị phân công
 
 - **Đơn được gán** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
-  máy chủ. **Chấp nhận** đưa đơn sang **Đơn đang xử lý** và mở quyền lấy hàng.
+  máy chủ. **Chấp nhận** đưa đơn vào danh sách tại **Trang chủ** và mở quyền lấy hàng.
   **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
   giây, kể cả khi Driver đóng trang.
-- **Đơn đang xử lý** gồm đơn chờ lấy và đang giao. **Lịch sử** liệt kê đơn đã
-  kết thúc và các lượt gán đã từ chối, hết thời gian hoặc bị hủy.
+- **Trang chủ** gồm đơn chờ lấy và đang giao. **Hồ sơ → Lịch sử đơn hàng**
+  liệt kê đơn đã kết thúc và các lượt gán đã từ chối, hết thời gian hoặc bị hủy.
 - Thông báo đề nghị mới xuất hiện trên các trang Driver. Liên kết mở đúng mã
   vận đơn trong **Đơn được gán**. Trang đang mở kiểm tra đề nghị mới mỗi 3
   giây và đọc lại khi quay lại trình duyệt hoặc kết nối phục hồi.

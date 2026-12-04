@@ -39,10 +39,10 @@ async function contains(page, value) { await eventually(async () => assert.ok((a
 async function gpsStatus(page, value) { await eventually(async () => assert.equal(await page.locator('#driver-gps-status').textContent(), value)) }
 async function check(name, run) { await run(); checks.push(name); console.log(`PASS ${name}`) }
 
-function accountTrigger(page) { return page.getByRole('button', { name: 'Tài khoản tài xế' }) }
+function driverTab(page, name) { return page.getByRole('navigation', { name: 'Cổng tài xế' }).getByRole('link', { name, exact: true }) }
 
 async function clickAction(page, action) {
-  if (action === 'Đăng xuất') await accountTrigger(page).click()
+  if (action === 'Đăng xuất') await driverTab(page, 'Hồ sơ').click()
   await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
 }
 
@@ -76,7 +76,7 @@ export function Review() {
     loading: false, error: null, login: async () => {}, refresh: async () => {},
     logout: async () => setUser(null) }}>
     <MemoryRouter initialEntries={[params.has('detail') ? '/driver/shipments/${shipmentFixture.id}' : '/driver']}>
-      <p style={{ padding: 8, overflowWrap: 'anywhere' }}>Local review: Auth và API được giả lập.</p>
+      <p className="ui-visually-hidden">Local review: Auth và API được giả lập.</p>
       <div className="app-experience"><Routes>
         <Route path="/login" element={<h1>Đăng nhập thử</h1>} />
         <Route path="/other" element={<h1>Đã rời trang Driver</h1>} />
@@ -94,7 +94,7 @@ export function Review() {
           </>}
         </Route>
       </Routes></div>
-      <aside style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+      <aside style={{ padding: '8px 8px 130px', display: 'flex', flexWrap: 'wrap', gap: 12 }}>
         <Link to="/other">Rời trang thử</Link>
         <button onClick={() => setUser({ id: 'second-driver', email: 'second@example.test',
           displayName: 'Tài xế thứ hai', role: 'DRIVER' })}>Đổi tài khoản thử</button>
@@ -108,7 +108,7 @@ createRoot(document.getElementById('root')).render(<StrictMode><Review /></Stric
 async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation,
   permissions = [], hidePermissionsApi = false, clockStart = new Date(), timezoneId, reducedMotion = 'reduce',
   extraShipment = null } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion, serviceWorkers: 'block',
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 768, reducedMotion, serviceWorkers: 'block',
     geolocation, permissions, timezoneId })
   if (hidePermissionsApi) {
     await context.addInitScript(() => Object.defineProperty(navigator, 'permissions', { value: undefined }))
@@ -118,11 +118,14 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   const aborted = []
   const shipmentRequests = []
   const shipmentAborted = []
+  const availabilityUpdates = []
   let currentShipment = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',
     status: shipmentMode === 'picked' || shipmentMode === 'deliver-pending' ? 'PICKED_UP' : 'ASSIGNED' }
-  let extraAssignment = extraShipment
+  const extraAssignment = extraShipment
+  let pendingOffer = null
   let failReads = false
   let avatar = null
+  let availability = { mode: 'PAUSED', sharingLocation: false, available: false, expiresAt: null }
   page.on('pageerror', error => errors.push(error.message))
   page.on('requestfailed', request => {
     if (request.url() === `${origin}/v1/locations`) aborted.push(request.failure()?.errorText)
@@ -137,6 +140,22 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       return route.fulfill({ contentType: 'image/png', body: pixel })
     }
     if (url.origin !== origin) { externalRequests.push(url.origin); await route.abort(); return }
+    if (url.pathname === '/v1/driver-trust/config') return route.fulfill({ json: { enabled: false } })
+    if (url.pathname === '/v1/driver/dispatch-availability/offers') {
+      const trackingNumber = url.searchParams.get('trackingNumber')
+      const include = pendingOffer && url.searchParams.get('view') === 'pending' && (!trackingNumber || trackingNumber === pendingOffer.trackingNumber)
+      return route.fulfill({ json: { data: include ? [pendingOffer] : [], nextCursor: null } })
+    }
+    if (url.pathname === '/v1/driver/dispatch-availability') {
+      assert.equal(request.headers().authorization, 'Bearer local-review-token')
+      if (request.method() === 'PATCH') {
+        const payload = request.postDataJSON()
+        availabilityUpdates.push(payload)
+        const available = payload.mode !== 'PAUSED' && payload.sharingLocation
+        availability = { ...payload, available, expiresAt: available ? new Date().toISOString() : null }
+      }
+      return route.fulfill({ json: availability })
+    }
     if (url.pathname === '/v1/drivers/me/avatar') {
       assert.equal(request.headers().authorization, 'Bearer local-review-token')
       if (request.method() === 'PUT') {
@@ -214,8 +233,8 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
   await page.clock.pauseAt(new Date(clockStart.getTime() + 1000))
   await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html${query}`)
   await page.locator('h1').first().waitFor()
-  return { page, sent, context, aborted, shipmentRequests, shipmentAborted,
-    setExtraAssignment: value => { extraAssignment = value } }
+  return { page, sent, context, aborted, shipmentRequests, shipmentAborted, availabilityUpdates,
+    setPendingOffer: value => { pendingOffer = value } }
 }
 
 async function start(page) { await page.getByRole('button', { name: 'Bắt đầu phát mẫu', exact: true }).click() }
@@ -264,169 +283,133 @@ try {
   }
 
   for (const width of [320, 375, 390, 1440]) {
-    await check(`layout ${width}px and long account name`, async () => {
-      const { page, context, sent } = await reviewPage({ width, query: '?long=1&automatic=1' })
+    await check(`five Driver sections and GPS placement at ${width}px`, async () => {
+      const { page, context, sent } = await reviewPage({ width, query: width < 390 ? '?long=1&automatic=1' : '?automatic=1' })
       try {
         await page.getByRole('region', { name: 'Việc hôm nay' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
+        const nav = page.getByRole('navigation', { name: 'Cổng tài xế' })
+        assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Mục 1', 'Đơn được gán', 'Trang chủ', 'Mục 4', 'Hồ sơ'])
+        assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
         await noOverflow(page)
-        const header = page.locator('.driver-topbar')
-        assert.equal(await header.getByRole('link', { name: 'Đơn hàng', exact: true }).count(), 0)
-        assert.equal(await page.getByRole('heading', { name: 'Đơn hàng' }).isVisible(), true)
-        const gps = header.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
-        assert.equal(await page.locator('main .driver-gps').count(), 0)
-        const brandLink = header.getByRole('link', { name: /ParcelFlow/ })
-        const brand = await brandLink.boundingBox()
-        const logo = await brandLink.getByRole('img', { name: 'ParcelFlow' }).boundingBox()
-        const caption = await brandLink.getByText('CỔNG TÀI XẾ', { exact: true }).boundingBox()
-        assert.ok(logo.y + logo.height <= caption.y && logo.height > caption.height)
-        assert.ok(Math.abs(logo.x - caption.x) < 1)
-        assert.equal(await header.getByRole('button', { name: 'Đăng xuất', exact: true }).isVisible(), false)
-        for (const control of [gps, accountTrigger(page)]) {
-          assert.equal(await control.locator('svg, span').isVisible(), true)
-          const box = await control.boundingBox()
-          assert.ok(box.width >= 44 && box.height >= 44)
-          if (width >= 640) {
-            assert.ok(brand.x + brand.width <= box.x, 'toolbar stays to the right of the wordmark')
-            assert.ok(Math.abs(box.y + box.height / 2 - (brand.y + brand.height / 2)) < 1)
-          } else {
-            assert.ok(brand.y + brand.height <= box.y, 'toolbar wraps below the wordmark on narrow screens')
-          }
+        const gps = page.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
+        const gpsBox = await gps.boundingBox()
+        const navBox = await nav.boundingBox()
+        const mainBox = await page.getByRole('main').boundingBox()
+        assert.ok(gpsBox.width >= 44 && gpsBox.height >= 44 && gpsBox.x < 32)
+        assert.equal(await page.getByRole('img', { name: 'ParcelFlow' }).isVisible(), width >= 768)
+        if (width >= 768) {
+          assert.ok(navBox.x + navBox.width <= mainBox.x)
+          assert.ok(navBox.y + navBox.height < gpsBox.y)
+        } else {
+          assert.equal(mainBox.y, (await page.locator('.app-experience').boundingBox()).y)
+          assert.ok(gpsBox.y > 700)
+          assert.ok(navBox.y + navBox.height >= 841)
         }
+        await page.emulateMedia({ colorScheme: 'dark' })
+        assert.equal(await page.locator('.driver-shell').evaluate(el => getComputedStyle(el).colorScheme), 'light')
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
         assert.equal(await gps.getAttribute('aria-pressed'), 'false')
         assert.equal(await gps.isDisabled(), false)
-        await page.screenshot({ path: path.join(output, `layout-${width}.png`), fullPage: true })
+        await page.screenshot({ path: path.join(output, `navigation-${width}.png`) })
       } finally { await context.close() }
     })
   }
-  for (const width of [320, 390, 1440]) {
-    await check(`Express and Midnight at ${width}px, including shipment detail`, async () => {
-      const { page, context, shipmentRequests } = await reviewPage({ width })
-      try {
-        const trigger = accountTrigger(page)
-        const account = page.locator('#driver-account-menu')
-        const options = account.getByRole('group', { name: 'Chế độ giao diện' })
-        const shell = page.locator('.driver-shell')
-        const background = () => shell.evaluate(element => getComputedStyle(element).backgroundColor)
-        const wordmark = page.getByRole('img', { name: 'ParcelFlow', exact: true })
-        const assertWordmark = theme => eventually(async () => {
-          const accent = await wordmark.evaluate(async element => {
-            await element.decode()
-            const svg = await (await fetch(element.currentSrc)).text()
-            const artwork = new DOMParser().parseFromString(svg, 'image/svg+xml')
-            return artwork.querySelector('g[fill] + g[fill]')?.getAttribute('fill')
-          })
-          assert.equal(accent, theme === 'dark' ? '#61DFCD' : '#B63412')
-        })
-        const system = options.getByRole('button', { name: 'Hệ thống' })
-        assert.equal(await shell.getAttribute('data-theme'), 'system')
-        assert.equal(await options.isVisible(), false)
-        await trigger.focus()
-        await page.keyboard.press('Enter')
-        await options.waitFor()
-        assert.equal(await system.getAttribute('aria-pressed'), 'true')
-        for (const option of await options.getByRole('button').all()) {
-          assert.equal(await option.locator('svg').first().isVisible(), true)
+  await check('Driver swipes between tabs on mobile and chooses three dispatch modes', async () => {
+    const { page, context, availabilityUpdates } = await reviewPage({ query: '?automatic=1',
+      geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 12 }, permissions: ['geolocation'] })
+    try {
+      const touch = await context.newCDPSession(page)
+      async function swipe(x, y, endX, endY) {
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+        for (const step of [0.25, 0.5, 0.75, 1]) {
+          await touch.send('Input.dispatchTouchEvent', { type: 'touchMove',
+            touchPoints: [{ x: Math.round(x + (endX - x) * step), y: Math.round(y + (endY - y) * step) }] })
         }
-        const menu = await account.boundingBox()
-        const anchor = await trigger.boundingBox()
-        assert.ok(menu.x >= 0 && menu.x + menu.width <= width)
-        assert.ok(menu.y >= anchor.y + anchor.height)
-        await page.screenshot({ path: path.join(output, `driver-theme-options-${width}.png`) })
-        await page.keyboard.press('Tab')
-        assert.equal(await account.getByRole('button', { name: 'Profile' }).evaluate(element => element === document.activeElement), true)
-        await page.keyboard.press('Tab')
-        assert.equal(await system.evaluate(element => element === document.activeElement), true)
-        await page.keyboard.press('Escape')
-        await options.waitFor({ state: 'hidden' })
-        assert.equal(await trigger.evaluate(element => element === document.activeElement), true)
-        await trigger.click()
-        await page.getByRole('heading', { level: 1 }).click()
-        await options.waitFor({ state: 'hidden' })
-        await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
-        const midnight = await background()
-        await assertWordmark('dark')
-        await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-        const express = await background()
-        await assertWordmark('light')
-        assert.notEqual(midnight, express)
-        const journey = page.getByRole('region', { name: 'Việc hôm nay' })
-          .getByRole('link', { name: /^Xem đơn lấy hàng/ })
-        await journey.waitFor()
-        const beforeSwitch = shipmentRequests.length
-        for (const [theme, name, expected] of [['light', 'Express · Sáng', express], ['dark', 'Midnight · Tối', midnight]]) {
-          await trigger.click()
-          await options.getByRole('button', { name }).click()
-          await options.waitFor({ state: 'hidden' })
-          assert.equal(await shell.getAttribute('data-theme'), theme)
-          assert.equal(await background(), expected)
-          await assertWordmark(theme)
-          await noOverflow(page)
-          await page.screenshot({ path: path.join(output, `driver-${theme}-${width}.png`), fullPage: true })
-        }
-        assert.equal(shipmentRequests.length, beforeSwitch)
-        await page.reload()
-        assert.equal(await shell.getAttribute('data-theme'), 'dark')
-        await assertWordmark('dark')
-        await journey.click()
-        await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).waitFor()
-        assert.equal(await background(), midnight)
-        await noOverflow(page)
-        await page.screenshot({ path: path.join(output, `driver-detail-dark-${width}.png`), fullPage: true })
-        await trigger.click()
-        assert.equal(await options.getByRole('button', { name: 'Midnight · Tối' }).getAttribute('aria-pressed'), 'true')
-        await system.click()
-        assert.equal(await background(), express)
-        await page.reload()
-        assert.equal(await shell.getAttribute('data-theme'), 'system')
-      } finally { await context.close() }
-    })
-  }
+        await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      }
+      await swipe(190, 250, 195, 120)
+      assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await swipe(280, 110, 115, 111)
+      await page.getByRole('heading', { name: 'Mục 4' }).waitFor()
+      await swipe(110, 95, 285, 96)
+      await page.getByRole('heading', { name: 'Đơn hàng', exact: true }).waitFor()
+      await swipe(110, 110, 285, 111)
+      await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
+      const modes = page.getByRole('group', { name: 'Chế độ nhận đơn' })
+      assert.equal(await modes.getByRole('button').count(), 3)
+      await modes.getByRole('button', { name: 'Hỏi trước khi nhận' }).click()
+      await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'CONFIRM', sharingLocation: false }))
+      await contains(page, 'Bật chia sẻ GPS để tham gia điều phối tự động.')
+      const gps = page.getByRole('button', { name: 'Chia sẻ GPS' })
+      await gps.click()
+      await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'CONFIRM', sharingLocation: true }))
+      await modes.getByRole('button', { name: 'Tự động nhận' }).click()
+      await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'AUTO', sharingLocation: true }))
+      await page.screenshot({ path: path.join(output, 'assigned-modes-390.png') })
+      await driverTab(page, 'Hồ sơ').click()
+      assert.equal(await modes.count(), 0)
+      await page.getByRole('link', { name: 'Lịch sử đơn hàng' }).click()
+      await page.getByRole('heading', { name: 'Lịch sử đơn hàng' }).waitFor()
+      assert.equal(await driverTab(page, 'Hồ sơ').getAttribute('aria-current'), 'page')
+      await page.getByRole('link', { name: 'Về hồ sơ' }).click()
+      await page.getByRole('heading', { name: 'Hồ sơ' }).waitFor()
+      const beforeRenewal = availabilityUpdates.length
+      await page.clock.runFor(16000)
+      await eventually(() => assert.ok(availabilityUpdates.length > beforeRenewal))
+      assert.deepEqual(availabilityUpdates.at(-1), { mode: 'AUTO', sharingLocation: true })
+      await driverTab(page, 'Đơn được gán').click()
+      await modes.getByRole('button', { name: 'Tạm ngừng nhận' }).click()
+      await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'PAUSED', sharingLocation: true }))
+      assert.equal(await gps.getAttribute('aria-pressed'), 'true')
+      await gps.click()
+      await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'PAUSED', sharingLocation: false }))
+      await noOverflow(page)
+    } finally { await context.close() }
+  })
   await check('driver avatar follows the account and falls back when the photo is unavailable', async () => {
     const { page, context } = await reviewPage({ query: '?photo=valid' })
     try {
-      const trigger = accountTrigger(page)
-      await eventually(async () => assert.equal(await trigger.locator('img').evaluate(img => img.naturalWidth), 1))
-      await trigger.click()
-      const menu = page.getByRole('group', { name: 'Tài khoản tài xế' })
-      assert.equal(await menu.getByText('driver@example.test').isVisible(), true)
-      await page.keyboard.press('Escape')
+      await driverTab(page, 'Hồ sơ').click()
+      const profile = page.locator('#driver-profile')
+      const photo = profile.locator('.driver-profile-photo')
+      await eventually(async () => assert.equal(await photo.locator('img').evaluate(img => img.naturalWidth), 1))
+      assert.equal(await profile.getByText('driver@example.test').isVisible(), true)
       await page.getByRole('button', { name: 'Đổi tài khoản thử' }).click()
-      assert.equal(await trigger.innerText(), 'SE')
-      await trigger.click()
-      assert.equal(await menu.getByText('second@example.test').isVisible(), true)
+      assert.equal(await photo.innerText(), 'SE')
+      assert.equal(await profile.getByText('second@example.test').isVisible(), true)
       await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click()
       await contains(page, 'Đăng nhập thử')
       await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html?photo=missing`)
-      await eventually(async () => assert.equal(await trigger.innerText(), 'DR'))
+      await driverTab(page, 'Hồ sơ').click()
+      await eventually(async () => assert.equal(await photo.innerText(), 'DR'))
     } finally { await context.close() }
   })
   await check('Profile replaces the Driver avatar and displays the stored photo after reload at 320px', async () => {
     const { page, context } = await reviewPage({ width: 320, height: 640 })
     try {
-      const trigger = accountTrigger(page)
-      await trigger.click()
-      const profile = page.getByRole('button', { name: 'Profile', exact: true })
-      await profile.press('Enter')
-      assert.equal(await profile.getAttribute('aria-expanded'), 'true')
-      const change = page.getByRole('button', { name: 'Đổi ảnh đại diện' })
+      await driverTab(page, 'Hồ sơ').press('Enter')
+      const profile = page.locator('#driver-profile')
+      const change = profile.getByRole('button', { name: 'Đổi ảnh đại diện' })
       const choose = async (file) => {
         const [picker] = await Promise.all([page.waitForEvent('filechooser'), change.click()])
         await picker.setFiles(file)
       }
       await choose({ name: 'avatar.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg/>') })
-      assert.equal(await page.locator('#driver-profile [role=alert]').textContent(), 'Chọn ảnh JPG, PNG hoặc WebP.')
+      assert.equal(await profile.getByRole('alert').textContent(), 'Chọn ảnh JPG, PNG hoặc WebP.')
       await choose({ name: 'avatar.webp', mimeType: 'image/webp', buffer: avatarPixel })
-      await page.locator('#driver-profile').getByText('Đã cập nhật ảnh đại diện.').waitFor()
-      const displayed = () => eventually(async () => assert.equal(await trigger.locator('img').evaluate(img => img.naturalWidth), 1))
+      await profile.getByText('Đã cập nhật ảnh đại diện.').waitFor()
+      const displayed = () => eventually(async () => assert.equal(await profile.locator('img').evaluate(img => img.naturalWidth), 1))
       await displayed()
       await noOverflow(page)
       await page.screenshot({ path: path.join(output, 'driver-profile-320.png') })
       await page.reload()
+      await driverTab(page, 'Hồ sơ').click()
       await displayed()
     } finally { await context.close() }
   })
+
   await check('keyboard skip link reaches main content', async () => {
     const { page, context } = await reviewPage()
     try {
@@ -436,27 +419,28 @@ try {
       assert.equal(await page.locator(':focus').getAttribute('id'), 'driver-main')
     } finally { await context.close() }
   })
-  await check('returning to the Driver app refreshes the list and announces a new assignment at 320px', async () => {
-    const { page, context, setExtraAssignment } = await reviewPage({ width: 320 })
+  await check('returning to the Driver app announces a pending offer at 320px', async () => {
+    const { page, context, setPendingOffer } = await reviewPage({ width: 320, query: '?automatic=1' })
     try {
-      const newOrder = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261203NEW001',
-        driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED' }
+      const newOffer = { offerId: 'c4de9ba8-7112-403c-aaa7-3e573d9b6740', shipmentId: shipmentFixture.id,
+        trackingNumber: shipmentFixture.trackingNumber, pickupAddress: shipmentFixture.pickupAddress, dropoffAddress: shipmentFixture.dropoffAddress,
+        status: 'PENDING', resolvedAt: null, serverNow: new Date().toISOString(), expiresAt: new Date(Date.now() + 30_000).toISOString() }
       const notice = page.getByRole('list', { name: 'Đơn mới được phân công' })
       await page.waitForLoadState('networkidle')
       assert.equal(await notice.count(), 0)
-      setExtraAssignment(newOrder)
+      setPendingOffer(newOffer)
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
       await contains(page, 'Bạn có 1 đơn mới được phân công.')
-      assert.equal(await notice.getByRole('link', { name: newOrder.trackingNumber }).getAttribute('href'), '/driver/shipments/' + newOrder.id)
-      await eventually(async () => assert.ok((await page.locator('.driver-shipment-list').innerText()).includes(newOrder.trackingNumber)))
+      const link = notice.getByRole('link', { name: newOffer.trackingNumber })
+      assert.equal(await link.getAttribute('href'), '/driver?view=pending&trackingNumber=' + newOffer.trackingNumber)
       await noOverflow(page)
       await page.screenshot({ path: path.join(output, 'new-driver-assignment-320.png'), fullPage: true })
-      await page.getByRole('button', { name: 'Đã xem thông báo' }).click()
+      await link.click()
+      await page.getByRole('heading', { name: newOffer.trackingNumber }).waitFor()
+      assert.equal(await driverTab(page, 'Đơn được gán').getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.waitForLoadState('networkidle')
       assert.equal(await notice.count(), 0)
-      await page.locator('.driver-shipment-list li').filter({ hasText: newOrder.trackingNumber }).getByRole('link').click()
-      await page.getByRole('heading', { name: newOrder.trackingNumber }).waitFor()
     } finally { await context.close() }
   })
   await check('eight-second cadence, acceptance, Stop and restart sequence', async () => {
@@ -728,7 +712,7 @@ try {
         await page.getByRole('button', { name: 'Tìm đơn', exact: true }).click()
         await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         assert.deepEqual(shipmentRequests.filter(item => item.path.startsWith('/v1/shipments/search')).at(-1), {
-          method: 'POST', path: '/v1/shipments/search?limit=20', body: { search: 'Nguoi nhan' },
+          method: 'POST', path: '/v1/shipments/search?limit=20&driverView=active', body: { search: 'Nguoi nhan' },
         })
         await noOverflow(page)
         await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click()
@@ -815,7 +799,7 @@ try {
       await eventually(() => assert.equal(sent.length, 1))
       assert.equal(sent[0].lat, 10.762622)
       assert.equal(sent[0].lng, 106.660172)
-      await page.getByRole('link', { name: 'Về đơn được phân công' }).click()
+      await page.getByRole('link', { name: 'Về trang chủ' }).click()
       await gpsStatus(page, 'Đang chia sẻ vị trí')
       assert.equal(await gps.isDisabled(), true)
       await page.getByRole('link', { name: /^Tiếp tục giao/ }).click()
@@ -834,19 +818,19 @@ try {
       hidePermissionsApi: true })
     try {
       await gpsStatus(page, 'Đang chia sẻ vị trí')
-      assert.equal(await page.locator('.driver-topbar').getByRole('button', { name: 'Thử lại định vị' }).count(), 0)
+      assert.equal(await page.locator('.driver-gps-feedback').getByRole('button', { name: 'Thử lại định vị' }).count(), 0)
       assert.equal(sent.length, 1)
       assert.equal(sent[0].lat, 10.762622)
       await noOverflow(page)
     } finally { await context.close() }
   })
-  await check('Driver retries GPS from the header after granting permission at 320px', async () => {
+  await check('Driver retries GPS after granting permission at 320px', async () => {
     const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
       geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 } })
     try {
-      const header = page.locator('.driver-topbar')
-      const retry = header.getByRole('button', { name: 'Thử lại định vị', exact: true })
-      await header.getByRole('alert').filter({ hasText: 'Chưa được cấp quyền vị trí' }).waitFor()
+      const feedback = page.locator('.driver-gps-feedback')
+      const retry = feedback.getByRole('button', { name: 'Thử lại định vị', exact: true })
+      await feedback.getByRole('alert').filter({ hasText: 'Chưa được cấp quyền vị trí' }).waitFor()
       await retry.waitFor()
       await noOverflow(page)
       assert.equal(sent.length, 0)
@@ -855,7 +839,7 @@ try {
       await gpsStatus(page, 'Đang chia sẻ vị trí')
       assert.equal(sent.length, 1)
       assert.equal(await retry.count(), 0)
-      assert.equal(await header.getByRole('button', { name: 'Chia sẻ GPS', exact: true }).isDisabled(), true)
+      assert.equal(await page.getByRole('button', { name: 'Chia sẻ GPS', exact: true }).isDisabled(), true)
     } finally { await context.close() }
   })
   for (const sharing of [false, true]) {
@@ -996,6 +980,8 @@ try {
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
     'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/src/api/endpoints/driver-avatar.ts',
+    'apps/web/src/api/endpoints/auto-dispatch.ts', 'apps/web/src/features/driver/DriverDispatchModes.tsx',
+    'apps/web/src/features/driver/DriverProfile.tsx',
     'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverShipmentDirections.tsx',

@@ -14,29 +14,23 @@ import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
 export function DriverShipments({ welcome }: { welcome?: { name: string; account: string } }) {
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const view = params.get('view') === 'pending' ? 'pending' : params.get('view') === 'history' ? 'history' : 'active'
   const trackingNumber = params.get('trackingNumber')
   const initialTrackingNumber = view === 'pending' && isTrackingNumber(trackingNumber) ? trackingNumber : ''
   const [todayRevision, setTodayRevision] = useState(0)
-  const today = useDriverToday(todayRevision)
+  const today = useDriverToday(todayRevision, view === 'active')
   return <>
-    {welcome && <DriverCompanion {...welcome} groups={today.groups} />}
+    {welcome && view === 'active' && <DriverCompanion {...welcome} groups={today.groups} />}
+    {view === 'history' && <>
+      <Link className="driver-back" to="/driver?view=profile"><span aria-hidden="true">←</span> Về hồ sơ</Link>
+      <h1 className="driver-page-heading">Lịch sử đơn hàng</h1>
+    </>}
     <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
     <div className="driver-panel-title">
       <span className="driver-glyph"><Icon name="box" /></span>
-      <h2 id="driver-shipments-title">Đơn hàng</h2>
+      <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : view === 'history' ? 'Đơn và lượt gán' : 'Đơn hàng'}</h2>
     </div>
-    <nav className="driver-order-tabs" aria-label="Nhóm đơn hàng">
-      {([['active', 'Đơn đang xử lý'], ['pending', 'Đơn được gán'], ['history', 'Lịch sử']] as const).map(([value, label]) =>
-        <button key={value} type="button" className={'btn ' + (view === value ? 'btn-primary' : 'btn-outline')}
-          aria-current={view === value ? 'page' : undefined} onClick={() => {
-            setParams(value === 'active' ? {} : { view: value })
-            if (value === 'active') setTodayRevision(revision => revision + 1)
-          }}>
-          {label}
-        </button>)}
-    </nav>
     <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber}
       today={today} refreshToday={() => setTodayRevision(value => value + 1)} />
   </section></>
@@ -173,7 +167,7 @@ function DriverShipmentList({ view, status, search, cursor, pageNumber, onPrevio
         <ShipmentStops shipment={item} />
         <div className="driver-card-foot">
           <p><strong>Người nhận:</strong> {item.recipientName}</p>
-          <Link className="btn btn-outline" to={'/driver/shipments/' + item.id}
+          <Link className="btn btn-outline" to={'/driver/shipments/' + item.id} state={{ fromHistory: view === 'history' }}
             aria-label={'Xem đơn ' + item.trackingNumber}>Xem đơn</Link>
         </div>
       </li>)}</ul>}

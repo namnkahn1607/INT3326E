@@ -195,7 +195,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(sendLocation).toHaveBeenCalledWith({ lat: 10.76, lng: 106.66, seq: 1,
       clientTimestamp: new Date().toISOString() }, expect.any(AbortSignal), 'driver-token')
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
-    await navigate('Về đơn được phân công')
+    await navigate('Về trang chủ')
     expect(gpsButton().disabled).toBe(true)
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
     await tick(7000)
@@ -456,7 +456,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
     expect(gpsButton().disabled).toBe(true)
     expect(locate).toHaveBeenCalledTimes(1)
-    await navigate('Về đơn được phân công')
+    await navigate('Về trang chủ')
     await navigate('Tiếp tục giao')
     await tick(8000)
     const late = locate.mock.calls.at(-1)![0]

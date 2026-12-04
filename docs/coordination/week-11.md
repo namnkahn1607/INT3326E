@@ -554,3 +554,14 @@ không nới timeout hoặc giảm assertion/số ca. Giữ cảnh báo bundle >
 OpenAPI giữ đủ 38 path cũ, thêm 19 path và xác minh 193 tham chiếu mở rộng.
 Chưa deploy, áp dụng SQL Cloud hoặc đổi IAM; DRIVER_TRUST_ENABLED vẫn tắt
 mặc định, cần migration/quyền trước khi bật.
+
+## Điều hướng cổng Driver ngày 04/12/2026
+
+- Thanh bên trái trên desktop và thanh đáy trên điện thoại, với Trang chủ ở
+  giữa. Vuốt ngang để đổi mục. Mục 1 và Mục 4 để dành cho nội dung sau.
+- Hồ sơ chứa Lịch sử đơn hàng và thông tin tài khoản. Nút GPS nằm dưới trái.
+  Ba chế độ nhận đơn nằm trong Đơn được gán, dùng API điều phối hiện có.
+- Đạt 65 kịch bản local với Edge và Auth/API giả lập, gồm bố cục ở 320, 375,
+  390 và 1440 px. `npm run check` đạt local với 1.913 test, 137 ca cần môi
+  trường riêng được bỏ qua. Chưa nghiệm thu Cloud hoặc điện thoại thật.
+  Tích hợp trực tiếp vào `develop1` theo yêu cầu trong phiên làm việc.

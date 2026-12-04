@@ -16,6 +16,9 @@ import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn() }))
 vi.mock('../../api/endpoints/driver-assignments', () => ({ getDriverAssignments: vi.fn(), respondToAssignment: vi.fn() }))
+vi.mock('../../api/endpoints/driver-avatar', () => ({
+  getDriverAvatar: async () => { throw new ApiError(404, 'RESOURCE_NOT_FOUND') }, replaceDriverAvatar: vi.fn(),
+}))
 vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 vi.mock('../../api/endpoints/pricing', () => ({ getShipmentPrice: async () => null }))
 const driver: UserProfile = { id: 'firebase-uid', displayName: 'An', email: 'an@example.test', role: 'DRIVER' }
@@ -61,6 +64,10 @@ function button(label: string) {
   return result
 }
 async function click(label: string) { await act(async () => button(label).click()) }
+async function openOrderHistory() {
+  await act(async () => node.querySelector<HTMLAnchorElement>('a[href="/driver?view=profile"]')!.click())
+  await act(async () => node.querySelector<HTMLAnchorElement>('#driver-profile a[href="/driver?view=history"]')!.click())
+}
 async function enterSearch(value: string) {
   await act(async () => {
     const input = node.querySelector<HTMLInputElement>('#driver-shipment-search')!
@@ -230,7 +237,7 @@ describe('Driver assigned shipments (mock API)', () => {
   })
   it('shows the server countdown, confirms the decision and displays both kinds of closed offers', async () => {
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage(firstOffer))
-    await mount('/driver?view=pending')
+    await mount('/driver?view=pending', driver, true)
     expect(node.querySelector('[role="timer"]')?.textContent).toBe('Còn 30 giây để phản hồi')
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage())
     await click('Chấp nhận')
@@ -239,7 +246,7 @@ describe('Driver assigned shipments (mock API)', () => {
     const closed = { ...firstOffer, pickupAddress: null, dropoffAddress: null, resolvedAt: firstOffer.expiresAt }
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage({ ...closed, status: 'EXPIRED' },
       { ...closed, status: 'REJECTED', offerId: 'bdbbd3f5-92b6-4085-9a3c-ec919d62a10b' }))
-    await click('Lịch sử')
+    await openOrderHistory()
     expect(node.textContent).toContain('Đã từ chối')
     expect(node.textContent).toContain('Hết thời gian phản hồi')
   })
@@ -256,7 +263,7 @@ describe('Driver assigned shipments (mock API)', () => {
         : cursor ? [overdue] : [undated, later]
       return { data, pagination: { limit, hasMore: nextCursor !== null, nextCursor } }
     })
-    await mount('/driver')
+    await mount('/driver', driver, true)
     expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: 'older-active', driverView: 'active' }, expect.any(AbortSignal))
     const today = node.querySelector('.driver-today')!
     expect([...today.querySelectorAll('h4')].map(heading => heading.textContent)).toEqual(['Đang giao', 'Chờ lấy hàng'])
@@ -267,7 +274,7 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(today.textContent).toContain('Chưa có hạn giao')
     expect(today.textContent).not.toContain(delivered.trackingNumber)
     vi.mocked(getShipments).mockClear()
-    await click('Lịch sử')
+    await openOrderHistory()
     await act(async () => {
       const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
       select.value = 'DELIVERED'; select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -276,6 +283,11 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
     expect(node.querySelector('.driver-today')).toBeNull()
     expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(delivered.trackingNumber)
+    vi.mocked(getShipmentById).mockResolvedValue(delivered)
+    await act(async () => node.querySelector<HTMLAnchorElement>('.driver-shipment-list a')!.click())
+    expect(node.querySelector('.driver-back')?.textContent).toContain('Về lịch sử đơn hàng')
+    await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
+    expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử đơn hàng')
   })
   it('keeps history available when an active group fails and reloads both with the existing refresh', async () => {
     const read = vi.mocked(getShipments)
