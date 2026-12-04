@@ -1,5 +1,18 @@
 # Danh sách tính năng và trạng thái
 
+## Trang lịch sử đơn hàng Driver — 04/12/2026
+
+Menu ảnh đại diện mở **Lịch sử đơn hàng** tại `/driver/history`, gồm đơn đã
+kết thúc và lượt gán đã đóng. Tổng quan có hai tab **Đơn đang xử lý** và
+**Đơn chờ xử lý**. Đường dẫn cũ `/driver?view=history` chuyển sang trang mới.
+
+`npm run check` local trên nhánh PR vào `develop1` đạt 1.815 test, bỏ qua 137 ca
+cần môi trường riêng.
+Kiểm Edge với Auth/API giả lập ở 320, 390 và 1440 px. Cả ba ca mở lịch sử bằng
+bàn phím, vào chi tiết và quay lại đều đạt. Ca bố cục thanh đầu trang ở 320 px
+của bộ kiểm tra trình duyệt cũng thất bại trên bản gốc. Chưa kiểm Cloud.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md#lịch-sử-đơn-hàng).
+
 ## Customer và khóa phiên Driver — nhánh riêng 04/12/2026
 
 `tuan-customer-session-fixes` sửa tìm tên/SĐT, overview toàn bộ đơn active,
@@ -44,7 +57,7 @@ giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS
 
 ## Driver phản hồi đề nghị phân công — 04/12/2026
 
-Cổng Driver có **Đơn đang xử lý**, **Đơn được gán** và **Lịch sử**. Cổng Admin
+Cổng Driver có **Đơn đang xử lý**, **Đơn chờ xử lý** và trang **Lịch sử đơn hàng**. Cổng Admin
 gửi đề nghị thủ công cùng luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
 Driver có 30 giây theo giờ máy chủ để nhận hoặc từ chối. Lịch sử phân biệt
 **Đã từ chối** và **Hết thời gian phản hồi**.

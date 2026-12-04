@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useOutletContext, useParams } from 'react-router'
+import { Link, useLocation, useOutletContext, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { deliverShipment, failShipment, getShipmentById, normalizeDeliveryNotes, normalizeFailureReason, pickupShipment } from '../../api/endpoints/shipments'
 import { ShipmentLifecycleDetails } from '../../components/shipment/ShipmentLifecycleDetails'
@@ -25,6 +25,7 @@ export function DriverShipmentDetailPage() {
 }
 
 function DriverShipmentDetail({ id }: { id: string }) {
+  const fromHistory = useLocation().state?.fromHistory === true
   const { observeShipment, getDirectionsOrigin } = useOutletContext<DriverGpsOutlet | null>() ?? {}
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
@@ -126,7 +127,9 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const actionable = pickup || shipment?.status === 'PICKED_UP'
   const label = pickup ? 'Xác nhận đã lấy hàng' : failure ? 'Xác nhận giao thất bại' : 'Xác nhận giao thành công'
   return <div className="driver-dashboard driver-detail-layout">
-    <Link className="driver-back" to="/driver">← Về đơn được phân công</Link>
+    <Link className="driver-back" to={fromHistory ? '/driver/history' : '/driver'}>
+      {fromHistory ? '← Về lịch sử đơn hàng' : '← Về đơn được phân công'}
+    </Link>
     <section className="driver-panel driver-shipment-detail" aria-busy={busy} aria-labelledby="driver-detail-title">
       <h1 id="driver-detail-title">Chi tiết đơn tài xế</h1>
       {phase === 'loading' && <p role="status">Đang tải chi tiết đơn…</p>}

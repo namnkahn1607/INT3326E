@@ -121,6 +121,9 @@ function DriverAccount({ user, theme, changeTheme }: { user: UserProfile; theme:
         <p>JPG, PNG hoặc WebP · tối đa 2 MB</p>
         {upload && <p role={upload.kind === 'error' ? 'alert' : 'status'}>{upload.message}</p>}
       </div>
+      <Link className="driver-history-link" to="/driver/history" onClick={() => menu.current?.hidePopover?.()}>
+        <Icon name="clock" /> Lịch sử đơn hàng
+      </Link>
       <div className="driver-theme-options" role="group" aria-label="Chế độ giao diện">
         <span>Giao diện</span>
         {themes.map(value => {

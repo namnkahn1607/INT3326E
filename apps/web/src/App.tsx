@@ -33,6 +33,7 @@ const AdminLiveMapPage = lazy(() => import('./features/admin/AdminLiveMapPage').
 import { DriverPlaceholderPage } from './features/driver'
 import { DriverGpsSession } from './features/driver/DriverGpsSession'
 import { DriverShipmentDetailPage } from './features/driver/DriverShipmentDetailPage'
+import { DriverHistoryPage } from './features/driver/DriverShipments'
 
 function CustomerHistoryRedirect() {
   const { search } = useLocation()
@@ -75,6 +76,7 @@ export default function App() {
       <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverGpsSession /></ProtectedRoute>}>
         <Route element={<DriverLayout />}>
           <Route index element={<DriverPlaceholderPage />} />
+          <Route path="history" element={<DriverHistoryPage />} />
           <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
