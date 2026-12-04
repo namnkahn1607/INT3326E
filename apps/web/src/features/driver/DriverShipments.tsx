@@ -8,6 +8,7 @@ import type { ShipmentResponse } from '../../types/shipment-api'
 import { characterCount, formatDateTime } from '../../utils'
 import { DriverGreeting } from './DriverGreeting'
 import { DriverAssignmentList } from './DriverAssignmentList'
+import { DriverOrderCard } from './DriverOrderCard'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
@@ -130,29 +131,21 @@ async function readActiveShipments(query: ShipmentQuery, signal: AbortSignal) {
 }
 
 function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {
-  const pickupAddress = shipment.pickupAddress?.trim() || '...'
-  const dropoffAddress = shipment.dropoffAddress?.trim() || '...'
   const recipientName = shipment.recipientName?.trim() || '...'
   const action = fromHistory ? 'Xem đơn' : shipment.status === 'PICKED_UP' ? 'Tiếp tục giao' : 'Xem đơn lấy hàng'
-  return <li>
-    <div className="driver-card-heading">
-      <h3 translate="no">{shipment.trackingNumber}</h3><StatusBadge status={shipment.status} />
+  return <DriverOrderCard order={shipment} status={<StatusBadge status={shipment.status} />}>
+    <div className="driver-card-details">
+      <p className="driver-card-recipient" title={recipientName}><strong>Người nhận:</strong> {recipientName}</p>
+      <p><strong>Hạn giao:</strong> {shipment.expectedDeliveryAt
+        ? <time dateTime={shipment.expectedDeliveryAt}>{formatDateTime(shipment.expectedDeliveryAt)}</time>
+        : '...'}</p>
     </div>
-    <dl className="driver-stops">
-      <div><dt>Lấy hàng</dt><dd className="driver-card-address" title={pickupAddress}>{pickupAddress}</dd></div>
-      <div><dt>Giao hàng</dt><dd className="driver-card-address" title={dropoffAddress}>{dropoffAddress}</dd></div>
-    </dl>
-    <div className="driver-card-foot">
-      <div className="driver-card-details">
-        <p className="driver-card-recipient" title={recipientName}><strong>Người nhận:</strong> {recipientName}</p>
-        <p><strong>Hạn giao:</strong> {shipment.expectedDeliveryAt
-          ? <time dateTime={shipment.expectedDeliveryAt}>{formatDateTime(shipment.expectedDeliveryAt)}</time>
-          : '...'}{shipment.isLate && <span className="driver-card-late">Quá hạn</span>}</p>
-      </div>
+    <div className="driver-card-actions">
       <Link className="btn btn-outline" to={'/driver/shipments/' + shipment.id} state={{ fromHistory }}
         aria-label={action + ' ' + shipment.trackingNumber}>{action}</Link>
+      {shipment.isLate && <span className="driver-card-late">Quá hạn</span>}
     </div>
-  </li>
+  </DriverOrderCard>
 }
 
 function DriverShipmentList({ view, status, search, cursor, historyPageNumber, onPrevious, onNext, onRetry }: {

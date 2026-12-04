@@ -112,9 +112,12 @@ và nội dung đã nhập.
 - Đơn đang giao đứng trước đơn chờ lấy. Trong từng trạng thái, hạn giao sớm
   đứng trước, đơn thiếu hạn giao xếp cuối. Nhãn **Quá hạn** theo cờ `isLate`
   từ API. Bấm **Tiếp tục giao** hoặc **Xem đơn lấy hàng** để mở chi tiết.
-- Trang chủ và Lịch sử đơn hàng dùng chung mẫu thẻ với mã, trạng thái, điểm
-  lấy, điểm giao, người nhận và hạn giao. Giá trị trống hiển thị `...`. Địa
-  chỉ và tên quá dài được rút gọn trên thẻ và xem đầy đủ trong chi tiết đơn.
+- Trang chủ, Đơn được gán và Lịch sử đơn hàng dùng chung khung, cột và cách đặt
+  mã vận đơn, trạng thái, điểm lấy/giao. Trên desktop, một đơn chiếm một cột.
+  Trên điện thoại, thẻ chiếm chiều rộng danh sách.
+- Người nhận, hạn giao và nút mở đơn thẳng hàng giữa các thẻ đơn. Giá trị trống
+  hiển thị `...`. Địa chỉ và tên quá dài được rút gọn trên thẻ và xem đầy đủ
+  trong chi tiết đơn. Đề nghị đang chờ có cước và nút phản hồi ngay trên thẻ.
 
 ## Xem đường đến điểm giao
 

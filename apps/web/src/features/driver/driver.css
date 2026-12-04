@@ -236,7 +236,7 @@
   --status-line: var(--driver-line);
 }
 
-.driver-shell .status-badge[data-status='ASSIGNED'] {
+.driver-shell .status-badge:is([data-status='ASSIGNED'], .driver-offer-status[data-status='PENDING']) {
   --status-color: light-dark(#78480b, #ffd58f);
   --status-bg: light-dark(#fff1d6, #433322);
   --status-line: light-dark(#f0d3a1, #684c2c);
@@ -258,6 +258,12 @@
   --status-color: var(--driver-danger);
   --status-bg: var(--driver-danger-bg);
   --status-line: transparent;
+}
+
+.driver-offer-status {
+  color: var(--status-color, var(--driver-muted));
+  background: var(--status-bg, var(--driver-bg));
+  border: 1px solid var(--status-line, var(--driver-line));
 }
 
 .driver-main { width: 100%; max-width: 1320px; min-width: 0; margin-inline: auto; }
@@ -355,7 +361,7 @@
 .driver-list-message, .driver-list-count { color: var(--driver-muted); font-size: .875rem; }
 .driver-list-message { padding: 16px; border: 1px dashed var(--driver-control-line); border-radius: 10px; }
 .driver-list-message .btn { margin-top: 8px; }
-.driver-card-heading, .driver-card-foot, .driver-detail-identity {
+.driver-detail-identity {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -390,29 +396,30 @@
 .driver-stops dd, .driver-detail-fields dd { margin: 3px 0 0; font-size: .9375rem; line-height: 1.45; }
 .driver-shipment-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 275px), 1fr));
   gap: 12px;
   list-style: none;
   margin: 10px 0 16px;
   padding: 0;
 }
 
-.driver-shipment-list li { display: flex; flex-direction: column; min-width: 0; padding: 15px; border: 1px solid var(--driver-line); border-radius: 12px; }
+.driver-shipment-list > li { display: flex; flex-direction: column; min-width: 0; padding: 15px; border: 1px solid var(--driver-line); border-radius: 12px; }
+.driver-card-heading { display: grid; justify-items: start; gap: 8px; overflow-wrap: anywhere; }
 .driver-shipment-list .driver-stops { padding-block: 15px; }
-.driver-card-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--driver-line); }
+.driver-card-foot { display: grid; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--driver-line); }
 .driver-card-foot p { color: var(--driver-muted); font-size: .875rem; }
-.driver-card-details { min-width: 0; }
+.driver-card-foot > .shipment-price-card { margin-block: 0; }
+.driver-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .driver-card-address, .driver-card-recipient {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  min-block-size: 2lh;
   overflow: hidden;
   overflow-wrap: anywhere;
 }
 
 .driver-card-late {
-  display: inline-block;
-  margin-inline-start: 8px;
   padding: 2px 7px;
   border-radius: 8px;
   background: var(--driver-danger-bg);

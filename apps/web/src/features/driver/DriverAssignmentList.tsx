@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { getDriverAssignments, type AssignmentView, type DriverAssignment } from '../../api/endpoints/driver-assignments'
+import { ShipmentPriceDetails } from '../../components/shipment/ShipmentPriceDetails'
 import { formatDateTime } from '../../utils'
 import { DriverAssignmentActions } from './DriverAssignmentActions'
+import { DriverOrderCard } from './DriverOrderCard'
 import { watchDriverResume } from './driver-resume'
 import { driverShipmentError } from './driver-shipment-error'
 
 const labels = {
+  PENDING: 'Chờ phản hồi',
   REJECTED: 'Đã từ chối',
   EXPIRED: 'Hết thời gian phản hồi',
   CANCELLED: 'Đề nghị đã hủy',
@@ -50,15 +53,12 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
     {page?.data.length === 0 && <p className="driver-list-message">
       {view === 'pending' ? 'Không có đơn chờ phản hồi.' : 'Không có lượt gán đã kết thúc.'}
     </p>}
-    {page && page.data.length > 0 && <ul className="driver-shipment-list">{page.data.map(assignment => <li key={assignment.offerId}>
-      <div className="driver-card-heading"><h3 translate="no">{assignment.trackingNumber}</h3>
-        {assignment.status !== 'PENDING' && <span>{labels[assignment.status]}</span>}
-      </div>
+    {page && page.data.length > 0 && <ul className="driver-shipment-list">{page.data.map(assignment => <DriverOrderCard
+      key={assignment.offerId} order={assignment} showStops={assignment.status === 'PENDING'}
+      status={<span className="status-badge driver-offer-status" data-status={assignment.status}>
+        <i aria-hidden="true" />{labels[assignment.status]}
+      </span>}>
       {assignment.status === 'PENDING' ? <>
-        <dl className="driver-stops">
-          <div><dt>Lấy hàng</dt><dd>{assignment.pickupAddress}</dd></div>
-          <div><dt>Giao hàng</dt><dd>{assignment.dropoffAddress}</dd></div>
-        </dl>
         <ShipmentPriceDetails key={assignment.offerId} shipmentId={assignment.shipmentId} />
         <DriverAssignmentActions assignment={assignment} onResolved={decision => {
           setPage(current => current && { ...current, data: current.data.filter(item => item.offerId !== assignment.offerId) })
@@ -67,7 +67,7 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
           setReload(value => value + 1)
         }} />
       </> : assignment.resolvedAt && <time dateTime={assignment.resolvedAt}>{formatDateTime(assignment.resolvedAt)}</time>}
-    </li>)}</ul>}
+    </DriverOrderCard>)}</ul>}
     {page && (cursors.length > 1 || page.nextCursor) && <nav className="driver-shipment-actions" aria-label="Phân trang lượt gán">
       <button type="button" className="btn btn-outline" disabled={cursors.length === 1}
         onClick={() => { setPage(null); setCursors(items => items.slice(0, -1)) }}>Trang trước</button>
@@ -77,4 +77,3 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
     </nav>}
   </>
 }
-import { ShipmentPriceDetails } from '../../components/shipment/ShipmentPriceDetails'

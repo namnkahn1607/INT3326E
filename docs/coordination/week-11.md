@@ -583,3 +583,15 @@ mặc định, cần migration/quyền trước khi bật.
   1440 px. Chưa nghiệm thu Cloud hoặc trên thiết bị thật.
 - `npm run check` đạt local với 1.915 test và 137 ca cần môi trường riêng
   được bỏ qua. Đích tích hợp trực tiếp là `develop1` theo yêu cầu.
+
+### Căn lại bố cục thẻ Driver
+
+- Dùng chung khung thẻ cho Trang chủ, Đơn được gán và Lịch sử đơn hàng. Lưới
+  giữ kích thước cột khi chỉ có một đơn. Vị trí người nhận, hạn giao và nút
+  mở đơn được căn đều khi địa chỉ hoặc tên dài và khi có nhãn Quá hạn.
+- Đạt 73 test Driver và 5 kịch bản Edge local với Auth/API giả lập ở 320, 390,
+  1440 và 1860 px, gồm một thẻ Trang chủ, nhiều thẻ Lịch sử và đề nghị có nút
+  phản hồi. Bộ Edge đầy đủ hết thời gian chờ ở ca vuốt sang Mục 4 trên cả
+  bản gốc lẫn bản sửa. Chưa nghiệm thu trên Cloud hoặc thiết bị thật.
+- `npm run check` đạt local với 1.915 test và 137 ca cần môi trường riêng
+  được bỏ qua. Tích hợp trực tiếp vào `develop1` theo yêu cầu.

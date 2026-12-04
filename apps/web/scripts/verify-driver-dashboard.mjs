@@ -107,7 +107,7 @@ createRoot(document.getElementById('root')).render(<StrictMode><Review /></Stric
 
 async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation,
   permissions = [], hidePermissionsApi = false, clockStart = new Date(), timezoneId, reducedMotion = 'reduce',
-  extraShipment = null } = {}) {
+  extraShipment = null, historyShipments = [] } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 768, reducedMotion, serviceWorkers: 'block',
     geolocation, permissions, timezoneId })
   if (hidePermissionsApi) {
@@ -173,7 +173,7 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       const statusFilter = url.searchParams.get('status')
       const view = url.searchParams.get('driverView')
       const allowed = view === 'active' ? ['ASSIGNED', 'PICKED_UP'] : view === 'history' ? ['DELIVERED', 'DELIVERY_FAILED'] : null
-      const shipments = (extraAssignment ? [extraAssignment, currentShipment] : [currentShipment])
+      const shipments = [...(extraAssignment ? [extraAssignment] : []), currentShipment, ...historyShipments]
         .filter(item => (!statusFilter || item.status === statusFilter) && (!allowed || allowed.includes(item.status)))
       let status = 200
       let body
@@ -442,6 +442,11 @@ try {
       await page.screenshot({ path: path.join(output, 'new-driver-assignment-320.png'), fullPage: true })
       await link.click()
       await page.getByRole('heading', { name: newOffer.trackingNumber }).waitFor()
+      const card = page.locator('.driver-shipment-list > li')
+      assert.equal(await card.locator('.driver-card-heading .status-badge').textContent(), 'Chờ phản hồi')
+      assert.equal(await card.locator('.driver-card-address').first().textContent(), newOffer.pickupAddress)
+      await card.locator('.driver-card-foot').getByRole('button', { name: 'Chấp nhận' }).waitFor()
+      await noOverflow(page)
       assert.equal(await driverTab(page, 'Đơn được gán').getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.waitForLoadState('networkidle')
@@ -703,12 +708,20 @@ try {
       } finally { await context.close() }
     })
   }
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 1440, 1860]) {
     await check(`shared active and history card layout and shipment detail ${width}px`, async () => {
       const completed = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261018ABC235',
         driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'DELIVERED', pickupAddress: '', recipientName: '',
         dropoffAddress: 'Địa chỉ giao cần đọc đầy đủ trong chi tiết đơn. '.repeat(15).trim() }
-      const { page, context, shipmentRequests } = await reviewPage({ width, extraShipment: completed })
+      const overdue = { ...completed, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAY', trackingNumber: 'PF20261018ABC236',
+        pickupAddress: completed.dropoffAddress, dropoffAddress: '1 Cầu Giấy', recipientName: 'Nguyễn Thị Minh Anh '.repeat(3).trim(),
+        expectedDeliveryAt: '2026-12-01T09:00:00.000Z', isLate: true }
+      const short = { ...completed, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAZ', trackingNumber: 'PF20261018ABC237',
+        pickupAddress: '1 Cầu Giấy', dropoffAddress: '144 Xuân Thủy', recipientName: 'Anh' }
+      const failed = { ...short, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FB0', trackingNumber: 'PF20261018ABC238',
+        status: 'DELIVERY_FAILED', failureReason: 'Không liên hệ được', failedByRole: 'DRIVER', failedByUserId: completed.driverId }
+      const { page, context, shipmentRequests } = await reviewPage({ width, extraShipment: completed,
+        historyShipments: [overdue, short, failed] })
       try {
         await contains(page, shipmentFixture.trackingNumber)
         const search = page.getByRole('searchbox', { name: 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận' })
@@ -717,6 +730,9 @@ try {
         assert.equal(await card.count(), 1)
         assert.equal(await page.getByRole('heading', { name: 'Việc hôm nay' }).count(), 0)
         const activeWidth = (await card.boundingBox()).width
+        const listWidth = (await list.boundingBox()).width
+        if (width >= 1440) assert.ok(activeWidth < listWidth / 2, 'a single order occupies one desktop column')
+        else assert.equal(activeWidth, listWidth, 'the mobile column fills the list')
         await search.fill('không có đơn khớp')
         await search.press('Enter')
         await contains(page, 'Không tìm thấy đơn khớp với từ khóa')
@@ -734,14 +750,34 @@ try {
         await page.screenshot({ path: path.join(output, `shipments-${width}.png`), fullPage: true })
         await driverTab(page, 'Hồ sơ').click()
         await page.getByRole('link', { name: 'Lịch sử đơn hàng' }).click()
-        await card.getByRole('heading', { name: completed.trackingNumber }).waitFor()
-        assert.equal((await card.boundingBox()).width, activeWidth)
-        assert.equal(await card.locator('dd').first().textContent(), '...')
-        assert.equal(await card.locator('.driver-card-recipient').textContent(), 'Người nhận: ...')
-        const longAddress = card.locator('dd').last()
+        const completedCard = card.filter({ has: page.getByRole('heading', { name: completed.trackingNumber }) })
+        await completedCard.waitFor()
+        assert.equal(await card.count(), 4)
+        const layout = await card.evaluateAll(cards => cards.map(item => {
+          const box = item.getBoundingClientRect()
+          const offsets = ['.status-badge', '.driver-stops > div:first-child', '.driver-stops > div:last-child',
+            '.driver-card-foot', '.driver-card-recipient', '.driver-card-details p:nth-child(2)',
+            '.driver-card-foot a'].map(selector => item.querySelector(selector).getBoundingClientRect().top - box.top)
+          return { width: box.width, height: box.height, offsets }
+        }))
+        assert.equal(layout[0].width, activeWidth)
+        for (const item of layout) {
+          assert.ok(Math.abs(item.width - activeWidth) < 1)
+          assert.equal(item.height, layout[0].height)
+          assert.deepEqual(item.offsets, layout[0].offsets)
+        }
+        if (width === 1860) {
+          const tops = await card.evaluateAll(cards => cards.map(item => item.getBoundingClientRect().top))
+          assert.equal(new Set(tops).size, 1, 'all four cards fit on the same row')
+        }
+        assert.equal(await completedCard.locator('dd').first().textContent(), '...')
+        assert.equal(await completedCard.locator('.driver-card-recipient').textContent(), 'Người nhận: ...')
+        assert.equal(await card.locator('.driver-card-late').textContent(), 'Quá hạn')
+        const longAddress = completedCard.locator('dd').last()
         assert.equal(await longAddress.getAttribute('title'), completed.dropoffAddress)
         assert.ok(await longAddress.evaluate(element => element.scrollHeight > element.clientHeight))
         await noOverflow(page)
+        await page.screenshot({ path: path.join(output, `shipment-history-${width}.png`), fullPage: true })
         await driverTab(page, 'Trang chủ').click()
         await page.getByRole('link', { name: 'Xem đơn lấy hàng ' + shipmentFixture.trackingNumber, exact: true }).click()
         await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).waitFor()
@@ -1006,7 +1042,8 @@ try {
     'apps/web/src/api/endpoints/auto-dispatch.ts', 'apps/web/src/features/driver/DriverDispatchModes.tsx',
     'apps/web/src/features/driver/DriverProfile.tsx',
     'apps/web/scripts/verify-driver-dashboard.mjs',
-    'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
+    'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverOrderCard.tsx',
+    'apps/web/src/features/driver/DriverAssignmentList.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverShipmentDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>

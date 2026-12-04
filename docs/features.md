@@ -11,6 +11,13 @@ bỏ qua. Kiểm riêng đạt 100/100 test Driver, 26/26 ca tích hợp Nest/PG
 65/65 kịch bản Edge với Auth/API giả lập. Chưa nghiệm thu trên Cloud.
 [Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
+Trang chủ, Đơn được gán và Lịch sử đơn hàng dùng chung khung thẻ Driver.
+Một đơn trên desktop chiếm một cột. Các thẻ đơn đặt mã, trạng thái, điểm lấy/giao,
+người nhận, hạn giao và nút mở đơn ở cùng vị trí dù nội dung dài ngắn khác nhau.
+Đã kiểm bố cục local trên Edge từ 320 đến 1860 px với Auth/API giả lập.
+`npm run check` của bản căn lại thẻ cũng đạt 1.915 test, bỏ qua 137 ca cần
+môi trường riêng. Chưa nghiệm thu trên Cloud.
+
 ## Điều hướng cổng Driver — 04/12/2026
 
 Driver dùng thanh bên trái trên desktop và thanh đáy trên điện thoại. Có thể
