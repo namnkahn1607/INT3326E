@@ -1,5 +1,15 @@
 # Danh sách tính năng và trạng thái
 
+## Đăng nhập Driver khi dùng API cũ — 04/12/2026
+
+Web xác minh tài xế qua `/auth/me` rồi cho đăng nhập nếu API xác nhận chưa có
+endpoint phiên (`404 RESOURCE_NOT_FOUND`). Khi CORS chặn `X-Driver-Session`, web
+kiểm lại endpoint bằng Bearer token. Các lỗi khác vẫn chặn đăng nhập.
+Kiểm local 48 ca auth với fixture và `npm run check` đạt (137 ca môi trường riêng
+bỏ qua). Đã đối chiếu CORS và 404 trên API Cloud đang cấu hình cho web local.
+Chưa kiểm đăng nhập Cloud với tài khoản thật.
+[Luồng phiên Driver](features/customer-session-fixes.md#một-phiên-driver).
+
 ## Customer và khóa phiên Driver — nhánh riêng 04/12/2026
 
 `tuan-customer-session-fixes` sửa tìm tên/SĐT, overview toàn bộ đơn active,
