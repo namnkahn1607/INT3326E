@@ -8,10 +8,12 @@ Thêm khóa phiên Driver phía API/web, không đổi luồng avatar/minh chứ
 khác. Các test phần việc đã chạy local; kết quả gate tổng thể ghi ở
 [bàn giao](features/customer-session-fixes.md). Chưa deploy/kiểm Cloud.
 Khóa Driver chỉ có hiệu lực trên API sau migration 006, cấp quyền SQL và bật
-`DRIVER_SINGLE_SESSION_ENABLED=true`; mặc định chưa bật để rollout có kiểm soát.
+`DRIVER_SINGLE_SESSION_ENABLED=true`; cả cờ này và `AUTO_DISPATCH_ENABLED` nay
+mặc định true theo yêu cầu merge develop1. Cần migration/quyền trước khi deploy.
 
-Gate cuối `npm run check` đạt local: 1813 test đạt, 137 ca môi trường riêng skipped;
+Gate trước đổi mặc định runtime `npm run check` đạt local: 1813 test đạt, 137 ca môi trường riêng skipped;
 lint/typecheck/build đạt. Tích hợp SQL/HTTP: 23 ca cũ và 3 ca Customer mới đã kiểm.
+Sau đổi runtime: 90 test API liên quan, 6 ca tích hợp và typecheck/build API/lint đạt.
 
 ## Tích hợp auth và PR Driver #97–#105 — 04/12/2026
 

@@ -42,7 +42,7 @@
     },
     {
       "name": "Automatic dispatch",
-      "description": "Opt-in deterministic dispatch with a single offer/decision pipeline. Requires migration 003 and AUTO_DISPATCH_ENABLED; Driver UI/GPS integration is a separate handoff."
+      "description": "Admin-controlled deterministic dispatch with a single offer/decision pipeline. Requires migration 003; AUTO_DISPATCH_ENABLED defaults to true; Driver UI/GPS integration is a separate handoff."
     },
     {
       "name": "Customer Account",
@@ -2608,7 +2608,7 @@
           "Auth"
         ],
         "summary": "Claim or resume the authenticated Driver session; first unexpired owner wins",
-        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql and DRIVER_SINGLE_SESSION_ENABLED=true. Other Driver business endpoints require the same session header after Firebase and role checks.",
+        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql; DRIVER_SINGLE_SESSION_ENABLED defaults to true and explicit false disables enforcement. Other Driver business endpoints require the same session header after Firebase and role checks.",
         "security": [
           {
             "BearerAuth": []
@@ -2683,7 +2683,7 @@
           "Auth"
         ],
         "summary": "Renew the owning Driver session without claiming an expired session",
-        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql and DRIVER_SINGLE_SESSION_ENABLED=true. Other Driver business endpoints require the same session header after Firebase and role checks.",
+        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql; DRIVER_SINGLE_SESSION_ENABLED defaults to true and explicit false disables enforcement. Other Driver business endpoints require the same session header after Firebase and role checks.",
         "security": [
           {
             "BearerAuth": []
@@ -2758,7 +2758,7 @@
           "Auth"
         ],
         "summary": "Release only the matching Driver session",
-        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql and DRIVER_SINGLE_SESSION_ENABLED=true. Other Driver business endpoints require the same session header after Firebase and role checks.",
+        "description": "DRIVER only. No request body or query parameters. Lease TTL 120 seconds; heartbeat every 30 seconds. Requires migration 006-driver-auth-sessions.sql; DRIVER_SINGLE_SESSION_ENABLED defaults to true and explicit false disables enforcement. Other Driver business endpoints require the same session header after Firebase and role checks.",
         "security": [
           {
             "BearerAuth": []

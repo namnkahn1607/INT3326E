@@ -8,8 +8,8 @@ export const DRIVER_SINGLE_SESSION_ENABLED = Symbol('DRIVER_SINGLE_SESSION_ENABL
 export const driverSessionEnabledProvider = {
   provide: DRIVER_SINGLE_SESSION_ENABLED,
   useFactory: () => {
-    const value = process.env.DRIVER_SINGLE_SESSION_ENABLED;
-    if (value !== undefined && value !== 'true' && value !== 'false') throw new Error('DRIVER_SINGLE_SESSION_ENABLED must be true or false');
+    const value = process.env.DRIVER_SINGLE_SESSION_ENABLED ?? 'true';
+    if (value !== 'true' && value !== 'false') throw new Error('DRIVER_SINGLE_SESSION_ENABLED must be true or false');
     return value === 'true';
   },
 };

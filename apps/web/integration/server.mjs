@@ -11,6 +11,7 @@ const { configureApp } = requireApi('./dist/config/app.config.js')
 const { FIREBASE_AUTH } = requireApi('./dist/modules/auth/providers/firebase-auth.provider.js')
 const { USER_DATABASE } = requireApi('./dist/modules/users/user-database.provider.js')
 const { AUTO_DISPATCH_RUNTIME, AutoDispatchService } = requireApi('./dist/modules/auto-dispatch/auto-dispatch.service.js')
+const { DRIVER_SINGLE_SESSION_ENABLED } = requireApi('./dist/modules/driver-sessions/driver-sessions.service.js')
 
 export const userId = n => 'usr_' + String(n).padStart(26, '0')
 const users = {
@@ -78,7 +79,8 @@ export async function startServer(autoDispatch = false) {
           : { disabled: false, customClaims: { role: claims(uid).role } },
         setCustomUserClaims: async (uid, value) => { if (uid !== registrationUid) throw new Error('Unexpected registration identity'); registrationClaims = value },
       }).overrideProvider(USER_DATABASE).useValue(adapter)
-      .overrideProvider(AUTO_DISPATCH_RUNTIME).useValue(autoDispatch).compile()
+      .overrideProvider(AUTO_DISPATCH_RUNTIME).useValue(autoDispatch)
+      .overrideProvider(DRIVER_SINGLE_SESSION_ENABLED).useValue(false).compile()
     app = module.createNestApplication({ logger: false })
     configureApp(app)
     await app.listen(0, '127.0.0.1')

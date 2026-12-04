@@ -68,9 +68,11 @@ Web Locks dùng credential mới mỗi lần tải trang, cần chờ TTL khi re
 
 1. Chạy `packages/database/sql/006-driver-auth-sessions.sql` sau 001 bằng schema owner.
 2. Cấp SELECT/INSERT/UPDATE/DELETE bảng `driver_auth_sessions` cho role SQL của API.
-3. Deploy API mới và web mới; API khai báo `DRIVER_SINGLE_SESSION_ENABLED=true`
-   sau khi migration/quyền đã sẵn sàng. Mặc định false để rollout có kiểm soát;
-   khi false, endpoint trả `enforced:false`, chưa khóa đăng nhập đồng thời.
+3. Chạy migration/cấp quyền trước khi deploy API mới và web mới.
+   `DRIVER_SINGLE_SESSION_ENABLED` và `AUTO_DISPATCH_ENABLED` mặc định `true`;
+   `.env.example` cũng khai báo rõ cả hai. Biến môi trường đã đặt `false` vẫn
+   ghi đè mặc định và cần đổi thành `true` khi deploy. Khai báo `false` chỉ dùng
+   để chủ động tắt runtime; khi tắt phiên, endpoint trả `enforced:false`.
 4. Kiểm hai trình duyệt đăng nhập cùng Driver, logout, reload và chờ hết hạn.
 
 API: POST/PATCH `/v1/auth/driver-session` không body/query, header credential,
@@ -85,7 +87,8 @@ phiên vào Git. Web mới cần API có endpoint phiên trước khi triển kh
 
 ## Kết quả kiểm tra rộng — 04/12/2026
 
-`npm run check` kết thúc exit 0 trên nhánh này, môi trường local:
+Trước khi đổi mặc định runtime, `npm run check` kết thúc exit 0 trên nhánh này,
+môi trường local:
 
 | Phần | Đạt | Bỏ qua do môi trường |
 | --- | ---: | ---: |
@@ -113,3 +116,14 @@ Khi flag tắt, không giữ Web Lock của tab.
 Log local (không commit): `.full-check-customer-session-final.log`,
 `.customer-session-integration.log`, `.customer-session-integration-retry.log`.
 Chưa nghiệm thu Cloud, chưa áp dụng migration, đổi secret/IAM hoặc bật Cloud SQL.
+
+Theo yêu cầu merge develop1, hai runtime được đổi mặc định thành true. Fixture
+nghiệp vụ cũ khai báo false rõ ràng để không chạy scanner hoặc đòi bảng/credential
+phiên ngoài phạm vi; các bộ test phân công/phiên bật provider thật, và test cấu
+hình kiểm mặc định true, true/false ghi đè và từ chối giá trị sai. Policy tự gán
+trong SQL giữ quyền bật/tắt của Admin, không tự bật policy hay sửa dữ liệu Cloud.
+
+Sau thay đổi runtime: 90 test API liên quan và 6 ca tích hợp Customer/phân công
+đạt; typecheck, build API và lint các file sửa đạt. Không chạy lại toàn bộ gate
+cho thay đổi cấu hình này. Node từng OOM lúc biên dịch PGlite WASM; chạy tuần tự
+với `--wasm-num-compilation-tasks=1` đã đạt, không đổi assertion hoặc timeout.

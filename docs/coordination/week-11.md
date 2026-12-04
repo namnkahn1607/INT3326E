@@ -9,8 +9,14 @@ toàn repo và tích hợp UI/API/SQL local. Kết quả cuối và yêu cầu t
 [customer-session-fixes.md](../features/customer-session-fixes.md).
 
 Kết quả cuối local: `npm run check` exit 0, 1813 test đạt / 137 skipped theo môi
-trường; 23 ca tích hợp hiện có và 3 ca Customer bổ sung đã kiểm. Chưa merge/deploy,
+trường; 23 ca tích hợp hiện có và 3 ca Customer bổ sung đã kiểm. Chưa deploy,
 khóa Driver cần migration 006 và bật flag khi rollout API/web đồng bộ.
+
+Yêu cầu tiếp theo: merge vào develop1, mặc định `DRIVER_SINGLE_SESSION_ENABLED`
+và `AUTO_DISPATCH_ENABLED` thành true. Không đổi policy Admin hoặc cấu hình Cloud;
+biến môi trường khai báo false vẫn cần đổi khi người phụ trách deploy.
+Thay đổi runtime đã qua 90 test API liên quan, 6 ca tích hợp, typecheck/build API
+và lint; giữ nguyên policy Admin và không thao tác Cloud.
 
 ## TV3 — API Customer cho đợt nâng cấp 04/12
 

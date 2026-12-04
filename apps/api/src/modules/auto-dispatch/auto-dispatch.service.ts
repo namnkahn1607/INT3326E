@@ -3,7 +3,7 @@ import { AutoDispatchRepository } from './auto-dispatch.repository';
 
 export const AUTO_DISPATCH_RUNTIME = Symbol('AUTO_DISPATCH_RUNTIME');
 export const autoDispatchRuntimeProvider = { provide: AUTO_DISPATCH_RUNTIME, useFactory: () => {
-  const value = process.env.AUTO_DISPATCH_ENABLED ?? 'false';
+  const value = process.env.AUTO_DISPATCH_ENABLED ?? 'true';
   if (!['true', 'false'].includes(value)) throw new Error('AUTO_DISPATCH_ENABLED must be true or false');
   return value === 'true';
 } };

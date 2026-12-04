@@ -2,8 +2,9 @@
 
 `sql/006-driver-auth-sessions.sql` bổ sung khóa phiên đăng nhập Driver. Chạy sau
 001 bằng schema owner; role SQL của API cần SELECT/INSERT/UPDATE/DELETE trên
-`driver_auth_sessions`. Chỉ bật `DRIVER_SINGLE_SESSION_ENABLED=true` sau migration
-và deploy API/web mới. Chi tiết tại [bàn giao](../../docs/features/customer-session-fixes.md).
+`driver_auth_sessions`. API mặc định bật `DRIVER_SINGLE_SESSION_ENABLED=true`;
+phải chạy migration/cấp quyền trước khi deploy API/web mới. Chi tiết tại
+[bàn giao](../../docs/features/customer-session-fixes.md).
 
 SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migration tự chạy khi khởi động; API và Worker truy vấn bằng `pg`.
 

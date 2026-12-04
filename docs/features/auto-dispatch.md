@@ -100,8 +100,9 @@ POST  /v1/driver/dispatch-availability/offers/:offerId/response
 1. Review và áp dụng `packages/database/sql/003-auto-dispatch.sql` một lần sau
    001/002. API role cần SELECT/UPDATE policy, SELECT/INSERT/UPDATE availability
    và offers, SELECT/INSERT decisions. Không sửa/xóa bảng đã chạy.
-2. Thêm biến cấu hình API `AUTO_DISPATCH_ENABLED=true` (mặc định false), deploy
-   API/web. Chưa cấu hình runtime thì Admin chỉ dùng được phân công thủ công.
+2. `AUTO_DISPATCH_ENABLED` mặc định true; `.env.example` khai báo rõ true.
+   Chạy migration/cấp quyền trước khi deploy API/web; cấu hình môi trường false
+   vẫn ghi đè mặc định. Policy tự gán trong SQL chỉ bật khi Admin chọn bật.
 3. Scanner bắt đầu sau khởi động rồi mỗi 10 giây sau khi lượt trước hoàn thành;
    tạo đơn cũng gọi quét sau commit. Scanner nền trên Cloud Run cần CPU luôn
    được cấp và tối thiểu một instance, hoặc cơ chế gọi lịch riêng đã kiểm chứng.

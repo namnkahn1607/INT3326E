@@ -317,7 +317,7 @@ API hiện trả ProblemDetails cho lỗi qua ApiExceptionFilter; không còn d�
 
 ## Nâng cấp tự động phân công (04/12/2026)
 
-ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định tắt, cần migration 003; chưa nghiệm thu Cloud.
+ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` giữ Firebase Auth/RBAC, business mapping và ProblemDetails. Một luồng offer/decision, không thêm trạng thái shipment. API Driver bàn giao để agent khác nối UI/GPS. Xem [hợp đồng chi tiết](../features/auto-dispatch.md) và OpenAPI. Runtime mặc định bật (`AUTO_DISPATCH_ENABLED=true`), policy do Admin bật/tắt; cần migration 003 trước khi deploy, chưa nghiệm thu Cloud.
 
 ### Đề nghị phân công 30 giây
 
