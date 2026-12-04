@@ -489,3 +489,23 @@ timeout khi chạy nhiều worker cũng đạt sau khi giảm worker. Giữ các
 và tải kiểm thử ban đầu; không sửa test tìm kiếm hoặc giảm số đơn chuẩn bị.
 Không chụp ảnh minh chứng theo yêu cầu, chưa kiểm camera vật lý/Cloud IAM hay
 khóa đồng thời trên PostgreSQL native. [Bàn giao](../features/driver-trust.md).
+
+
+## Push tuan và tích hợp develop1 — 04/12/2026
+
+Theo yêu cầu mới, chuẩn bị/push từ worktree riêng `tuan`, ghép nền
+`develop1@2473b08`; giữ nguyên Customer fixes và cơ chế một phiên Driver.
+Không đưa chỉnh sửa env/tài liệu/load scripts sẵn có ở workspace gốc vào commit.
+Không thêm phần chọn chế độ nhận đơn Driver do thành viên khác phụ trách.
+
+Điểm giao được sửa trong module driver-trust: khóa/mở cũng thu hồi phiên
+ứng dụng khi một phiên Driver đang bật, tránh lease cũ chặn đăng nhập sau
+mở khóa. 17 ca minh chứng chạy cùng khóa phiên và 7 ca phiên hiện có đạt.
+`npm run check` bản ghép đạt: 201 Worker/shared/load, 2 health, 806 API,
+846 web (1.855 đạt), 137 ca môi trường riêng bỏ qua; lint/typecheck/build đạt.
+Tích hợp đủ 26/26 ca đạt bằng năm tiến trình riêng tuần tự, heap 1 GB.
+Lệnh chạy chung từng timeout hook khởi tạo PGlite 30 giây trên máy 8 GB;
+không nới timeout hoặc giảm assertion/số ca. Giữ cảnh báo bundle >500 kB.
+OpenAPI giữ đủ 38 path cũ, thêm 19 path và xác minh 193 tham chiếu mở rộng.
+Chưa deploy, áp dụng SQL Cloud hoặc đổi IAM; DRIVER_TRUST_ENABLED vẫn tắt
+mặc định, cần migration/quyền trước khi bật.

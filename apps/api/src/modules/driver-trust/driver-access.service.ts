@@ -4,6 +4,7 @@ import type { Auth } from 'firebase-admin/auth';
 import { ApiProblem } from '../../common/api-problem';
 import { logDependencyFailure } from '../../common/dependency-diagnostics';
 import { FIREBASE_AUTH } from '../auth/providers/firebase-auth.provider';
+import { DRIVER_SINGLE_SESSION_ENABLED } from '../driver-sessions/driver-sessions.service';
 import { assertTrustedDriver, captureDriverReference } from './driver-trust.rules';
 import { DriverTrustStore, trustBody, trustCursor, trustId, trustPage, trustText } from './driver-trust.store';
 
@@ -11,6 +12,7 @@ import { DriverTrustStore, trustBody, trustCursor, trustId, trustPage, trustText
 export class DriverAccessService {
   private readonly logger=new Logger(DriverAccessService.name);
   constructor(@Inject(DriverTrustStore) private readonly store: DriverTrustStore,
+    @Inject(DRIVER_SINGLE_SESSION_ENABLED) private readonly singleSession: boolean,
     @Inject(FIREBASE_AUTH) private readonly auth: Pick<Auth,'updateUser'|'revokeRefreshTokens'>) {}
   async eligible(cursor?: string) {
     const [at,id]=trustCursor(cursor,true);
@@ -48,6 +50,8 @@ export class DriverAccessService {
         ON CONFLICT ("driverId") DO UPDATE SET suspended=true,"desiredSuspended"=EXCLUDED."desiredSuspended","firebaseSynced"=false,
           reason=EXCLUDED.reason,"updatedByUserId"=EXCLUDED."updatedByUserId","updatedAt"=clock_timestamp()`,[driverId,body.suspended,reason,actorId]);
       await client.query(`INSERT INTO driver_access_actions (id,"driverId","actorUserId","reportId",suspended,reason) VALUES ($1,$2,$3,$4,$5,$6)`,[randomUUID(),driverId,actorId,reportId,body.suspended,reason]);
+      // A revoked browser must not retain the single-login lease after an Admin unlock.
+      if (this.singleSession) await client.query('DELETE FROM driver_auth_sessions WHERE "driverId"=$1',[driverId]);
     });
     let cleanupPending=false;
     try {

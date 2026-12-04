@@ -31,3 +31,10 @@ có từ trước phải được bảo toàn, không stage/commit chung.
 Đã thử gửi tool send_message_to_thread tới chat 01a107b4-02df-70e2-8a13-ae4a508ee10c
 nhưng tool trả "already has an active writer". File này ghi ranh giới trong lúc
 chờ kênh nhắn khả dụng, không thay quyền/phạm vi người dùng giao cho chat kia.
+
+Theo yêu cầu push `tuan` và merge `develop1` tiếp theo, đã ghép nền
+`develop1@2473b08` trong worktree riêng, không checkout workspace gốc.
+Giữ nguyên năm sửa Customer và mã claim/renew Driver session của thành viên
+khác. Driver trust bổ sung thu hồi lease khi Admin khóa/mở tài khoản, với
+17 test minh chứng bật cả khóa phiên và 7 test phiên hiện có cùng đạt.
+Không đưa UI chọn chế độ nhận đơn hoặc các thay đổi local ngoài phạm vi vào commit.

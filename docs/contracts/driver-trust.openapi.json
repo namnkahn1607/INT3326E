@@ -22,7 +22,11 @@
             "BearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriverSession"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Thành công",
@@ -127,7 +131,11 @@
             "BearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriverSession"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Thành công",
@@ -224,7 +232,11 @@
             "BearerAuth": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriverSession"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -355,6 +367,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/DriverSession"
           }
         ],
         "responses": {
@@ -470,6 +485,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/DriverSession"
           }
         ],
         "responses": {
@@ -585,6 +603,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/DriverSession"
           }
         ],
         "responses": {
@@ -705,6 +726,9 @@
                 "DELIVERY_PARCEL"
               ]
             }
+          },
+          {
+            "$ref": "#/components/parameters/DriverSession"
           }
         ],
         "requestBody": {
@@ -836,6 +860,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/DriverSession"
           }
         ],
         "requestBody": {
@@ -3044,6 +3071,18 @@
           "data",
           "nextCursor"
         ]
+      }
+    },
+    "parameters": {
+      "DriverSession": {
+        "name": "X-Driver-Session",
+        "in": "header",
+        "required": false,
+        "description": "Bắt buộc với DRIVER khi DRIVER_SINGLE_SESSION_ENABLED=true. Dùng credential của phiên đã claim qua POST /auth/driver-session; không đưa credential vào URL.",
+        "schema": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
       }
     }
   }

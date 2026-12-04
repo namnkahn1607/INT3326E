@@ -10,6 +10,7 @@ import { AppModule } from '../../app.module';
 import { configureApp } from '../../config/app.config';
 import { FIREBASE_AUTH } from '../auth/providers/firebase-auth.provider';
 import { USER_DATABASE } from '../users/user-database.provider';
+import { DRIVER_SINGLE_SESSION_ENABLED } from '../driver-sessions/driver-sessions.service';
 
 const userId=(n: number)=>'usr_01ARZ3NDEKTSV4RRFFQ69G5FA'+n;
 const shipmentId='sh_01ARZ3NDEKTSV4RRFFQ69G5FAV';
@@ -17,15 +18,16 @@ const accounts: Record<string,{id:string;role:string}>={
   admin:{id:userId(0),role:'ADMIN'},customer:{id:userId(1),role:'CUSTOMER'},
   driver:{id:userId(2),role:'DRIVER'},otherDriver:{id:userId(3),role:'DRIVER'},otherCustomer:{id:userId(4),role:'CUSTOMER'},
 };
-describe('Driver trust: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()=>{
+describe('Driver trust with single-session ownership: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()=>{
   let app: INestApplication, base: string, db: PGlite, photo: Buffer, otherPhoto: Buffer;
   const disabled=new Set<string>(), updateUser=vi.fn(), revoke=vi.fn();
+  const credentials=(token: string): Record<string,string>=>accounts[token]?.role==='DRIVER'?{'X-Driver-Session':(token==='driver'?'a':'b').repeat(64)}:{};
   const request=(path: string,token='admin',method='GET',body?: unknown)=>fetch(base+path,{method,
-    headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body===undefined?{}:{'Content-Type':'application/json'})},
+    headers:{...(token?{Authorization:'Bearer '+token}:{}),...credentials(token),...(body===undefined?{}:{'Content-Type':'application/json'})},
     ...(body===undefined?{}:{body:JSON.stringify(body)})});
   async function upload(path: string,token='driver',bytes=photo,type='image/jpeg') {
     const form=new FormData(); form.set('file',new Blob([new Uint8Array(bytes)],{type}),'photo.jpg');
-    return fetch(base+path,{method:path.endsWith('avatar-submissions')?'POST':'PUT',headers:{Authorization:'Bearer '+token},body:form});
+    return fetch(base+path,{method:path.endsWith('avatar-submissions')?'POST':'PUT',headers:{Authorization:'Bearer '+token,...credentials(token)},body:form});
   }
   async function approve(token='driver',bytes=photo) {
     const response=await upload('/drivers/me/avatar-submissions',token,bytes); expect(response.status).toBe(201);
@@ -45,7 +47,7 @@ describe('Driver trust: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()
   beforeAll(async()=>{
     vi.stubEnv('DRIVER_TRUST_ENABLED','true');
     db=new PGlite();
-    for (const file of ['001-create-shipment.sql','002-create-gps-locations.sql','003-auto-dispatch.sql','005-manual-dispatch-offers.sql','005-driver-avatars.sql','008-driver-trust.sql']) {
+    for (const file of ['001-create-shipment.sql','002-create-gps-locations.sql','003-auto-dispatch.sql','005-manual-dispatch-offers.sql','005-driver-avatars.sql','006-driver-auth-sessions.sql','008-driver-trust.sql']) {
       await db.exec(await readFile(resolve('../../packages/database/sql',file),'utf8'));
     }
     photo=await sharp({create:{width:640,height:480,channels:3,background:'#bc351c'}}).jpeg().toBuffer();
@@ -53,6 +55,7 @@ describe('Driver trust: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()
     const adapter={query:(sql:string,params: unknown[])=>db.query(sql,params),end:async()=>{},
       connect:async()=>({query:(sql:string,params:unknown[])=>db.query(sql,params),release:()=>{}})};
     const module=await Test.createTestingModule({imports:[AppModule]}).overrideProvider(USER_DATABASE).useValue(adapter)
+      .overrideProvider(DRIVER_SINGLE_SESSION_ENABLED).useValue(true)
       .overrideProvider(FIREBASE_AUTH).useValue({
         verifyIdToken:async(token:string)=>{if (!accounts[token]) throw {code:'auth/invalid-id-token'}; return {uid:token,email:token+'@test.example',role:accounts[token].role};},
         getUser:async(uid:string)=>({uid,email:uid+'@test.example',disabled:disabled.has(uid),customClaims:{role:accounts[uid].role}}),
@@ -64,6 +67,7 @@ describe('Driver trust: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()
     disabled.clear();updateUser.mockReset().mockImplementation(async(uid:string,fields:{disabled:boolean})=>{if(fields.disabled)disabled.add(uid);else disabled.delete(uid);return {uid,...fields};});revoke.mockReset().mockResolvedValue(undefined);
     await db.exec('TRUNCATE users CASCADE');await db.exec('INSERT INTO auto_dispatch_policy (id) VALUES (true)');
     for (const [uid,account] of Object.entries(accounts)) await db.query('INSERT INTO users (id,"firebaseUid",email,name,role) VALUES ($1,$2,$3,$4,$5)',[account.id,uid,uid+'@test.example',uid,account.role]);
+    for (const [uid,account] of Object.entries(accounts)) if(account.role==='DRIVER') expect((await request('/auth/driver-session',uid,'POST',{})).status).toBe(200);
     await db.query(`INSERT INTO shipments (id,"trackingCode","senderId",status,"pickupAddress","pickupLat","pickupLng","deliveryAddress","deliveryLat","deliveryLng","recipientName","recipientPhone","createdAt","updatedAt")
       VALUES ($1,'PF20261204000001',$2,'CREATED','144 Xuân Thủy',21,105,'Điểm giao Hà Nội',21.01,105.01,'Người nhận','0900000000',clock_timestamp(),clock_timestamp())`,[shipmentId,userId(1)]);
   });
@@ -73,6 +77,12 @@ describe('Driver trust: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()
     expect((await request('/driver-trust/config','')).status).toBe(401);
     expect(await (await request('/driver-trust/config','customer')).json()).toEqual({enabled:true});
     expect((await fetch(base.slice(0,-3)+'/health',{headers:{Authorization:'Bearer invalid'}})).status).toBe(200);
+  });
+  it('requires the active Driver session for avatar review without restricting Admin review',async()=>{
+    const pending=await upload('/drivers/me/avatar-submissions');expect(pending.status).toBe(201);
+    const rejected=await fetch(base+'/drivers/me/avatar-review',{headers:{Authorization:'Bearer driver','X-Driver-Session':'c'.repeat(64)}});
+    expect(rejected.status).toBe(401);
+    expect((await request('/admin/driver-trust/avatar-submissions')).status).toBe(200);
   });
   it('rejects nested or array-valued commands before they can reach SQL',async()=>{
     const pending=await (await upload('/drivers/me/avatar-submissions')).json();
@@ -199,12 +209,17 @@ describe('Driver trust: real Nest HTTP and PostgreSQL WASM, Firebase fixture',()
     const locked=await (await request(path,'admin','PATCH',{suspended:true,reason:'Đã xác minh báo cáo khách hàng'})).json();
     expect(locked.access).toMatchObject({suspended:true,desiredSuspended:true,firebaseSynced:false});expect(locked.activeShipmentCount).toBe(1);
     expect((await request('/auth/me','driver')).status).toBe(423);
-    expect((await request('/driver/dispatch-availability','driver','PATCH',{mode:'AUTO',sharingLocation:true})).status).toBe(423);
+    expect((await db.query('SELECT "driverId" FROM driver_auth_sessions WHERE "driverId"=$1',[userId(2)])).rows).toHaveLength(0);
+    const expired=await request('/driver/dispatch-availability','driver','PATCH',{mode:'AUTO',sharingLocation:true});
+    expect(expired.status).toBe(401);expect((await expired.json()).code).toBe('DRIVER_SESSION_EXPIRED');
     const pending=await (await request(path,'admin','PATCH',{suspended:false,reason:'Đã giải quyết, đề nghị mở khóa'})).json();
     expect(pending.access).toMatchObject({suspended:true,desiredSuspended:false,firebaseSynced:false});
     updateUser.mockResolvedValue({disabled:false});
     const synced=await (await request(`/admin/driver-trust/drivers/${userId(2)}/access-sync`,'admin','POST',{})).json();
     expect(synced.access).toMatchObject({suspended:false,firebaseSynced:true});expect((await request('/auth/me','driver')).status).toBe(200);
+    expect((await request('/drivers/me/avatar-review','driver')).status).toBe(401);
+    expect((await request('/auth/driver-session','driver','POST',{})).status).toBe(200);
+    expect((await request('/drivers/me/avatar-review','driver')).status).toBe(200);
   });
   it('disables Firebase and revokes sessions, while rejecting any attempt to lock an Admin',async()=>{
     const path=`/admin/driver-trust/drivers/${userId(2)}/access`;

@@ -33,6 +33,9 @@ Triển khai local ngày 04/12/2026 theo yêu cầu người dùng. Mặc địn
 - Nếu Firebase lỗi quyền/kết nối, SQL giữ chặn và UI báo cần đồng bộ.
   Admin có nút thử lại; lỗi không làm tài khoản tự mở. Khóa/mở được tuần tự
   hóa bằng khóa hàng `users`, tránh phản hồi cũ ghi đè ý định mới.
+- Khi cơ chế một phiên Driver đang bật, khóa/mở cũng thu hồi phiên ứng dụng
+  trong cùng transaction. Sau mở khóa, Driver đăng nhập lại được ngay thay
+  vì chờ lease cũ hết hạn; trình duyệt cũ không thể dùng phiên đã thu hồi.
 - Khóa không hủy đơn, không đưa đơn đã lấy về trạng thái chưa lấy. Admin
   kiểm tra các đơn đang giữ và tổ chức bàn giao từng đơn sang Driver có ảnh
   được duyệt, không bị khóa. `PICKED_UP` giữ nguyên; Driver mới phải chụp
@@ -76,6 +79,8 @@ duyệt, báo cáo, tài xế và các lần phân công dùng cursor, mỗi tra
 1. Áp dụng migration `packages/database/sql/008-driver-trust.sql` **một lần**
    sau các migration phụ thuộc trong [database README](../../packages/database/README.md).
    Runtime cần quyền đọc/ghi các bảng mới; không cần quyền migration.
+   Khi `DRIVER_SINGLE_SESSION_ENABLED=true` (mặc định trên develop1), cần cả
+   migration 006 và quyền `DELETE` trên `driver_auth_sessions` để thu hồi phiên.
 2. Bật `DRIVER_TRUST_ENABLED=true` trên API local. Frontend đọc config từ API;
    không có flag FE riêng và không tự mở tính năng khi config lỗi.
 3. Thử bằng ba tài khoản Customer/Driver/Admin. Camera cần localhost hoặc
@@ -108,11 +113,11 @@ Kết quả local ngày 04/12/2026:
 
 | Kiểm tra | Kết quả |
 | --- | --- |
-| `npm run check` | Đạt: 201 Worker/shared/load, 2 health, 795 API, 809 web; 137 ca cần môi trường riêng bỏ qua |
-| API minh chứng sau kiểm tra đầu vào mảng/object | 16/16 đạt; lint/typecheck API chạy lại đạt |
+| `npm run check` | Đạt: 201 Worker/shared/load, 2 health, 806 API, 846 web; 137 ca cần môi trường riêng bỏ qua |
+| API minh chứng cùng một phiên Driver | 17/17 minh chứng + 7/7 phiên Driver đạt; bao gồm khóa/mở thu hồi lease cũ |
 | UI/adapter/camera mới | 23/23 đạt; ca 500 poller cũ cũng đạt khi chạy cùng nhóm |
-| `npm run test:integration --workspace=@parcelflow/web` | 23/23 đạt, UI → Nest HTTP → PGlite, Firebase fixture |
-| Tham chiếu OpenAPI | 19 path và 185 tham chiếu hợp lệ |
+| Tích hợp từng suite trong tiến trình riêng | 26/26 đạt, UI → Nest HTTP → PGlite, Firebase fixture |
+| Tham chiếu OpenAPI | 19 path và 193 tham chiếu hợp lệ |
 
 Còn cảnh báo bundle >500 kB và lint có sẵn. Các lượt OOM/timeout đã được chạy
 lại với ít worker; không tăng timeout hoặc giảm tải/đổi assertion. Chi tiết ở

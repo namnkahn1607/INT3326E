@@ -36,6 +36,10 @@ Tài khoản API cần `SELECT`, `INSERT`, `UPDATE` trên các bảng mới
 `driver_dispatch_availability` và `auto_dispatch_offers`. Không cần cấp quyền
 xóa ảnh hoặc đổi schema cho runtime.
 
+Khi bật một phiên Driver, runtime cũng cần migration 006 và quyền `DELETE`
+trên `driver_auth_sessions`: khóa/mở tài khoản thu hồi phiên trong cùng
+transaction để Driver có thể đăng nhập lại sau mở khóa, không giữ lease cũ.
+
 Migration không tự duyệt ảnh cũ, không sửa trạng thái đơn hoặc khóa tài khoản.
 Chỉ bật `DRIVER_TRUST_ENABLED=true` khi schema/quyền đã sẵn sàng. Driver cần
 gửi ảnh và được Admin duyệt trước khi nhận phân công mới. Ảnh bytea riêng tư,

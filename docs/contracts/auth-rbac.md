@@ -399,5 +399,8 @@ Admin được duyệt/từ chối avatar, xử lý báo cáo, khóa/mở và b�
 gửi báo cáo không tự thay quyền Driver. Khóa ghi SQL trước, gọi Firebase disable
 và revoke; mở chỉ xong sau Firebase đồng bộ. Lỗi IAM/kết nối giữ chặn và cho
 Admin thử đồng bộ. Cần `firebaseauth.users.update`; chưa thay IAM trong lượt này.
+Khi một phiên Driver đang bật, khóa/mở xóa lease `driver_auth_sessions` trong
+cùng transaction; trình duyệt cũ bị từ chối và Driver có thể claim phiên mới
+sau khi mở khóa hoàn tất. Không đổi giao thức claim/renew của tính năng phiên.
 Xem [quy trình và giới hạn](../features/driver-trust.md), đặc biệt cảnh báo
 không tắt guard SQL khi còn trạng thái khóa chưa đồng bộ Firebase.

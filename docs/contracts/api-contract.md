@@ -343,5 +343,6 @@ tự migration, quyền và giới hạn nghiệm thu. Khi bật, pickup cần h
 deliver cần ảnh giao; body các API pickup/deliver hiện tại giữ nguyên. Backend
 tìm ảnh đã tải theo đơn/lần phân công trong cùng transaction, không nhận URL
 ảnh hoặc Driver ID từ client để quyết định quyền. PUT avatar trực tiếp cũ trả
-409 `AVATAR_REVIEW_REQUIRED`; dùng API gửi duyệt. Driver bị khóa trả 423
-`DRIVER_SUSPENDED` nếu Firebase chưa từ chối token trước đó.
+409 `AVATAR_REVIEW_REQUIRED`; dùng API gửi duyệt. Driver bị khóa nhận 401 khi
+Firebase/phiên ứng dụng đã bị thu hồi, hoặc 423 `DRIVER_SUSPENDED` khi guard
+SQL chặn request đã xác thực. Khóa/mở thu hồi lease ứng dụng nếu bật một phiên.
