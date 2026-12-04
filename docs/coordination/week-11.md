@@ -1,5 +1,15 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV3/TV5 — lỗi tạo phiên Driver, 04/12
+
+Web local gọi Cloud Run, POST `/v1/auth/driver-session` trả 503. Web hiển thị
+lỗi dịch vụ, API bổ sung log lỗi SQL đã lọc. Đã kiểm 104 ca web auth và 8 ca
+API phiên Driver local với Firebase giả lập/PGlite. `npm run check` đạt
+local với 1.905 test, 137 ca cần môi trường riêng bỏ qua. TV5 cần đối chiếu log
+revision đang nhận request, migration 006 và quyền SQL trước khi xác nhận
+khôi phục đăng nhập.
+[Bàn giao](../features/customer-session-fixes.md#đăng-nhập-nhận-503-khi-tạo-phiên-driver).
+
 ## TV3 — báo giá và chuyển Google, 04/12
 
 Phạm vi mới do Tuấn giao: cân thực/kích thước, tuyến Google, báo giá 10 phút,

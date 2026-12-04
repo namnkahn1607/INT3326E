@@ -2,6 +2,7 @@ import type { Logger } from '@nestjs/common';
 
 export type DependencyStage =
   | 'driver.trust'
+  | 'driver.session'
   | 'dispatch.run'
   | 'customer.account' | 'customer.profile.read' | 'customer.profile.update' | 'customer.overview.read'
   | 'driver.avatar.read' | 'driver.avatar.save'
