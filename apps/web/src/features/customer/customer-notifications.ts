@@ -4,7 +4,8 @@ import { getNotifications } from '../../api/endpoints/notifications'
 export const CustomerNotificationsContext = createContext<{
   unreadCount: number | null
   markRead: (ids: string[]) => void
-}>({ unreadCount: null, markRead: () => {} })
+  readError: string | null
+}>({ unreadCount: null, markRead: () => {}, readError: null })
 
 export const useCustomerNotifications = () => useContext(CustomerNotificationsContext)
 

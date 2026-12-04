@@ -40,3 +40,11 @@ Provider của toàn khu vực Customer tải tên/ảnh từ settings ngay khi 
 không phải chờ vào Hồ sơ. Hủy theo tài khoản, thu hồi object URL và bỏ phản hồi
 cũ nếu hồ sơ vừa được cập nhật. Không đổi avatar Driver của agent kia.
 Local 52 test provider/hồ sơ/tổng quan đạt.
+
+## Thông báo đã đọc
+
+Badge đọc `/notifications/unread-count`; mở trang gửi các ID đang hiển thị tới
+`PUT /notifications/read-receipts`. Chỉ cập nhật sau ACK, lỗi giữ số chưa đọc
+và cho thử lại. Polling đồng bộ thay đổi từ thiết bị khác, không lấy localStorage
+làm nguồn dữ liệu. Giữ các kịch bản phân trang cũ và bổ sung kiểm tra ACK lỗi.
+Local: 23 test thông báo và hợp đồng biên nhận đạt.
