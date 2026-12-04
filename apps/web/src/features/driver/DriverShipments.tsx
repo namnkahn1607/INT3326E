@@ -13,7 +13,7 @@ import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
-export function DriverShipments({ welcome }: { welcome?: { name: string; account: string } }) {
+export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   const [params, setParams] = useSearchParams()
   const view = params.get('view') === 'pending' ? 'pending' : params.get('view') === 'history' ? 'history' : 'active'
   const trackingNumber = params.get('trackingNumber')
@@ -21,7 +21,7 @@ export function DriverShipments({ welcome }: { welcome?: { name: string; account
   const [todayRevision, setTodayRevision] = useState(0)
   const today = useDriverToday(todayRevision)
   return <>
-    {welcome && <DriverCompanion {...welcome} groups={today.groups} />}
+    {welcomeName && <DriverCompanion name={welcomeName} groups={today.groups} />}
     <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
     <div className="driver-panel-title">
       <span className="driver-glyph"><Icon name="box" /></span>

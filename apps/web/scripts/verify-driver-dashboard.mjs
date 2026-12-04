@@ -237,20 +237,24 @@ try {
   await server.listen()
   browser = await chromium.launch({ channel: process.env.DRIVER_REVIEW_CHANNEL || 'msedge', headless: true })
 
-  for (const { scene, clock, shipmentMode, message, width, reducedMotion } of [
+  for (const { scene, clock, shipmentMode, period, message, width, reducedMotion } of [
     { scene: 'night', clock: '2026-12-04T21:00:00+07:00', shipmentMode: 'accepted', width: 320,
-      message: 'Chào buổi tối! Bạn còn 1 đơn chờ lấy.', reducedMotion: 'reduce' },
+      period: 'tối', message: 'Bạn còn 1 đơn chờ lấy.', reducedMotion: 'reduce' },
     { scene: 'delivery', clock: '2026-12-04T08:00:00+07:00', shipmentMode: 'picked', width: 390,
-      message: 'Chào buổi sáng! Bạn đang giao 1 đơn.', reducedMotion: 'no-preference' },
+      period: 'sáng', message: 'Bạn đang giao 1 đơn.', reducedMotion: 'no-preference' },
+    { scene: 'greeting', clock: '2026-12-04T12:00:00+07:00', shipmentMode: 'empty', width: 375,
+      period: 'trưa', message: 'Hiện chưa có đơn cần xử lý.', reducedMotion: 'reduce' },
     { scene: 'greeting', clock: '2026-12-04T14:00:00+07:00', shipmentMode: 'empty', width: 1440,
-      message: 'Chào buổi chiều! Hiện chưa có đơn cần xử lý.', reducedMotion: 'reduce' },
+      period: 'chiều', message: 'Hiện chưa có đơn cần xử lý.', reducedMotion: 'reduce' },
   ]) {
-    await check(`Driver companion ${scene} at ${width}px`, async () => {
+    await check(`Driver companion ${period} (${scene}) at ${width}px`, async () => {
       const { page, context } = await reviewPage({ width, shipmentMode, clockStart: new Date(clock),
         timezoneId: 'Asia/Ho_Chi_Minh', reducedMotion })
       try {
         const welcome = page.locator(`.driver-welcome[data-scene="${scene}"]`)
+        await welcome.getByRole('heading', { name: `Chào buổi ${period}, Tài xế thử`, exact: true }).waitFor()
         await welcome.getByText(message, { exact: true }).waitFor()
+        assert.doesNotMatch(await welcome.innerText(), /driver@example\.test|· Tài xế/)
         const art = welcome.locator('img')
         await eventually(async () => assert.ok(await art.evaluate(image => image.complete && image.naturalWidth > 0)))
         assert.equal(await art.evaluate(image => getComputedStyle(image).animationName),
@@ -670,7 +674,11 @@ try {
         await page.clock.runFor(16000)
         await contains(page, 'Số mẫu chờ gửi: 2')
         await clickAction(page, action)
-        await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
+        if (action === 'Đổi tài khoản thử') {
+          await page.getByRole('heading', { name: /^Chào buổi (sáng|trưa|chiều|tối), Tài xế thứ hai$/ }).waitFor()
+        } else {
+          await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : 'Đã rời trang Driver')
+        }
         await context.setOffline(false)
         await page.clock.runFor(16000)
         assert.equal(sent.length, 0)
@@ -694,7 +702,11 @@ try {
         await page.clock.runFor(8000)
         await eventually(() => assert.equal(sent.length, 1))
         await clickAction(page, action)
-        await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : action === 'Rời trang thử' ? 'Đã rời trang Driver' : 'Xin chào, Tài xế thứ hai')
+        if (action === 'Đổi tài khoản thử') {
+          await page.getByRole('heading', { name: /^Chào buổi (sáng|trưa|chiều|tối), Tài xế thứ hai$/ }).waitFor()
+        } else {
+          await contains(page, action === 'Đăng xuất' ? 'Đăng nhập thử' : 'Đã rời trang Driver')
+        }
         await eventually(() => assert.deepEqual(aborted, ['net::ERR_ABORTED']))
         await page.clock.runFor(24000)
         assert.equal(sent.length, 1)

@@ -348,7 +348,7 @@
   margin-bottom: 6px;
 }
 
-.driver-welcome-account, .driver-companion-reminder { color: var(--companion-muted); font-size: .875rem; }
+.driver-companion-reminder { color: var(--companion-muted); font-size: .875rem; }
 .driver-companion-message {
   grid-area: message;
   align-self: start;

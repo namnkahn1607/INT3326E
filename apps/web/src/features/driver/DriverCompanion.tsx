@@ -10,12 +10,12 @@ const scenes = { greeting: greetingScene, delivery: deliveryScene, night: nightS
 function timeOfDay() {
   const hour = new Date().getHours()
   if (hour < 5 || hour >= 18) return 'tối'
-  return hour < 12 ? 'sáng' : 'chiều'
+  if (hour < 12) return 'sáng'
+  return hour < 14 ? 'trưa' : 'chiều'
 }
 
-export function DriverCompanion({ name, account, groups }: {
+export function DriverCompanion({ name, groups }: {
   name: string
-  account: string
   groups: DriverTodayState['groups']
 }) {
   const [period, setPeriod] = useState(timeOfDay)
@@ -33,8 +33,7 @@ export function DriverCompanion({ name, account, groups }: {
 
   return <section className="driver-welcome" data-scene={scene} aria-labelledby="driver-title">
     <div className="driver-welcome-copy">
-      <h1 id="driver-title">Xin chào, {name}</h1>
-      <p className="driver-welcome-account">{account} · Tài xế</p>
+      <h1 id="driver-title">Chào buổi {period}, {name}</h1>
     </div>
     <div className="driver-companion-scene">
       <img key={scene} src={scenes[scene]} width={720} height={540} alt="" />
@@ -42,7 +41,6 @@ export function DriverCompanion({ name, account, groups }: {
     <div className="driver-companion-message">
       <p className="driver-companion-name">Thỏ Giao Hàng</p>
       <p role="status">
-        <strong>Chào buổi {period}!</strong>{' '}
         {delivering > 0 && `Bạn đang giao ${delivering} đơn. `}
         {awaitingPickup > 0 && `Bạn còn ${awaitingPickup} đơn chờ lấy. `}
         {groups && delivering === 0 && awaitingPickup === 0 && 'Hiện chưa có đơn cần xử lý.'}

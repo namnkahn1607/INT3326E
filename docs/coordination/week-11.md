@@ -522,3 +522,11 @@ không nới timeout hoặc giảm assertion/số ca. Giữ cảnh báo bundle >
 OpenAPI giữ đủ 38 path cũ, thêm 19 path và xác minh 193 tham chiếu mở rộng.
 Chưa deploy, áp dụng SQL Cloud hoặc đổi IAM; DRIVER_TRUST_ENABLED vẫn tắt
 mặc định, cần migration/quyền trước khi bật.
+
+## Lời chào trên cổng Driver — 04/12/2026
+
+Tiêu đề đổi theo giờ thiết bị tại 05:00, 12:00, 14:00 và 18:00. Phần chào dùng
+tên hồ sơ hoặc “bạn” và bỏ dòng email. `npm run check` đạt local với 1.913
+test đạt và 137 ca cần môi trường riêng được bỏ qua. 81 ca Driver với
+Auth/API giả lập và 4 ca lời chào Edge đạt. Bộ Edge dừng ở ca bố cục thanh
+công cụ 320 px, cũng tái hiện trên `develop1` gốc. Chưa kiểm trên Hosting.

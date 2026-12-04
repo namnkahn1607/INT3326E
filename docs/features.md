@@ -1,5 +1,13 @@
 # Danh sách tính năng và trạng thái
 
+## Lời chào trên cổng Driver — 04/12/2026
+
+Tiêu đề chào buổi sáng, trưa, chiều hoặc tối theo giờ thiết bị. Dùng tên hồ
+sơ hoặc “bạn” khi chưa có tên và bỏ dòng email bên dưới. `npm run check`
+đạt local cùng 81 ca Driver dùng Auth/API giả lập và 4 ca lời chào trên
+Edge (320–1440 px).
+Chưa kiểm trên Hosting. [Bàn giao](features/driver-shipments-handoff.md#thỏ-giao-hàng).
+
 ## Duyệt ảnh và minh chứng tài xế — 04/12/2026
 
 Đã triển khai local FE/API/SQL: avatar chờ Admin duyệt, selfie + kiện hàng khi
