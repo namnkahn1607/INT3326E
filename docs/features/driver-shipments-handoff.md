@@ -1,7 +1,9 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
-Cổng Driver dùng giao diện sáng. Ba mục theo thứ tự là
-**Đơn được gán**, **Trang chủ** và **Hồ sơ**. Desktop có thanh bên trái. Điện thoại có thanh đầu trang phía trên cùng (chứa
+Cổng Driver dùng giao diện sáng. Bốn mục theo thứ tự là
+**Lịch sử đơn hàng**, **Đơn được gán**, **Trang chủ** và **Hồ sơ**. Lịch sử nằm
+trên cùng của thanh bên trái trên desktop và ngoài cùng bên trái của thanh
+điều hướng điện thoại. Điện thoại có thanh đầu trang phía trên cùng (chứa
 logo ParcelFlow và nút chia sẻ GPS), thanh điều hướng ở đáy màn hình và hỗ trợ
 vuốt ngang trong nội dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
 bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn được gán** hiển thị thẻ thống kê
@@ -11,7 +13,7 @@ hồi đề nghị), chấm đỏ kèm tổng số đơn chờ phản hồi và 
 Chấm đỏ tiếp tục hiển thị sau khi tài xế đánh dấu đã xem thông báo và ẩn
 khi hết đơn chờ phản hồi.
 
-**Hồ sơ** chứa **Lịch sử đơn hàng**, thông tin tài khoản, ảnh đại diện và
+**Hồ sơ** chứa thông tin tài khoản, ảnh đại diện và
 **Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối
 đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển thị lại sau khi
 đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của Firebase hoặc
@@ -98,7 +100,7 @@ nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ
   máy chủ. **Chấp nhận** đưa đơn vào danh sách tại **Trang chủ** và mở quyền lấy hàng.
   **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
   giây, kể cả khi Driver đóng trang.
-- **Trang chủ** gồm đơn chờ lấy và đang giao. **Hồ sơ → Lịch sử đơn hàng**
+- **Trang chủ** gồm đơn chờ lấy và đang giao. Tab **Lịch sử đơn hàng**
   liệt kê đơn đã kết thúc và các lượt gán đã từ chối, hết thời gian hoặc bị hủy.
 - Thông báo đề nghị mới xuất hiện trên các trang Driver. Liên kết mở đúng mã
   vận đơn trong **Đơn được gán**. Trang đang mở kiểm tra đề nghị mới mỗi 3

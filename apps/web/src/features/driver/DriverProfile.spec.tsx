@@ -75,7 +75,7 @@ describe('DriverProfile', () => {
     expect(profile.querySelector('.trust-avatar-panel')?.textContent).toContain('Duyệt ảnh đại diện')
     expect(profile.querySelector('.trust-status')?.textContent).toBe('Chờ gửi ảnh')
     expect(profile.textContent).not.toContain('Đổi ảnh đại diện')
-    expect(profile.querySelector('a[href="/driver?view=history"]')?.textContent).toContain('Lịch sử đơn hàng')
+    expect(profile.querySelector('a[href="/driver?view=history"]')).toBeNull()
     expect(profile.querySelector('.auth-session button')?.textContent).toBe('Đăng xuất')
   })
 
@@ -87,6 +87,6 @@ describe('DriverProfile', () => {
     const profile = node.querySelector('#driver-profile')!
     expect(profile.querySelector('.trust-avatar-panel')).toBeNull()
     expect(profile.querySelector('.driver-profile-upload button')?.textContent).toContain('Đổi ảnh đại diện')
-    expect(profile.querySelector('a[href="/driver?view=history"]')?.textContent).toContain('Lịch sử đơn hàng')
+    expect(profile.querySelector('a[href="/driver?view=history"]')).toBeNull()
   })
 })

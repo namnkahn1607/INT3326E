@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Link } from 'react-router'
 import { ApiError } from '../../api/client'
 import { getDriverAvatar, replaceDriverAvatar } from '../../api/endpoints/driver-avatar'
 import { Icon } from '../../components/ui/Icon'
@@ -88,7 +87,7 @@ export function DriverProfile({ user }: { user: UserProfile }) {
   return <div className="driver-dashboard driver-profile-page">
     <div className="driver-profile-header">
       <h1 className="driver-page-heading">Hồ sơ</h1>
-      <p className="driver-profile-subtitle">Quản lý thông tin tài khoản, ảnh đại diện và lịch sử giao nhận của bạn.</p>
+      <p className="driver-profile-subtitle">Quản lý thông tin tài khoản và ảnh đại diện của bạn.</p>
     </div>
     <section id="driver-profile" className="driver-profile" aria-label="Tài khoản tài xế">
       <div className="driver-panel driver-profile-summary">
@@ -129,17 +128,6 @@ export function DriverProfile({ user }: { user: UserProfile }) {
         </div>}
         {trust.enabled === true && <DriverAvatarReviewSettings onApproved={approvedPhoto} />}
         {trust.enabled === null && <p className="driver-profile-loading" role="status">{trust.error || 'Đang kiểm tra quy trình duyệt ảnh…'}</p>}
-        <div className="driver-profile-section">
-          <span className="driver-profile-section-label">Hoạt động</span>
-          <Link to="/driver?view=history" className="driver-profile-action">
-            <span className="driver-profile-action-icon" aria-hidden="true"><Icon name="clock" /></span>
-            <span className="driver-profile-action-copy">
-              <strong>Lịch sử đơn hàng</strong>
-              <span>Xem các đơn đã hoàn thành và trạng thái giao nhận</span>
-            </span>
-            <Icon name="chevron" className="driver-profile-action-chevron" />
-          </Link>
-        </div>
       </div>
     </section>
   </div>

@@ -1,5 +1,15 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV4 — đưa Lịch sử đơn hàng lên thanh điều hướng Driver, 04/12
+
+- **Lịch sử đơn hàng** đứng đầu thanh bên desktop và ngoài cùng bên trái trên
+  thanh điều hướng điện thoại. Tab dùng đường dẫn `/driver?view=history`, gồm
+  bộ lọc, tìm kiếm, phân trang và luồng xem chi tiết hiện có.
+- Đạt 45/45 test giao diện Driver, 66/66 kịch bản Edge local với Auth/API
+  giả lập ở 320–1860 px và 17/17 ca tích hợp luồng đơn với Nest HTTP, PGlite
+  và Firebase giả lập. `npm run check` đạt local với 1.922 test, bỏ qua 137 ca
+  cần môi trường riêng. Cloud và điện thoại thật còn chờ nghiệm thu.
+
 ## TV4 — chốt bốn cập nhật giao diện Driver, 04/12
 
 - Tiếp tục từ `develop1@3aa29d9`. Đã đối chiếu chi tiết đơn, bộ đếm **Chờ

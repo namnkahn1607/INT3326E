@@ -25,10 +25,7 @@ export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
       {welcomeName && <DriverGreeting name={welcomeName} />}
       <h1 id="driver-shipments-title" className="driver-page-heading">Đơn đang xử lý</h1>
     </header>}
-    {view === 'history' && <>
-      <Link className="driver-back" to="/driver?view=profile"><span aria-hidden="true">←</span> Về hồ sơ</Link>
-      <h1 className="driver-page-heading">Lịch sử đơn hàng</h1>
-    </>}
+    {view === 'history' && <h1 className="driver-page-heading">Lịch sử đơn hàng</h1>}
     <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber} />
   </>
 }

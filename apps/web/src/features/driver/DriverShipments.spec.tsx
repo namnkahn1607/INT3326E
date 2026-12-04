@@ -69,8 +69,9 @@ function button(label: string) {
 }
 async function click(label: string) { await act(async () => button(label).click()) }
 async function openOrderHistory() {
-  await act(async () => node.querySelector<HTMLAnchorElement>('a[href="/driver?view=profile"]')!.click())
-  await act(async () => node.querySelector<HTMLAnchorElement>('#driver-profile a[href="/driver?view=history"]')!.click())
+  const historyTab = node.querySelector<HTMLAnchorElement>('.driver-navigation a[href="/driver?view=history"]')!
+  await act(async () => historyTab.click())
+  expect(historyTab.getAttribute('aria-current')).toBe('page')
 }
 async function enterSearch(value: string) {
   await act(async () => {
@@ -119,7 +120,7 @@ describe('Driver assigned shipments (mock API)', () => {
     })
 
     expect([...node.querySelectorAll('.driver-navigation a')].map(link => link.textContent))
-      .toEqual(['Đơn được gán', 'Trang chủ', 'Hồ sơ'])
+      .toEqual(['Lịch sử đơn hàng', 'Đơn được gán', 'Trang chủ', 'Hồ sơ'])
     expect(currentTab()).toBe('/driver')
     await swipeLeft(map)
     expect(currentTab()).toBe('/driver')
@@ -358,6 +359,7 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(node.querySelector('.driver-back')?.textContent).toContain('Về lịch sử đơn hàng')
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
     expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử đơn hàng')
+    expect(node.querySelector('.driver-navigation [aria-current="page"]')?.getAttribute('href')).toBe('/driver?view=history')
   })
   it('retries the whole active result when a later API page fails', async () => {
     const read = vi.mocked(getShipments)

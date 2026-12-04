@@ -14,6 +14,7 @@ import '../features/driver/driver.css'
 
 const homeTab = { view: 'active', label: 'Trang chủ', icon: 'home', to: '/driver' } as const
 const tabs = [
+  { view: 'history', label: 'Lịch sử đơn hàng', icon: 'clock', to: '/driver?view=history' },
   { view: 'pending', label: 'Đơn được gán', icon: 'box', to: '/driver?view=pending' },
   homeTab,
   { view: 'profile', label: 'Hồ sơ', icon: 'user', to: '/driver?view=profile' },
@@ -31,7 +32,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
   const touch = useRef<{ x: number; y: number } | null>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
   const view = new URLSearchParams(search).get('view')
-  const tab = tabs.find(item => item.view === (view === 'history' ? 'profile' : view)) ?? homeTab
+  const tab = tabs.find(item => item.view === view) ?? homeTab
   const pending = isOverview && tab.view === 'pending'
   const { pendingCount, pendingStatCount, notices, dismiss } = useDriverAssignmentNotices(user?.role === 'DRIVER', isOverview)
   const gpsTitle = gps?.gpsChecking ? 'Đang kiểm tra đơn đang giao…'

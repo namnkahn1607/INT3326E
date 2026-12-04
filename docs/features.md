@@ -23,13 +23,15 @@ còn chờ nghiệm thu. [Hướng dẫn sử dụng](features/driver-shipments-
 
 ## Điều hướng cổng Driver — 04/12/2026
 
-Driver dùng thanh bên trái trên desktop; trên điện thoại có thanh đầu trang
+Driver dùng thanh bên trái trên desktop. Trên điện thoại có thanh đầu trang
 (logo ParcelFlow bên trái và nút chia sẻ GPS bên phải) cùng thanh điều hướng
-ở đáy màn hình. Có thể chạm hoặc vuốt ngang qua **Đơn được gán**, **Trang chủ**
-và **Hồ sơ**. Trang chủ mở mặc định. Hồ sơ dùng hai cột trên desktop, gộp
-thành một cột ở 960 px trở xuống. Trang có thông tin tài khoản, phiên đăng
-nhập, ảnh đại diện và lịch sử đơn hàng. Khi bật `DRIVER_TRUST_ENABLED=true`
-thì hiện **Duyệt ảnh đại diện**. Cảnh báo GPS hiển thị trong banner riêng.
+ở đáy màn hình. **Lịch sử đơn hàng** đứng trên cùng ở thanh bên desktop và
+ngoài cùng bên trái ở thanh điều hướng điện thoại, theo sau là **Đơn được gán**,
+**Trang chủ** và **Hồ sơ**. Có thể chạm hoặc vuốt ngang để đổi mục. Trang chủ
+mở mặc định. Hồ sơ dùng hai cột trên desktop, gộp thành một cột ở 960 px trở
+xuống. Trang có thông tin tài khoản, phiên đăng nhập và ảnh đại diện. Khi bật
+`DRIVER_TRUST_ENABLED=true` thì hiện **Duyệt ảnh đại diện**. Cảnh báo GPS hiển
+thị trong banner riêng.
 **Đơn được gán** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
 ngay dưới tiêu đề (đếm theo mã đơn khác nhau trên toàn bộ trang, cập nhật
 ngay khi tài xế chấp nhận/từ chối), ba chế độ nhận đơn và chấm đỏ kèm tổng số
@@ -46,6 +48,11 @@ Kiểm vuốt ngang và cuộn dọc, vị trí GPS, lưu ba chế độ, gia h�
 API giả lập. Đã kiểm điều hướng ở 320–1440 px, vuốt ở 390 px và chấm đỏ
 ở 320 px khi có đơn mới, sau khi xem thông báo và khi hết đơn chờ phản hồi.
 `npm run check` đạt local với 1.915 test, bỏ qua 137 ca cần môi trường riêng.
+
+Đợt tách tab **Lịch sử đơn hàng** đạt 66/66 kịch bản Edge local với Auth/API
+giả lập ở 320–1860 px. Bộ tích hợp luồng đơn đạt 17/17 với Nest HTTP, PGlite và
+Firebase giả lập. `npm run check` đạt local với 1.922 test, bỏ qua 137 ca cần
+môi trường riêng. Chưa nghiệm thu trên Cloud hoặc điện thoại thật.
 [Hướng dẫn sử dụng](features/driver-shipments-handoff.md).
 
 ## Chẩn đoán lỗi tạo phiên Driver — 04/12/2026
@@ -146,8 +153,8 @@ giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS
 ## Driver phản hồi đề nghị phân công — 04/12/2026
 
 Cổng Driver có đề nghị ở **Đơn được gán**, đơn đang xử lý ở **Trang chủ** và
-**Lịch sử đơn hàng** ở **Hồ sơ**. Cổng Admin
-gửi đề nghị thủ công cùng luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
+đơn đã kết thúc ở **Lịch sử đơn hàng**. Cổng Admin gửi đề nghị thủ công cùng
+luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
 Driver có 30 giây theo giờ máy chủ để nhận hoặc từ chối. Lịch sử phân biệt
 **Đã từ chối** và **Hết thời gian phản hồi**.
 
