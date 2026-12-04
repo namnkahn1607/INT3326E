@@ -33,3 +33,10 @@ Form tạo đơn đọc địa chỉ server, không dùng cache localStorage cũ
 không ghi đè địa chỉ đã mở/sửa trong modal. Đổi tài khoản hủy request cũ; tạo
 đơn khác đọc lại mặc định. Lỗi tải không khóa nhập thủ công, có nút thử lại.
 Local 23 test hành trình tạo đơn đạt.
+
+## Danh tính Customer
+
+Provider của toàn khu vực Customer tải tên/ảnh từ settings ngay khi mở trang,
+không phải chờ vào Hồ sơ. Hủy theo tài khoản, thu hồi object URL và bỏ phản hồi
+cũ nếu hồ sơ vừa được cập nhật. Không đổi avatar Driver của agent kia.
+Local 52 test provider/hồ sơ/tổng quan đạt.
