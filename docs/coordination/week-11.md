@@ -1,5 +1,14 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Driver chọn chế độ nhận đơn — 04/12
+
+Thêm menu cạnh GPS cho AUTO/CONFIRM/PAUSED, đánh dấu chế độ đã lưu và nối
+trạng thái chia sẻ GPS với điều phối. Khi GPS tắt trong lúc đang gia hạn,
+client gửi trạng thái mới ngay sau khi lượt ghi đang chạy kết thúc.
+`npm run check` local đạt 1.819 test, bỏ qua 137 ca môi trường riêng.
+Kiểm Edge với API giả lập ở 320/390/1440 px sáng/tối, Enter/Escape và tải lại.
+PR vào `develop1` theo yêu cầu. Chưa deploy hoặc xác minh Cloud.
+
 ## TV3 — sửa Customer và phiên Driver trên nhánh riêng 04/12
 
 Theo yêu cầu người dùng, xử lý sáu vấn đề đã review trên
