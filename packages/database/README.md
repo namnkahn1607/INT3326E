@@ -1,5 +1,13 @@
 # @parcelflow/database
 
+## 009 — báo giá giao hàng (04/12/2026)
+
+`sql/009-shipment-pricing.sql` bổ sung `shipment_quotes`, `shipment_pricing` và
+`shipment_routing_budget`, không đổi dữ liệu đơn cũ. Chạy sau 001 bằng schema
+owner trước API bắt buộc báo giá. API role cần SELECT/INSERT/UPDATE trên quotes,
+SELECT/INSERT trên pricing, SELECT/UPDATE trên budget. Chi tiết cấu hình Google,
+giá chốt và nghiệm thu tại [bàn giao](../../docs/features/shipment-pricing.md).
+
 `sql/006-driver-auth-sessions.sql` bổ sung khóa phiên đăng nhập Driver. Chạy sau
 001 bằng schema owner; role SQL của API cần SELECT/INSERT/UPDATE/DELETE trên
 `driver_auth_sessions`. API mặc định bật `DRIVER_SINGLE_SESSION_ENABLED=true`;

@@ -1,0 +1,10 @@
+.shipment-price-card { border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin: 16px 0; background: var(--dashboard-raised, transparent); min-width: 0; }
+.shipment-price-total { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.shipment-price-total strong { font-size: clamp(24px, 3vw, 30px); font-variant-numeric: tabular-nums; }
+.shipment-price-breakdown dl { display: grid; gap: 9px; margin: 0; }
+.shipment-price-breakdown dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.shipment-price-breakdown dt, .shipment-price-note { color: var(--text-secondary, var(--ui-muted)); font-size: 14px; line-height: 1.5; }
+.shipment-price-breakdown dd { text-align: right; margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.shipment-price-split { border-top: 1px solid var(--border-color); padding-top: 12px; margin-top: 4px; }
+.shipment-price-note { margin: 12px 0 0; }
+.shipment-price-review:focus { outline: 2px solid var(--primary-purple); outline-offset: 3px; }

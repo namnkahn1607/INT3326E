@@ -3,16 +3,18 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CustomerCreatePage } from './CustomerCreatePage'
+import { quoteFixture } from './pricing-fixture'
 import { shipmentFixture } from './shipment-fixture'
 import { ApiError } from '../../api/client'
 import type { ShipmentAddressValue } from './ShipmentAddressModal'
 
-const api = vi.hoisted(() => ({ create: vi.fn(), defaultAddress: vi.fn(), identity: 'customer-a',
+const api = vi.hoisted(() => ({ create: vi.fn(), quote: vi.fn(), defaultAddress: vi.fn(), identity: 'customer-a',
   value: null as ShipmentAddressValue | null,
   save: undefined as undefined | ((value: ShipmentAddressValue) => void),
   close: undefined as undefined | (() => void),
 }))
 vi.mock('../../api/endpoints/shipments', () => ({ createShipment: api.create }))
+vi.mock('../../api/endpoints/pricing', () => ({ requestShipmentQuote: api.quote }))
 vi.mock('../../api/endpoints/customer-account', () => ({ getCustomerDefaultAddress: api.defaultAddress }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: api.identity } }) }))
 vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSave, onClose }: {
@@ -22,6 +24,7 @@ let node: HTMLDivElement
 let root: Root
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  api.quote.mockReset().mockImplementation(async () => quoteFixture())
   api.create.mockReset(); api.identity = 'customer-a'; api.value = null
   api.defaultAddress.mockReset().mockResolvedValue(null)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
@@ -45,10 +48,42 @@ async function valid() {
   await save('pickup'); await save('dropoff')
   await fill('recipientName', 'Nguoi nhan'); await fill('recipientPhone', '0901234567')
   await fill('senderName', 'Nguoi gui'); await fill('senderPhone', '0912345678')
+  await fill('packageWeightKg', '3'); await fill('packageLengthCm', '10'); await fill('packageWidthCm', '10'); await fill('packageHeightCm', '10')
 }
-async function submit() { await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) }
+async function prepare() { await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) }
+async function submit() {
+  await prepare()
+  const confirmation = node.querySelector<HTMLButtonElement>('button[type=submit]')
+  if (confirmation?.textContent === 'X\u00e1c nh\u1eadn gi\u00e1 v\u00e0 g\u1eedi \u0111\u01a1n' && !confirmation.disabled) await prepare()
+}
 
 describe('Customer Create journey (mock address dialog/API)', () => {
+  it('starts measurements blank and does not invent a distance before quoting', () => {
+    for (const name of ['packageWeightKg', 'packageLengthCm', 'packageWidthCm', 'packageHeightCm']) {
+      const input = node.querySelector<HTMLInputElement>(`[name="${name}"]`)!
+      expect(input.value).toBe(''); expect(input.hasAttribute('min')).toBe(false)
+    }
+    expect(node.querySelector('[name=distanceMeters]')).toBeNull(); expect(api.quote).not.toHaveBeenCalled()
+  })
+  it('requires explicit price confirmation and sends only the quote reference to create', async () => {
+    api.create.mockResolvedValue(shipmentFixture)
+    await valid(); await prepare()
+    expect(api.quote).toHaveBeenCalledTimes(1); expect(api.create).not.toHaveBeenCalled()
+    expect(node.querySelector('[aria-label="Xem lại cước trước khi gửi"]')).not.toBeNull()
+    await prepare()
+    expect(api.create).toHaveBeenCalledWith({ quoteId: quoteFixture().id }, expect.any(String), expect.any(AbortSignal))
+  })
+  it('discards a displayed quote when measurements change and requires another review', async () => {
+    await valid(); await prepare(); await fill('packageWeightKg', '4')
+    expect(node.querySelector('[aria-label="Xem lại cước trước khi gửi"]')).toBeNull()
+    await prepare(); expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
+  })
+  it('keeps the form editable and never submits when route calculation fails', async () => {
+    api.quote.mockRejectedValue(new ApiError(503, 'ROUTE_UNAVAILABLE'))
+    await valid(); await prepare()
+    expect(api.create).not.toHaveBeenCalled()
+    expect(node.querySelector<HTMLInputElement>('[name=packageWeightKg]')!.disabled).toBe(false)
+  })
   async function remount() {
     await act(async () => root.render(<MemoryRouter><CustomerCreatePage key="fresh" /></MemoryRouter>))
   }
@@ -118,9 +153,9 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     await valid(); await save('pickup', { street: 'Duong Xuan Thuy', area: 'Ha Noi', details: 'Tang 2, cong sau',
       divisions: { province: { code: 1, name: 'Ha Noi' }, district: { code: 5, name: 'Cau Giay' }, ward: { code: 160, name: 'Quan Hoa' } } })
     await submit()
-    expect(api.create.mock.calls[0][0]).toMatchObject({ pickupAddress: 'Tang 2, cong sau, Duong Xuan Thuy, Ha Noi',
+    expect(api.quote.mock.calls[0][0]).toMatchObject({ pickupAddress: 'Tang 2, cong sau, Duong Xuan Thuy, Ha Noi',
       pickupLocation: { lat: 0, lng: 0 }, dropoffLocation: { lat: 21, lng: 105 } })
-    for (const key of ['pickupDetails', 'province', 'district', 'ward', 'divisions']) expect(api.create.mock.calls[0][0]).not.toHaveProperty(key)
+    for (const key of ['pickupDetails', 'province', 'district', 'ward', 'divisions']) expect(api.quote.mock.calls[0][0]).not.toHaveProperty(key)
     expect(node.textContent).toContain(shipmentFixture.trackingNumber)
   })
   it('blocks main submission while editing an address', async () => {
@@ -131,9 +166,9 @@ describe('Customer Create journey (mock address dialog/API)', () => {
   it('keeps sender inputs local until dedicated API fields exist and never appends them to notes', async () => {
     api.create.mockResolvedValue(shipmentFixture)
     await valid(); await fill('notes', 'Ghi chu TEST'); await submit()
-    expect(api.create.mock.calls[0][0]).not.toHaveProperty('senderName')
-    expect(api.create.mock.calls[0][0]).not.toHaveProperty('senderPhone')
-    expect(api.create.mock.calls[0][0].notes).toBe('Ghi chu TEST')
+    expect(api.quote.mock.calls[0][0]).not.toHaveProperty('senderName')
+    expect(api.quote.mock.calls[0][0]).not.toHaveProperty('senderPhone')
+    expect(api.quote.mock.calls[0][0].notes).toBe('Ghi chu TEST')
   })
   it('retains editable saved addresses after a definitive missing endpoint response', async () => {
     api.create.mockRejectedValue(new ApiError(404, 'RESOURCE_NOT_FOUND')); await valid(); await submit()

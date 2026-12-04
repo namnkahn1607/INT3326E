@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { divIcon, latLngBounds } from 'leaflet'
-import { MapContainer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet'
+import { MapContainer, Marker, Popup, ZoomControl } from './google-map'
+import { useMap } from './google-map-context'
 import type { Coordinates } from '../../types/shipment-api'
 import { useReducedMotion } from '../../features/auth/motion'
-import { OsmBaseLayer } from './OsmBaseLayer'
 import activeVehicle from '../../assets/driver-markers/active.webp'
 import stoppedVehicle from '../../assets/driver-markers/stopped.webp'
 import offlineVehicle from '../../assets/driver-markers/offline.webp'
@@ -47,7 +47,7 @@ export function TrackingMap({ pins, scope, selectedId, onSelect }: {
   const first = pins[0]?.position
   return <MapContainer center={first ? [first.lat, first.lng] : [21.0285, 105.8342]} zoom={12}
     minZoom={1} maxZoom={20} zoomControl={false} scrollWheelZoom={false} className="tracking-leaflet-map">
-    <OsmBaseLayer /><ZoomControl position="bottomright" />
+    <ZoomControl position="bottomright" />
     <Frame pins={pins} scope={scope} selectedId={selectedId} />
     {pins.map(pin => <Marker key={pin.id} position={[pin.position.lat, pin.position.lng]} icon={pin.vehicleState ? vehicleIcons[pin.vehicleState] : icons[pin.kind]}
       alt={pin.label} title={pin.label} eventHandlers={{ click: () => onSelect?.(pin.id) }}>

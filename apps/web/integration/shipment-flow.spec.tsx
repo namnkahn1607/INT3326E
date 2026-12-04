@@ -159,9 +159,16 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     }
     await fill('senderName', 'Nguoi gui'); await fill('senderPhone', '0912345678')
     await fill('recipientName', payload.recipientName); await fill('recipientPhone', payload.recipientPhone)
+    await fill('packageWeightKg', '3')
+    for (const field of ['packageLengthCm', 'packageWidthCm', 'packageHeightCm']) await fill(field, '10')
+    await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+    await eventually(() => expect(node.querySelector('.shipment-price-breakdown')).not.toBeNull())
+    expect(requests.filter(request => request.method === 'POST' && request.path === '/v1/shipments')).toHaveLength(0)
     await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
     await eventually(() => expect(node.textContent).toContain('Đã tạo đơn thành công'))
     const trackingNumber = node.querySelector('.customer-tracking-number')!.textContent!
+    const prices = await server.query('SELECT price FROM shipment_pricing')
+    expect(prices.rows[0].price).toMatchObject({ totalVnd: 21000, platformFeeVnd: 4200, driverEarningsVnd: 16800 })
     expect(requests.filter(request => request.method === 'POST' && request.path === '/v1/shipments')).toHaveLength(1)
     await follow('Xem đơn vừa tạo')
     await eventually(() => expect(node.querySelector('.shipment-history')?.textContent).toContain('Đã tạo đơn'))

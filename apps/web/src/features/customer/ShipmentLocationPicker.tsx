@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Circle, CircleMarker, MapContainer, Rectangle, Tooltip, useMapEvents } from 'react-leaflet'
+import { Circle, CircleMarker, MapContainer, Rectangle, Tooltip } from '../../components/map/google-map'
+import { useMapEvents } from '../../components/map/google-map-context'
 import 'leaflet/dist/leaflet.css'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
 import { AddressSearchError, resolveAddressSuggestion, reverseAddress, searchAddress, type AddressMatch, type AddressSuggestion } from './address-search'
-import { OsmBaseLayer } from '../../components/map/OsmBaseLayer'
 import { HANOI_CENTER, HANOI_VIEW_BOUNDS } from './hanoi-map'
 
 type Point = { lat: number; lng: number }
@@ -204,7 +204,6 @@ function LocationPicker({ kind, point, query = '', disabled, error, needsReview,
         <MapContainer className="shipment-location-map" center={point ?? HANOI_CENTER} zoom={15} minZoom={10} maxZoom={20}
           maxBounds={HANOI_VIEW_BOUNDS} maxBoundsViscosity={1}
           scrollWheelZoom={false} zoomAnimation={false} fadeAnimation={false} markerZoomAnimation={false}>
-          <OsmBaseLayer />
           <MapSelection kind={kind} area={area} districtArea={districtArea} active={open && !disabled} onSelect={select} />
           {area && (area.bounds
             ? <Rectangle bounds={area.bounds} pathOptions={{ color: '#7c3aed', weight: 2, fillOpacity: .06, dashArray: '6 6' }} />

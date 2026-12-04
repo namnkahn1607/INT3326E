@@ -37,3 +37,15 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 - Khi còn khóa SQL chưa đồng bộ Firebase, tắt `DRIVER_TRUST_ENABLED` sẽ bỏ guard
   SQL. Giữ flag bật và khắc phục quyền/đồng bộ; không dùng tắt flag như rollback
   thông thường trong trạng thái này. Xem [bàn giao](features/driver-trust.md).
+## Báo giá/Google — 04/12/2026
+
+- Chưa cấu hình key/quota hoặc nghiệm thu Google thật/Cloud. Thiếu server key
+  thì không có báo giá; thiếu browser key thì không có bản đồ. TV5 cần rollout
+  migration 009, quyền SQL và key trước API/web mới. [Bàn giao](features/shipment-pricing.md).
+- Chưa có tác vụ dọn báo giá hết hạn chưa xác nhận; chúng chứa nội dung đơn nháp.
+  Cần chốt thời gian lưu và job dọn trước vận hành lâu dài; không xóa bản đã xác nhận
+  vì đang là bằng chứng cước của đơn. Dữ liệu có thể tăng và giữ nháp quá lâu.
+- Giới hạn Routes trong SQL không kiểm soát tổng Maps/Geocoding trên billing account.
+  Cần quota và theo dõi usage Google Cloud, kiểm chính sách lưu dữ liệu của dịch vụ.
+- Chưa triển khai thanh toán, ví, đối soát hay chuyển tiền; 20/80 chỉ là phân bổ
+  cước đã chốt, không được dùng để thông báo đã trả tiền cho Driver.

@@ -21,6 +21,20 @@ Customer/phiên Driver của `develop1`; kết quả kiểm bản ghép ghi ở 
 [Quy trình và triển khai](features/driver-trust.md) ·
 [Hợp đồng bổ sung](contracts/driver-trust.openapi.json) ·
 [Ranh giới hai chat](coordination/driver-trust-session-handoff-20261204.md).
+## Báo giá giao hàng và Google — 04/12/2026
+
+Theo yêu cầu nâng cấp của Tuấn: Google Maps JavaScript cho bản đồ, Geocoding
+qua proxy có xác thực, Routes phía backend cho khoảng cách tính cước. Customer
+nhập cân/kích thước thật, xem giá rồi xác nhận tạo đơn; lưu bản giá và chia
+20% hệ thống / 80% tài xế trong transaction. Chưa có thanh toán. Giữ pipeline
+GPS và quyền nghiệp vụ. Đơn cũ chưa có giá không hiển thị 0đ.
+
+Kiểm local với Google/Firebase fixture và SQL PGlite: 219 test web liên quan,
+110 test API liên quan và 17 ca tích hợp UI → Nest → SQL. Lint, typecheck API/web
+và build API/web đã kiểm; web còn cảnh báo bundle có sẵn. Không chạy lại gate
+toàn repo hoặc chụp ảnh theo yêu cầu người dùng; chưa nghiệm thu Google thật/Cloud.
+Trước deploy cần migration 009, quyền SQL và key/quota Google đúng môi trường.
+[Bàn giao và cấu hình](features/shipment-pricing.md).
 
 ## Customer và khóa phiên Driver — nhánh riêng 04/12/2026
 

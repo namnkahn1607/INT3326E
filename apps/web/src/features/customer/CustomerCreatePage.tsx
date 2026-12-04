@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { createShipment } from '../../api/endpoints/shipments'
+import { requestShipmentQuote, type ShipmentQuote } from '../../api/endpoints/pricing'
+import { PriceBreakdown } from '../../components/shipment/ShipmentPriceDetails'
 import { ApiError } from '../../api/client'
 import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
@@ -21,16 +23,18 @@ const labels: Record<keyof ShipmentDraft, string> = {
   senderName: 'Họ tên người gửi / Cửa hàng', senderPhone: 'Số điện thoại người gửi / Cửa hàng',
   packageDescription: 'Mô tả bưu kiện', packageWeightKg: 'Khối lượng (kg)', notes: 'Ghi chú',
   expectedDeliveryAt: 'Hạn giao dự kiến',
+  packageLengthCm: 'Chiều dài (cm)', packageWidthCm: 'Chiều rộng (cm)', packageHeightCm: 'Chiều cao (cm)',
 }
 
 const hints: Partial<Record<keyof ShipmentDraft, string>> = {
-  packageWeightKg: 'Số lớn hơn 0, đơn vị kg. Để trống nếu chưa có.',
+  packageWeightKg: 'Nhập cân nặng thực của kiện hàng, đơn vị kg.',
   packageDescription: 'Tối đa 500 ký tự.', notes: 'Tối đa 500 ký tự.',
 }
 
 function startIntent(payload: CreateIntent['payload']): CreateIntent {
   return { key: crypto.randomUUID(), payload, startedAt: Date.now() }
 }
+const quoteStillValid = (expiresAt: string, now = Date.now()) => Date.parse(expiresAt) > now
 
 const fieldId = (name: keyof ShipmentDraft) => 'shipment-' + (/^(pickup|dropoff)/.test(name) ? name.startsWith('pickup') ? 'pickupLocation' : 'dropoffLocation' : name)
 
@@ -53,6 +57,9 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
   const [divisions, setDivisions] = useState<Record<'pickup' | 'dropoff', AdministrativeSelection | null>>({ pickup: null, dropoff: null })
   const [intent, setIntent] = useState<CreateIntent | null>(null)
   const [created, setCreated] = useState<ShipmentResponse | null>(null)
+  const [quote, setQuote] = useState<{ value: ShipmentQuote; draft: string } | null>(null)
+  const quoteReview = useRef<HTMLElement>(null)
+  const currentQuote = quote?.draft === JSON.stringify(draft) ? quote.value : null
   const [focusRequest, setFocusRequest] = useState<{ name: keyof ShipmentDraft } | null>(null)
   const [requestIssue, setRequestIssue] = useState<CreateRequestIssue | null>(null)
   const reviewed = useRef(new Set<keyof ShipmentDraft>())
@@ -85,6 +92,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
   useEffect(() => { if (error) summary.current?.focus() }, [error])
   useEffect(() => { if (focusRequest) document.getElementById(fieldId(focusRequest.name))?.focus() }, [focusRequest])
   useEffect(() => { if (created) success.current?.focus() }, [created])
+  useEffect(() => { if (quote) quoteReview.current?.focus() }, [quote])
   useEffect(() => {
     if (!hasDraft) return
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
@@ -102,7 +110,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
         return
       }
     } else {
-      const result = validateShipmentDraft(draft)
+      const result = validateShipmentDraft(draft, undefined, true)
       for (const name of Object.keys(draft) as (keyof ShipmentDraft)[]) reviewed.current.add(name)
       setErrors(result.errors)
       const first = (Object.keys(result.errors) as (keyof ShipmentDraft)[])[0]
@@ -116,12 +124,25 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
       }
     }
     if (!nextIntent) return
+    if (!locked && (!currentQuote || !quoteStillValid(currentQuote.expiresAt))) {
+      sending.current = true; setBusy(true); setError(null); setRequestIssue(null)
+      const controller = new AbortController(); currentRequest.current = controller
+      try {
+        const value = await requestShipmentQuote(nextIntent.payload, controller.signal)
+        if (alive.current) setQuote({ value, draft: JSON.stringify(draft) })
+      } catch (cause) {
+        if (alive.current) { setQuote(null); setError(shipmentErrorMessage(cause)) }
+      } finally { sending.current = false; if (alive.current) setBusy(false) }
+      return
+    }
+    if (!locked && currentQuote) nextIntent = { ...nextIntent, quoteId: currentQuote.id }
+    if (!nextIntent.quoteId) return
     sending.current = true
     setBusy(true); setLocked(true); setError(null); setIntent(nextIntent); setRequestIssue(null)
     const controller = new AbortController()
     currentRequest.current = controller
     try {
-      const shipment = await createShipment(nextIntent.payload, nextIntent.key, controller.signal)
+      const shipment = await createShipment({ quoteId: nextIntent.quoteId }, nextIntent.key, controller.signal)
       if (alive.current) { setCreated(shipment); setErrors({}) }
     } catch (cause) {
       if (!alive.current) return
@@ -129,8 +150,10 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
         ? 'Dịch vụ tạo đơn đang tạm gián đoạn. Vui lòng thử lại sau.'
         : shipmentErrorMessage(cause))
       setRequestIssue(classifyCreateFailure(cause))
+      if (cause instanceof ApiError && cause.code === 'QUOTE_EXPIRED') { setLocked(false); setQuote(null) }
       if (cause instanceof ApiError && cause.status === 404) setLocked(false)
       if (cause instanceof ApiError && cause.status === 400) {
+        setQuote(null)
         setLocked(false)
         const fields: Record<string, keyof ShipmentDraft> = {
           pickupAddress: 'pickupAddress', 'pickupLocation.lat': 'pickupLat', 'pickupLocation.lng': 'pickupLng',
@@ -154,7 +177,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
   }
 
   function reviewField(name: keyof ShipmentDraft, value: string) {
-    const message = validateShipmentDraft({ ...draft, [name]: value }).errors[name]
+    const message = validateShipmentDraft({ ...draft, [name]: value }, undefined, true).errors[name]
     setErrors(previous => {
       const next = { ...previous }
       if (message) next[name] = message
@@ -164,7 +187,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
   }
 
   function field(name: keyof ShipmentDraft, required = false, placeholder?: string) {
-    const numeric = /Lat$|Lng$/.test(name) || name === 'packageWeightKg'
+    const numeric = /Lat$|Lng$|Cm$/.test(name) || name === 'packageWeightKg'
     const id = 'shipment-' + name
     return <div className={'form-group' + (name.endsWith('Address') ? ' full-width' : '')} key={name}>
       <label htmlFor={id}>{labels[name]}{required ? <span className="shipment-required"> *</span> : ' (không bắt buộc)'}</label>
@@ -241,7 +264,7 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
       <div className="form-actions">
         <Link className="btn btn-primary" to={'/customer/shipments/' + created.id}>Xem đơn vừa tạo</Link>
         <button type="button" className="btn btn-outline" onClick={() => {
-          setCreated(null); setIntent(null); setLocked(false); setDraft(initialDraft()); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: null, dropoff: null }); pickupTouched.current = false; setAddressRevision(value => value + 1)
+          setCreated(null); setQuote(null); setIntent(null); setLocked(false); setDraft(initialDraft()); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: null, dropoff: null }); pickupTouched.current = false; setAddressRevision(value => value + 1)
         }}>Tạo đơn khác</button>
       </div>
     </section> : <form onSubmit={submit} className="shipment-create-card shipment-create-workspace" noValidate aria-busy={busy}>
@@ -268,15 +291,20 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
       </div>
       <div className="form-card shipment-extra-card">
       <fieldset className="form-section"><legend>Thông tin bổ sung</legend><div className="form-grid">
-        {field('packageDescription')}{field('packageWeightKg')}{field('notes')}{field('expectedDeliveryAt')}
+        {field('packageWeightKg', true)}{field('packageLengthCm', true)}{field('packageWidthCm', true)}{field('packageHeightCm', true)}
+        {field('packageDescription')}{field('notes')}{field('expectedDeliveryAt')}
       </div><p className="customer-helper">Chọn hạn giao theo giờ trên thiết bị. Thời gian giao thực tế có thể thay đổi theo hành trình.</p></fieldset>
       </div>
       <aside className="shipment-submit-panel" aria-label="Thao tác tạo đơn">
       <div className="shipment-submit-footer">
+      {currentQuote && <section className="shipment-price-card shipment-price-review" ref={quoteReview} tabIndex={-1} aria-label="Xem lại cước trước khi gửi">
+        <PriceBreakdown price={currentQuote.price} />
+        <p className="shipment-price-note">Giá có hiệu lực đến {new Date(currentQuote.expiresAt).toLocaleTimeString('vi-VN')}. Đơn chưa được gửi cho đến khi bạn xác nhận.</p>
+      </section>}
       {locked && <p className="customer-pending-note" role="status">Thông tin đã khóa cho lần gửi này. Giữ trang để thử lại cùng yêu cầu; không tạo đơn khác trước khi đối chiếu nếu kết quả chưa xác định.</p>}
       <div className="form-actions">
         <button type="submit" disabled={busy} aria-busy={busy} aria-describedby={busy ? 'shipment-sending' : undefined} className="btn btn-primary ui-submit">
-          {busy && <span className="ui-button-spinner" aria-hidden="true" />}{busy ? 'Đang tạo đơn…' : locked ? 'Thử lại cùng yêu cầu' : 'Xác nhận tạo đơn'}</button>
+          {busy && <span className="ui-button-spinner" aria-hidden="true" />}{busy ? (locked ? 'Đang gửi đơn…' : 'Đang tính cước…') : locked ? 'Thử lại cùng yêu cầu' : currentQuote ? 'Xác nhận giá và gửi đơn' : 'Xem giá giao hàng'}</button>
         {!locked && <Link to="/customer/shipments" className="btn btn-outline">Để sau</Link>}
       </div>
       {busy && <p className="ui-disabled-reason" id="shipment-sending" role="status">Đang gửi thông tin đến máy chủ. Vui lòng chờ kết quả trước khi gửi lại.</p>}

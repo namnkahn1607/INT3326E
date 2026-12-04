@@ -5,6 +5,8 @@ import type { ShipmentDetail, StatusEventResponse } from '../../types/shipment-a
 import { shipmentFixture } from '../../features/customer/shipment-fixture'
 import { ShipmentLifecycleDetails } from './ShipmentLifecycleDetails'
 
+vi.mock('../../features/auth/useAuth', () => ({ useAuth: () => ({ user: null }) }))
+
 let root: Root, node: HTMLDivElement
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); node = document.createElement('div'); document.body.append(node); root = createRoot(node) })
 afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })

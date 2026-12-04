@@ -100,3 +100,12 @@ Một app cho cả ba vai trò; route `/customer`, `/driver`, `/admin`. Polling 
 - Bảng hoặc cột mới: thêm file SQL đánh số tiếp trong `packages/database/sql/`, không sửa file đã chạy trên Cloud.
 - Sự kiện GPS: theo [hợp đồng GPS](docs/contracts/gps-event-contract.md) và kiểu trong `packages/types`.
 - Test chạm DB chạy trên PostgreSQL thật hoặc PGlite, đặt tên `*.postgres.spec.ts`.
+
+## Nâng cấp Google và báo giá (04/12/2026)
+
+Nhánh `tuan-shipment-pricing` dùng Maps JavaScript cho bản đồ giao diện;
+Nest gọi Google Geocoding và Routes bằng key server riêng. Báo giá chưa tạo đơn;
+xác nhận Customer mới lưu đơn và cước bất biến trong cùng transaction. Tỷ lệ
+20%/80% là phân bổ ghi nhận, chưa có thanh toán. Pipeline GPS không đổi.
+Các mô tả nhà cung cấp bản đồ cũ trong tài liệu là lịch sử của MVP.
+[Thiết kế, cấu hình và rollout](docs/features/shipment-pricing.md).

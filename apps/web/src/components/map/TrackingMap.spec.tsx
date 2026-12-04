@@ -5,7 +5,8 @@ import { TrackingMap, type TrackingPin } from './TrackingMap'
 import type { DivIcon } from 'leaflet'
 
 const map = vi.hoisted(() => ({ fitBounds: vi.fn(), setView: vi.fn(), reduced: true }))
-vi.mock('react-leaflet', () => ({
+vi.mock('./google-map-context', () => ({ useMap: () => map }))
+vi.mock('./google-map', () => ({
   MapContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   Marker: ({ icon, title }: { icon: DivIcon; title: string }) => <div data-marker={title} dangerouslySetInnerHTML={{ __html: icon.options.html as string }} />,
   ZoomControl: () => null, Popup: () => null, useMap: () => map,

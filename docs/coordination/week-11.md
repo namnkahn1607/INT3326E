@@ -1,5 +1,18 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV3 — báo giá và chuyển Google, 04/12
+
+Phạm vi mới do Tuấn giao: cân thực/kích thước, tuyến Google, báo giá 10 phút,
+xác nhận rồi mới tạo đơn; chốt cước và chia 20/80, chưa làm thanh toán. Bản đồ
+đang dùng chuyển Maps JavaScript; địa chỉ qua Google Geocoding phía server.
+Không sửa luồng GPS hay workspace avatar/minh chứng của agent khác.
+
+Nhánh `tuan-shipment-pricing`: local 110 test API, 219 test web liên quan,
+17 ca tích hợp UI/Nest/PGlite với provider fixture; lint/typecheck/build đã kiểm.
+Chưa chạy lại `npm run check`, chưa dùng Google thật, migration hoặc deploy Cloud.
+TV5 chuẩn bị SQL 009, quyền bảng và key/quota Maps JavaScript/Geocoding/Routes,
+sau đó QA kiểm các vai trò với Google thật. [Bàn giao](../features/shipment-pricing.md).
+
 ## TV3 — sửa Customer và phiên Driver trên nhánh riêng 04/12
 
 Theo yêu cầu người dùng, xử lý sáu vấn đề đã review trên

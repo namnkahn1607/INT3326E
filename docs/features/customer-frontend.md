@@ -1,5 +1,9 @@
 # Customer frontend
 
+Nâng cấp 04/12/2026: chọn địa chỉ/tracking dùng Google Maps, tra địa chỉ qua proxy
+có xác thực; tạo đơn thêm bước báo giá và xác nhận. Các mô tả VietMap/raster bên
+dưới ghi quyết định trước đây. [Cước và Google](shipment-pricing.md).
+
 Nguồn: [PF SPEC 01 nội dung v1.3](../contracts/spec-baseline.md), AUTH01, API01–03 và UI01.
 Đây là phạm vi Customer; không định nghĩa lại Auth hoặc API nghiệp vụ.
 

@@ -1,5 +1,17 @@
 # Hợp đồng API
 
+## Báo giá và Google — nâng cấp 04/12/2026
+
+Customer gọi `POST /v1/shipments/quotes` với dữ liệu đơn, cân thực và kích thước;
+server tính cước từ Google Routes, trả báo giá 10 phút. Xác nhận bằng
+`POST /v1/shipments` body `{quoteId}` + Idempotency-Key. Mặc định bắt buộc báo giá;
+body cũ chỉ dùng khi cờ pricing tắt rõ ràng. Response đơn cũ giữ nguyên.
+`GET /v1/shipments/:id/pricing` trả cước chốt và chia 20%/80%, null cho đơn cũ;
+kiểm quyền Customer sở hữu/Admin/Driver hiện hành hoặc có đề nghị còn hạn.
+Không có thanh toán. Geocoding giữ endpoint/DTO nhưng chuyển provider sang Google;
+frontend gọi proxy có xác thực, không gọi provider trực tiếp.
+[Hợp đồng chi tiết và rollout](../features/shipment-pricing.md).
+
 Khóa phiên Driver bổ sung POST/PATCH/DELETE `/v1/auth/driver-session` và header
 `X-Driver-Session` trên API Driver khi bật `DRIVER_SINGLE_SESSION_ENABLED`.
 Hợp đồng máy đọc tại OpenAPI; migration 006 và kế hoạch rollout được ghi trong
@@ -157,6 +169,12 @@ dùng lại với cùng tài xế, bộ lọc và từ khóa đã chuẩn hóa. 
 trả `400`, role khác trả `403`.
 
 ## Tích hợp mã hóa địa lý VIETMAP — 2026-10-25
+
+Phần dưới là quyết định lịch sử, được thay thế trên nhánh nâng cấp 04/12/2026
+bởi Google Geocoding qua proxy có xác thực và Maps JavaScript. Các endpoint/DTO
+`/geocoding` vẫn giữ; search nay trả tọa độ đã resolve để tránh gọi thêm place.
+Key server dùng `GOOGLE_MAPS_SERVER_API_KEY`, không còn key VietMap ở frontend.
+Xem [bản chuyển đổi Google](../features/shipment-pricing.md).
 
 Phương án thay Photon đã được người dùng duyệt. Bản demo frontend đang dùng gọi VIETMAP
 Autocomplete/Place/Reverse v4 trực tiếp, không qua proxy mã hóa địa lý của ParcelFlow.
