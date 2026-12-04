@@ -21,7 +21,8 @@ export class ShipmentsRepository {
   constructor(@Inject(USER_DATABASE) private readonly pool: Pool | null) {}
 
   async create(actorId: string, key: string, hash: string, ttlSeconds: number,
-    makeShipment: (now: Date) => ShipmentResponseDto): Promise<ShipmentResponseDto> {
+    makeShipment: (now: Date) => ShipmentResponseDto,
+    onCreated?: (client: PoolClient, shipment: ShipmentResponseDto, now: Date) => Promise<void>): Promise<ShipmentResponseDto> {
     if (!this.pool) {
       logDependencyFailure(this.logger, 'shipments.connect', { code: 'DATABASE_URL_MISSING' });
       throw new ServiceUnavailableException();
@@ -80,6 +81,7 @@ export class ShipmentsRepository {
         throw new ServiceUnavailableException();
       }
       const eventId = randomUUID();
+      if (onCreated) { stage = 'shipments.pricing.persist'; await onCreated(client, shipment, now); }
       stage = 'shipments.event.insert';
       await client.query(`INSERT INTO shipment_status_events
         (id,"shipmentId",action,"fromStatus","toStatus","actorUserId","actorRole","previousDriverId","newDriverId",reason,"occurredAt")

@@ -8,6 +8,7 @@ export type DependencyStage =
   | 'shipments.connect' | 'shipments.begin' | 'shipments.idempotency.claim' | 'shipments.clock'
   | 'shipments.idempotency.read' | 'shipments.idempotency.refresh' | 'shipments.build'
   | 'shipments.insert' | 'shipments.event.insert' | 'shipments.notification.insert'
+  | 'pricing.database' | 'shipments.pricing.persist'
   | 'shipments.idempotency.complete' | 'shipments.commit' | 'shipments.rollback';
 
 // Never log provider messages, details, SQL parameters or arbitrary error codes.
