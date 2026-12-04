@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Chẩn đoán lỗi tạo phiên Driver — 04/12/2026
+
+Web báo dịch vụ đăng nhập tạm gián đoạn khi API trả 503. API ghi mã lỗi
+được phép ghi khi truy vấn phiên thất bại. Kiểm local với Firebase giả lập
+và PGlite đạt 104 test web auth và 8 test API phiên Driver. Ca thiếu bảng
+xác nhận POST tạo phiên trả 503 và có thể thử lại sau khi khôi phục bảng.
+`npm run check` đạt local với 1.905 test, 137 ca cần môi trường riêng bỏ qua.
+Đã ghi nhận 503 từ Cloud Run trên web local. Nguyên nhân SQL cụ thể và kết quả
+khôi phục đăng nhập Cloud còn chờ xác minh.
+[Hướng dẫn kiểm tra](features/customer-session-fixes.md#đăng-nhập-nhận-503-khi-tạo-phiên-driver).
+
 ## Duyệt ảnh và minh chứng tài xế — 04/12/2026
 
 Đã triển khai local FE/API/SQL: avatar chờ Admin duyệt, selfie + kiện hàng khi

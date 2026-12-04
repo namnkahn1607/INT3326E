@@ -1,6 +1,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../api/client'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './useAuth'
 import { driverSessionHeader, setDriverSessionOwner } from './driver-session-state'
@@ -16,7 +17,10 @@ const sdk = vi.hoisted(() => ({
 }))
 vi.mock('./driver-session', () => ({ claimDriverSession: sdk.claimDriver, driverSessionError: (cause: unknown) => cause instanceof Error && cause.message === 'session-active' ? 'Driver session active' : null }))
 vi.mock('./firebase', () => ({ getClientAuth: sdk.init }))
-vi.mock('../../api/client', () => ({ apiClient: sdk.backend }))
+vi.mock('../../api/client', async importOriginal => ({
+  ...await importOriginal<typeof import('../../api/client')>(),
+  apiClient: sdk.backend,
+}))
 vi.mock('firebase/auth', () => ({
   onIdTokenChanged: (...args: unknown[]) => {
     sdk.change = args[1] as Change
@@ -32,6 +36,7 @@ let node: HTMLDivElement
 function Probe() {
   const { user, loading, error, login, logout } = useAuth()
   return <div><p data-photo-url={user?.photoURL}>{loading ? 'loading' : user?.role ?? 'signed-out'}{error ? ' error' : ''}</p>
+    {error && <span role="alert">{error}</span>}
     <button onClick={() => void login('user@auth.test', 'password')}>login</button>
     <button onClick={() => void logout()}>logout</button>
   </div>
@@ -96,6 +101,18 @@ describe('Firebase session integration', () => {
     await mount(); await act(async () => sdk.change!(user()))
     expect(node.querySelector('p')?.textContent).toBe('signed-out error')
     expect(sdk.claimDriver).toHaveBeenCalledWith('uid', 'id-token')
+  })
+
+  it('reports a temporary outage and waits to open Driver UI until a retry claims the session', async () => {
+    sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
+    sdk.claimDriver.mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await mount(); await act(async () => sdk.change!(user()))
+    expect(node.querySelector('p')?.textContent).toBe('signed-out error')
+    expect(node.querySelector('[role="alert"]')?.textContent).toContain('Dịch vụ đăng nhập đang tạm gián đoạn.')
+
+    await act(async () => sdk.change!(user()))
+    expect(node.querySelector('p')?.textContent).toBe('DRIVER')
+    expect(node.querySelector('[role="alert"]')).toBeNull()
   })
   it('releases Driver ownership on explicit logout', async () => {
     sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
