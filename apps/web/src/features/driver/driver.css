@@ -560,7 +560,8 @@
   .driver-shell { display: block; padding-bottom: calc(121px + env(safe-area-inset-bottom)); }
   .driver-topbar { display: contents; }
   .driver-wordmark { display: none; }
-  .driver-main[data-swipe] { touch-action: pan-y pinch-zoom; }
+  /* An ancestor's touch-action can restrict gestures inside the map. */
+  .driver-main[data-swipe]:not(:has([data-map-gestures])) { touch-action: pan-y pinch-zoom; }
   .driver-dock {
     position: fixed;
     z-index: 20;

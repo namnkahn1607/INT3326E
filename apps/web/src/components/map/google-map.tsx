@@ -52,7 +52,7 @@ export function MapContainer({ children, className = '', ...props }: Props) {
     }).catch(() => { if (live) setError(true) })
     return () => { live = false; unsubscribe(); if (raw) loaded?.event.clearInstanceListeners(raw); element.replaceChildren() }
   }, [revision])
-  return <div className={'google-map-shell ' + className}>
+  return <div className={'google-map-shell ' + className} data-map-gestures>
     <div ref={canvas} className="google-map-canvas" tabIndex={0} role="region" aria-label="Bản đồ Google Maps" />
     {(!map || error) && <div className="google-map-feedback" role="status" data-map-provider="Google Maps">
       <span>{error ? 'Chưa tải được Google Maps. Kiểm tra cấu hình và kết nối.' : 'Đang tải Google Maps…'}</span>

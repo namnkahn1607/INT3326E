@@ -565,3 +565,8 @@ mặc định, cần migration/quyền trước khi bật.
   390 và 1440 px. `npm run check` đạt local với 1.913 test, 137 ca cần môi
   trường riêng được bỏ qua. Chưa nghiệm thu Cloud hoặc điện thoại thật.
   Tích hợp trực tiếp vào `develop1` theo yêu cầu trong phiên làm việc.
+- Đã chặn đổi mục khi thao tác vuốt bắt đầu trong bản đồ Google Maps. Test
+  local ở 390 px tái hiện lỗi trước khi sửa và xác nhận vuốt ngoài bản đồ
+  vẫn đổi mục. Đạt 70 test Driver và adapter bản đồ với API/SDK giả lập.
+  `npm run check` đạt local với 1.914 test, 137 ca cần môi trường riêng được
+  bỏ qua. Bản sửa gộp trực tiếp vào `develop1` theo yêu cầu.

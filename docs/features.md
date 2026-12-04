@@ -7,8 +7,10 @@ chạm hoặc vuốt ngang qua Mục 1, Đơn được gán, Trang chủ, Mục 
 chủ mở mặc định. Hai mục đánh số để dành. Hồ sơ chứa lịch sử đơn, ảnh đại diện
 và đăng xuất. Đơn được gán có ba chế độ nhận đơn và các đề nghị chờ phản hồi.
 Nút chia sẻ GPS nằm dưới cùng bên trái. Giao diện Driver dùng bảng màu sáng.
+Vuốt bắt đầu trong vùng bản đồ Google Maps không đổi mục. Đã kiểm local bằng
+test giả lập thao tác chạm ở chiều rộng 390 px.
 
-`npm run check` đạt local với 1.913 test, 137 ca cần môi trường riêng được bỏ
+`npm run check` đạt local với 1.914 test, 137 ca cần môi trường riêng được bỏ
 qua. Đạt 65 kịch bản local trên Edge với Auth/API giả lập, gồm bố cục ở 320,
 375, 390 và 1440 px.
 Kiểm vuốt ngang và cuộn dọc, vị trí GPS, lưu ba chế độ, gia hạn điều phối khi

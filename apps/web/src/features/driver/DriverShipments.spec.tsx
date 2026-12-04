@@ -1,4 +1,4 @@
-import { StrictMode, act } from 'react'
+import { StrictMode, act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,7 @@ import { ApiError } from '../../api/client'
 import { getDriverAssignments, respondToAssignment, type DriverAssignment } from '../../api/endpoints/driver-assignments'
 import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import { MapContainer } from '../../components/map/google-map'
 import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail, ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
 import { AuthContext, type AuthContextType, type UserProfile } from '../auth/context'
@@ -45,13 +46,14 @@ beforeEach(() => {
   vi.mocked(failShipment).mockResolvedValue(failed)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
 })
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
-async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfile | null = driver, withLayout = false) {
+afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfile | null = driver, withLayout = false,
+  overview: ReactNode = <DriverPlaceholderPage />) {
   const auth: AuthContextType = { user, token: 'test-token', loading: false, error: null, login: vi.fn(), logout: vi.fn(), refresh: vi.fn() }
   await act(async () => root.render(<StrictMode><AuthContext.Provider value={auth}>
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route element={withLayout ? <DriverLayout /> : undefined}>
-        <Route path="/driver" element={<DriverPlaceholderPage />} />
+        <Route path="/driver" element={overview} />
         <Route path="/driver/shipments/:id" element={<DriverShipmentDetailPage />} />
       </Route>
       <Route path="/other" element={<p>Trang khác</p>} />
@@ -95,6 +97,32 @@ function deferred<T>() {
 }
 
 describe('Driver assigned shipments (mock API)', () => {
+  it('keeps swipes that start on the map separate from mobile tab navigation', async () => {
+    vi.stubGlobal('innerWidth', 390)
+    vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '')
+    await mount('/driver', driver, true, <>
+      <MapContainer center={[21, 105]} />
+      <p id="swipe-area">Nội dung trang</p>
+    </>)
+    const map = node.querySelector('.google-map-canvas')!
+    const content = node.querySelector('#swipe-area')!
+    const currentTab = () => node.querySelector('nav [aria-current="page"]')?.getAttribute('href')
+    const swipeLeft = (target: Element) => act(async () => {
+      target.dispatchEvent(Object.assign(new Event('touchstart', { bubbles: true }), {
+        touches: [{ clientX: 240, clientY: 110 }],
+      }))
+      target.dispatchEvent(Object.assign(new Event('touchend', { bubbles: true }), {
+        touches: [], changedTouches: [{ clientX: 100, clientY: 110 }],
+      }))
+    })
+
+    expect(currentTab()).toBe('/driver')
+    await swipeLeft(map)
+    expect(currentTab()).toBe('/driver')
+    await swipeLeft(content)
+    expect(currentTab()).toBe('/driver?view=reserved-fourth')
+  })
+
   it('shows the evening mascot and updates the scene and counts when the driver returns', async () => {
     const hour = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(21)
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')

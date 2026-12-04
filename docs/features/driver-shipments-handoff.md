@@ -3,7 +3,8 @@
 Cổng Driver dùng giao diện sáng. Năm mục theo thứ tự là **Mục 1**,
 **Đơn được gán**, **Trang chủ**, **Mục 4** và **Hồ sơ**. Desktop có thanh
 bên trái. Điện thoại có thanh ở đáy màn hình và hỗ trợ vuốt ngang trong nội
-dung tổng quan. Mục 1 và Mục 4 được chừa để bổ sung sau. Trang chủ chứa đơn
+dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
+bản đồ. Mục 1 và Mục 4 được chừa để bổ sung sau. Trang chủ chứa đơn
 đang xử lý. Đơn được gán chứa đề nghị chờ và [ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
 
 **Hồ sơ** chứa **Lịch sử đơn hàng**, thông tin tài khoản, ảnh đại diện và
