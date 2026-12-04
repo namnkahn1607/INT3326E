@@ -1,5 +1,23 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV6 — sửa bảng báo giá Cloud, 05/12/2026
+
+Cloud SQL `int3326esql` đang RUNNABLE; lỗi không phải do instance tắt.
+Cloud SQL Studio xác nhận database/user `parcelflow`, schema `public` thiếu cả
+ba bảng của SQL 009. Đã áp dụng migration trong transaction, có giới hạn thời
+gian chờ khóa; bảng hiện có và dữ liệu đơn/tài khoản không bị sửa. Studio đã
+kiểm tra có `shipment_quotes`, `shipment_pricing`, `shipment_routing_budget`
+và quyền của chủ sở hữu. Kết nối SQL đang dùng user `parcelflow`.
+
+Backend trước sửa là `backend-service-00049-wc8`, chưa có key tính tuyến.
+Đã build image từ develop1@4e335d6, dùng secret VIETMAP và triển khai backend/
+web đồng bộ sau khi người dùng đồng ý. Revision `backend-service-00050-7zs`
+nhận 100% traffic. Báo giá production 200: tuyến xe máy 3.971,4 m, cước 25.000đ;
+hai lượt kiểm tra dùng cùng một báo giá thử, không tạo đơn. Web public khớp
+bundle build và hỗ trợ nguồn giá VIETMAP; chưa quay full demo. Gate local
+1.984 test / 137 skipped, tích hợp 27/27 đạt. Biên bản: [nghiệm thu Cloud](../evidence/pricing-cloud-20261205/report.md).
+
+
 ## Rút gọn điều hướng tài xế, 04/12
 
 - Đổi nhãn và tiêu đề thành **Lịch sử**, **Đơn mới** và **Cài đặt**. Bỏ tiêu
