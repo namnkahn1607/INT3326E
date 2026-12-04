@@ -6,6 +6,7 @@ import { DriverAssignmentActions } from './DriverAssignmentActions'
 import { DriverOrderCard } from './DriverOrderCard'
 import { watchDriverResume } from './driver-resume'
 import { driverShipmentError } from './driver-shipment-error'
+import { notifyDriverAssignmentsChanged } from './useDriverAssignmentNotices'
 
 const labels = {
   PENDING: 'Chờ phản hồi',
@@ -62,6 +63,7 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
         <ShipmentPriceDetails key={assignment.offerId} shipmentId={assignment.shipmentId} />
         <DriverAssignmentActions assignment={assignment} onResolved={decision => {
           setPage(current => current && { ...current, data: current.data.filter(item => item.offerId !== assignment.offerId) })
+          notifyDriverAssignmentsChanged(assignment.offerId)
           setNotice(decision === 'ACCEPTED' ? 'Đã chấp nhận đơn. Xem trong Trang chủ.'
             : decision === 'REJECTED' ? 'Đã từ chối đơn.' : 'Lượt gán đã thay đổi. Đang cập nhật danh sách.')
           setReload(value => value + 1)

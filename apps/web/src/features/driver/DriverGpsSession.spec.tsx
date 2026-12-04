@@ -119,6 +119,10 @@ async function finishWithFailure() {
 describe('automatic Driver GPS across the shipment lifecycle', () => {
   it('does not acquire or request permissions with assigned orders only', async () => {
     await render()
+    const topbar = node.querySelector('header.driver-topbar')!
+    expect(topbar.querySelector('a.driver-wordmark img[alt="ParcelFlow"]')).not.toBeNull()
+    expect(topbar.querySelector('nav.driver-navigation')).not.toBeNull()
+    expect(topbar.contains(gpsButton())).toBe(true)
     expect(node.querySelector('main .driver-gps')).toBeNull()
     expect(node.textContent).toContain('Chưa chia sẻ vị trí')
     expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
@@ -331,9 +335,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(locate).toHaveBeenCalledTimes(1)
     await position()
     await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'DELIVERED'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
+      node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="pickup"]')!.click()
     })
     await tick(8000)
     await position()

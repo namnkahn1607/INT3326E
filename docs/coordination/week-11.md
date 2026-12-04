@@ -1,5 +1,17 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV4 — hoàn thiện giao diện Hồ sơ và cảnh báo GPS cổng Driver, 04/12
+
+- Sắp xếp lại trang **Hồ sơ** (`DriverProfile`) theo bố cục 2 cột full-width trên desktop (tự gộp 1 cột dưới `960 px`): cột trái hiển thị định danh (`DriverAvatar`, email, badge **Tài xế**) và khối **Phiên đăng nhập / Đăng xuất** (`SessionControls`), cột phải hiển thị khối ảnh đại diện (**Duyệt ảnh đại diện** khi `DRIVER_TRUST_ENABLED=true`, giữ fallback **Đổi ảnh đại diện** khi flag tắt) và hàng điều hướng **Lịch sử đơn hàng**.
+- Bọc thông báo/lỗi GPS (`DriverGpsSession`) thành banner có khung viền, icon và nút **Thử lại định vị** căn phải.
+- Đã kiểm local (mock/fixture): `DriverProfile.spec.tsx` (2/2), `npm run lint:web`, `npm test --workspace=@parcelflow/web` (73/73 file, 877/877 test), `npm run build:web`, `npm run lint`, `npm run typecheck`, `npm run typecheck --workspace=@parcelflow/api`, `npm test` (12 pass / 2 skip DB thật), `npm run test:e2e`, `npm test --workspace=@parcelflow/api` (42 pass / 5 skip DB thật/emulator), `npm run build`, `npm run build --workspace=@parcelflow/api`. Chưa nghiệm thu trên Cloud.
+
+## TV4 — thống kê đơn chờ phản hồi ở Đơn được gán, 04/12
+
+- Thêm thẻ thống kê **Chờ phản hồi** ngay dưới tiêu đề **Đơn được gán** (`DriverPendingStats`), đếm số đơn chờ phản hồi theo mã đơn trên toàn bộ danh sách (kể cả khi đang lọc theo mã vận đơn) và cập nhật tức thì khi tài xế chấp nhận hoặc từ chối.
+- Hiển thị trạng thái đang tải (`—`), có đơn chờ (`Cần xác nhận` + hiệu ứng nhấn mạnh nhẹ) và trống (`0 đơn`), đồng bộ với chấm đỏ trên thanh điều hướng.
+- Đã kiểm local (mock/fixture): `DriverShipments.spec.tsx` (42/42), `npm test --workspace=@parcelflow/web` (72/72 file, 875/875 test), `npm run test:integration --workspace=@parcelflow/web -- integration/shipment-flow.spec.tsx` (17/17 với Nest HTTP + PGlite), `verify-driver-dashboard.mjs` (66/66 kịch bản Edge ở 320–1860 px, không tràn ngang), `lint:web` và `build:web`. Chưa nghiệm thu trên Cloud.
+
 ## TV3/TV5 — lỗi tạo phiên Driver, 04/12
 
 Web local gọi Cloud Run, POST `/v1/auth/driver-session` trả 503. Web hiển thị

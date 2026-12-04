@@ -168,9 +168,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(read).not.toHaveBeenCalled()
     expect(node.querySelector('.driver-list-count')?.textContent).toBe('1 đơn trên trang 2.')
     expect(node.querySelector('.driver-shipment-list a')?.getAttribute('href')).toBe('/driver/shipments/assigned-19')
+    expect(node.querySelector('#driver-shipment-status')).toBeNull()
     await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'PICKED_UP'; select.dispatchEvent(new Event('change', { bubbles: true }))
+      node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="delivering"]')!.click()
     })
     expect(read).toHaveBeenLastCalledWith({ status: 'PICKED_UP', cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
     expect(node.querySelector('.driver-list-count')?.textContent).toBe('1 đơn trên trang 1.')
@@ -180,8 +180,7 @@ describe('Driver assigned shipments (mock API)', () => {
     vi.mocked(getShipments).mockResolvedValue({ data: activeShipments, pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await mount('/driver')
     await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'ASSIGNED'; select.dispatchEvent(new Event('change', { bubbles: true }))
+      node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="pickup"]')!.click()
     })
     await click('Trang tiếp')
     const previousListSignal = vi.mocked(getShipments).mock.lastCall![1]!
@@ -303,10 +302,11 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(node.textContent).toContain('Đã từ chối')
     expect(node.textContent).toContain('Hết thời gian phản hồi')
   })
-  it('ranks all matching active shipments in one list and uses the same card structure in history', async () => {
+  it('ranks active shipments in home cards without a panel backdrop and keeps history cards aligned', async () => {
     const pickup = { ...assigned, id: 'pickup', trackingNumber: 'PF20261203ABC234',
       expectedDeliveryAt: '2026-12-01T10:00:00.000Z', isLate: true }
     const later = { ...picked, id: 'later', trackingNumber: 'PF20261203ABC235',
+      dropoffAddress: '42 Nguyễn Chí Thanh, Ngọc Khánh, Hà Nội',
       expectedDeliveryAt: '2026-12-03T10:00:00.000Z', isLate: false }
     const overdue = { ...picked, id: 'overdue', trackingNumber: 'PF20261203ABC236',
       expectedDeliveryAt: '2026-12-02T10:00:00.000Z', isLate: true }
@@ -320,18 +320,22 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(getShipments).toHaveBeenCalledWith({ status: undefined, limit: 100, cursor: 'older-active', driverView: 'active' }, expect.any(AbortSignal))
     expect(node.querySelectorAll('.driver-shipment-list')).toHaveLength(1)
     expect(node.querySelector('#driver-shipments-title')?.textContent).toBe('Đơn đang xử lý')
+    expect(node.querySelector('.driver-orders')?.classList.contains('driver-panel')).toBe(false)
     expect(node.textContent).not.toContain('Việc hôm nay')
     const list = node.querySelector('.driver-shipment-list')!
     expect([...list.querySelectorAll('a')].map(link => link.getAttribute('href')))
       .toEqual(['/driver/shipments/overdue', '/driver/shipments/later', '/driver/shipments/undated', '/driver/shipments/pickup'])
     expect(list.querySelector('.driver-card-late')?.closest('li')?.textContent).toContain(overdue.trackingNumber)
-    expect(list.querySelector('time')?.dateTime).toBe(overdue.expectedDeliveryAt)
     expect(list.querySelector('a')?.textContent).toBe('Tiếp tục giao')
+    expect(list.children[0].textContent).toContain('Đã lấy hàng')
+    expect(list.children[1].querySelector('.driver-home-dropoff-primary')?.textContent).toBe('42 Nguyễn Chí Thanh')
+    expect(list.children[1].querySelector('.driver-home-dropoff-secondary')?.textContent).toBe('Ngọc Khánh, Hà Nội')
+    expect(list.children[3].textContent).toContain('Điểm lấy')
+    expect(list.children[3].querySelector('a')?.textContent).toBe('Xem đơn lấy hàng')
     const card = list.children[2]!
+    expect(card.className).toBe('driver-home-card')
     expect(card.querySelector('.driver-card-address')?.textContent).toBe('...')
-    expect(card.textContent).toContain('Người nhận: ...')
-    expect(card.textContent).toContain('Hạn giao: ...')
-    const cardStructure = [...card.children].map(child => child.className)
+    expect(card.querySelector('.driver-home-recipient-name')?.textContent).toBe('...')
     expect(list.textContent).not.toContain(delivered.trackingNumber)
     vi.mocked(getShipments).mockClear()
     await openOrderHistory()
@@ -341,9 +345,10 @@ describe('Driver assigned shipments (mock API)', () => {
     })
     expect(getShipments).toHaveBeenCalledWith({ status: 'DELIVERED', cursor: undefined, limit: 20, driverView: 'history' }, expect.any(AbortSignal))
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
+    expect(node.querySelector('.driver-orders')?.classList.contains('driver-panel')).toBe(true)
     const historyCard = node.querySelector('.driver-shipment-list > li')!
     expect(historyCard.textContent).toContain(delivered.trackingNumber)
-    expect([...historyCard.children].map(child => child.className)).toEqual(cardStructure)
+    expect([...historyCard.children].map(child => child.className)).toEqual(['driver-card-heading', 'driver-stops', 'driver-card-foot'])
     expect(historyCard.textContent).toContain('Hạn giao: ...')
     vi.mocked(getShipmentById).mockResolvedValue(delivered)
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-shipment-list a')!.click())
@@ -364,6 +369,87 @@ describe('Driver assigned shipments (mock API)', () => {
     await click('Làm mới danh sách')
     expect(read.mock.lastCall?.[0]?.cursor).toBeUndefined()
     expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(assigned.trackingNumber)
+  })
+  it('shows delivering and waiting-pickup counts below the active heading and toggles status filters', async () => {
+    const read = vi.mocked(getShipments)
+    const pending = deferred<ShipmentPage>()
+    read.mockReturnValue(pending.promise)
+    await mount('/driver', driver, true)
+
+    const statCards = () => [...node.querySelectorAll<HTMLButtonElement>('.driver-overview-stats .driver-stat-card')]
+    expect(statCards().map(card => card.querySelector('.driver-stat-label')?.textContent)).toEqual(['Đang giao', 'Chờ lấy hàng'])
+    expect(statCards().map(card => card.querySelector('.driver-stat-value')?.textContent)).toEqual(['—', '—'])
+    expect(node.querySelector('#driver-shipments-title')?.nextElementSibling?.className).toBeUndefined()
+    expect(node.querySelector('.driver-overview-header')?.nextElementSibling?.className).toBe('driver-overview-stats')
+
+    const firstPicked = { ...picked, id: 'picked-1', trackingNumber: 'PF20261203ABC738' }
+    const secondPicked = { ...picked, id: 'picked-2', trackingNumber: 'PF20261203ABC739' }
+    await act(async () => pending.resolve({ data: [assigned, firstPicked, secondPicked], pagination: { limit: 100, hasMore: false, nextCursor: null } }))
+    expect(statCards().map(card => card.querySelector('.driver-stat-value')?.textContent)).toEqual(['2', '1'])
+
+    read.mockResolvedValue({ data: [firstPicked, secondPicked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await act(async () => statCards()[0].click())
+    expect(read).toHaveBeenLastCalledWith({ status: 'PICKED_UP', cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(statCards()[0].getAttribute('aria-pressed')).toBe('true')
+    expect(statCards()[1].getAttribute('aria-pressed')).toBe('false')
+    expect(statCards().map(card => card.querySelector('.driver-stat-value')?.textContent)).toEqual(['2', '1'])
+
+    read.mockResolvedValue({ data: [assigned], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await act(async () => statCards()[1].click())
+    expect(read).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(statCards()[1].getAttribute('aria-pressed')).toBe('true')
+    expect(statCards().map(card => card.querySelector('.driver-stat-value')?.textContent)).toEqual(['2', '1'])
+
+    read.mockResolvedValue({ data: [assigned, firstPicked, secondPicked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await act(async () => statCards()[1].click())
+    expect(read).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(statCards().every(card => card.getAttribute('aria-pressed') === 'false')).toBe(true)
+
+    await openOrderHistory()
+    expect(node.querySelector('.driver-overview-stats')).toBeNull()
+  })
+
+  it('shows pending offer statistics on the assigned tab and updates immediately after responding', async () => {
+    const read = vi.mocked(getDriverAssignments)
+    const pending = deferred<{ data: DriverAssignment[]; nextCursor: string | null }>()
+    read.mockReturnValue(pending.promise)
+    await mount('/driver?view=pending', driver, true)
+
+    const stats = () => node.querySelector<HTMLElement>('.driver-pending-stats .driver-pending-card')
+    expect(stats()?.getAttribute('data-state')).toBe('loading')
+    expect(stats()?.querySelector('.driver-stat-value')?.textContent).toBe('—')
+    expect(stats()?.querySelector('.driver-stat-pill')).toBeNull()
+
+    const secondOffer: DriverAssignment = {
+      ...firstOffer,
+      offerId: 'bdbbd3f5-92b6-4085-9a3c-ec919d62a10b',
+      shipmentId: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAY',
+      trackingNumber: 'PF20261203ABC739',
+    }
+    read.mockImplementation(async (view, cursor, trackingNumber) => {
+      if (view !== 'pending') return offerPage()
+      if (trackingNumber) return offerPage(firstOffer)
+      if (cursor) return offerPage(secondOffer)
+      return { data: [firstOffer], nextCursor: 'f76dbe18-700d-437e-8dca-9a34622b0e2f' }
+    })
+    await act(async () => pending.resolve({ data: [firstOffer], nextCursor: 'f76dbe18-700d-437e-8dca-9a34622b0e2f' }))
+    expect(stats()?.getAttribute('data-state')).toBe('pending')
+    expect(stats()?.querySelector('.driver-stat-value')?.textContent).toBe('2')
+    expect(stats()?.querySelector('.driver-stat-pill')?.textContent).toBe('Cần xác nhận')
+
+    read.mockResolvedValue(offerPage(secondOffer))
+    await click('Chấp nhận')
+    expect(stats()?.getAttribute('data-state')).toBe('pending')
+    expect(stats()?.querySelector('.driver-stat-value')?.textContent).toBe('1')
+
+    read.mockResolvedValue(offerPage())
+    await click('Từ chối')
+    expect(stats()?.getAttribute('data-state')).toBe('empty')
+    expect(stats()?.querySelector('.driver-stat-value')?.textContent).toBe('0')
+    expect(stats()?.querySelector('.driver-stat-pill')).toBeNull()
+
+    await act(async () => node.querySelector<HTMLAnchorElement>('a[href="/driver"]')!.click())
+    expect(stats()).toBeNull()
   })
 })
 

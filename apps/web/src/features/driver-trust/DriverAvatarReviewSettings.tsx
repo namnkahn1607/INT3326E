@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAvatarReview, getTrustAvatarImage, submitDriverAvatar, type AvatarReview } from '../../api/endpoints/driver-trust'
+import { Icon } from '../../components/ui/Icon'
 import { TrustImage } from './TrustImage'
 import { driverTrustError } from './useDriverTrust'
 
@@ -37,17 +38,41 @@ export function DriverAvatarReviewSettings({ onApproved }: { onApproved: (image:
     } catch (cause) { if (!controller.signal.aborted) setError(driverTrustError(cause)) }
     finally { sending.current = false; if (!controller.signal.aborted) setBusy(false) }
   }
-  return <section className="trust-panel" aria-label="Duyệt ảnh đại diện" aria-busy={busy}>
-    <h3>Ảnh đại diện</h3>
-    {!state ? <p role="status">Đang tải trạng thái duyệt ảnh…</p> : <>
-      <p>{state.approved ? 'Ảnh hiện tại đã được quản trị viên duyệt.' : 'Chưa có ảnh đại diện được duyệt. Gửi ảnh rõ mặt để quản trị viên xem xét.'}</p>
-      {state.pending && <><span className="trust-status">Ảnh mới đang chờ duyệt</span><TrustImage id={state.pending.id} avatar label="Ảnh mới gửi duyệt" />
-        <p className="trust-meta">Ảnh đã duyệt trước đó vẫn được giữ trong lúc chờ.</p></>}
-      {!state.pending && state.latest?.status === 'REJECTED' && <p role="status">Ảnh mới chưa được duyệt: {state.latest.reason}</p>}
+  const badge = !state ? null
+    : state.pending ? { tone: 'pending', label: 'Đang chờ duyệt' }
+      : state.approved ? { tone: 'approved', label: 'Đã duyệt' }
+        : state.latest?.status === 'REJECTED' ? { tone: 'rejected', label: 'Chưa được duyệt' }
+          : { tone: 'empty', label: 'Chờ gửi ảnh' }
+
+  return <section className="trust-panel trust-avatar-panel" aria-label="Duyệt ảnh đại diện" aria-busy={busy}>
+    <div className="trust-avatar-head">
+      <div className="trust-avatar-title">
+        <Icon name="shield" className="trust-avatar-shield" />
+        <h3>Duyệt ảnh đại diện</h3>
+      </div>
+      {badge && <span className="trust-status" data-tone={badge.tone}>{badge.label}</span>}
+    </div>
+    {!state ? <p className="trust-meta" role="status">Đang tải trạng thái duyệt ảnh…</p> : <>
+      <p className="trust-meta">{state.approved ? 'Ảnh hiện tại đã được quản trị viên duyệt.' : 'Chưa có ảnh đại diện được duyệt. Gửi ảnh rõ mặt để quản trị viên xem xét trước khi hiển thị cho khách hàng.'}</p>
+      {state.pending && <div className="trust-pending-box">
+        <span className="trust-status" data-tone="pending">Ảnh mới đang chờ duyệt</span>
+        <TrustImage id={state.pending.id} avatar label="Ảnh mới gửi duyệt" />
+        <p className="trust-meta">Ảnh đã duyệt trước đó vẫn được giữ trong lúc chờ.</p>
+      </div>}
+      {!state.pending && state.latest?.status === 'REJECTED' && <p className="trust-rejected-note" role="status">Ảnh mới chưa được duyệt: {state.latest.reason}</p>}
     </>}
     <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy}
       onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; void submit(file) }} />
-    <div className="trust-actions"><button type="button" className="btn btn-outline" disabled={busy || !state} onClick={() => picker.current?.click()}>{busy ? 'Đang gửi ảnh…' : state?.pending ? 'Gửi ảnh khác thay ảnh chờ duyệt' : 'Gửi ảnh đại diện mới để duyệt'}</button></div>
-    {error && <><p role="alert">{error}</p><button type="button" className="btn btn-outline" disabled={busy} onClick={() => void load()}>Tải lại trạng thái ảnh</button></>}
+    <div className="trust-actions">
+      <button type="button" className="btn btn-outline" disabled={busy || !state} onClick={() => picker.current?.click()}>
+        <Icon name="camera" />
+        {busy ? 'Đang gửi ảnh…' : state?.pending ? 'Gửi ảnh khác thay ảnh chờ duyệt' : 'Gửi ảnh đại diện mới để duyệt'}
+      </button>
+      <span className="trust-upload-hint">JPG, PNG hoặc WebP · tối đa 2 MB</span>
+    </div>
+    {error && <div className="trust-avatar-error">
+      <p role="alert">{error}</p>
+      <button type="button" className="btn btn-outline" disabled={busy} onClick={() => void load()}>Tải lại trạng thái ảnh</button>
+    </div>}
   </section>
 }

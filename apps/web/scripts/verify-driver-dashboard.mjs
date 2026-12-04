@@ -295,14 +295,19 @@ try {
         const gpsBox = await gps.boundingBox()
         const navBox = await nav.boundingBox()
         const mainBox = await page.getByRole('main').boundingBox()
-        assert.ok(gpsBox.width >= 44 && gpsBox.height >= 44 && gpsBox.x < 32)
-        assert.equal(await page.getByRole('img', { name: 'ParcelFlow' }).isVisible(), width >= 768)
+        assert.ok(gpsBox.width >= 44 && gpsBox.height >= 44)
+        assert.equal(await page.getByRole('img', { name: 'ParcelFlow' }).isVisible(), true)
         if (width >= 768) {
+          assert.ok(gpsBox.x < 32)
           assert.ok(navBox.x + navBox.width <= mainBox.x)
           assert.ok(navBox.y + navBox.height < gpsBox.y)
         } else {
-          assert.equal(mainBox.y, (await page.locator('.app-experience').boundingBox()).y)
-          assert.ok(gpsBox.y > 700)
+          const topbarBox = await page.locator('.driver-topbar').boundingBox()
+          const wordmarkBox = await page.locator('.driver-wordmark').boundingBox()
+          assert.ok(topbarBox.y <= 1)
+          assert.ok(wordmarkBox.x + wordmarkBox.width <= gpsBox.x)
+          assert.ok(gpsBox.y >= topbarBox.y && gpsBox.y + gpsBox.height <= topbarBox.y + topbarBox.height)
+          assert.ok(mainBox.y >= topbarBox.y + topbarBox.height - 1)
           assert.ok(navBox.y + navBox.height >= 841)
         }
         await page.emulateMedia({ colorScheme: 'dark' })
@@ -336,6 +341,7 @@ try {
         const startY = Math.round(y + height / 2)
         await swipe(startX, startY, startX + direction * 120, startY)
       }
+      await page.waitForLoadState('networkidle')
       await swipe(190, 250, 195, 120)
       assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.scrollTo(0, 0))
@@ -343,6 +349,9 @@ try {
       await swipeFromHeading('Hồ sơ', 1)
       await swipeFromHeading('Đơn đang xử lý', 1)
       await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
+      const pendingStats = page.getByRole('region', { name: 'Thống kê đơn chờ phản hồi' })
+      assert.equal(await pendingStats.locator('.driver-stat-value').textContent(), '0')
+      assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'empty')
       const modes = page.getByRole('group', { name: 'Chế độ nhận đơn' })
       assert.equal(await modes.getByRole('button').count(), 3)
       await modes.getByRole('button', { name: 'Hỏi trước khi nhận' }).click()
@@ -448,11 +457,16 @@ try {
       await page.screenshot({ path: path.join(output, 'new-driver-assignment-320.png'), fullPage: true })
       await link.click()
       await page.getByRole('heading', { name: newOffer.trackingNumber }).waitFor()
+      const pendingStats = page.getByRole('region', { name: 'Thống kê đơn chờ phản hồi' })
+      assert.equal(await pendingStats.locator('.driver-stat-value').textContent(), '1')
+      assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'pending')
+      await contains(page, 'Cần xác nhận')
       const card = page.locator('.driver-shipment-list > li')
       assert.equal(await card.locator('.driver-card-heading .status-badge').textContent(), 'Chờ phản hồi')
       assert.equal(await card.locator('.driver-card-address').first().textContent(), newOffer.pickupAddress)
       await card.locator('.driver-card-foot').getByRole('button', { name: 'Chấp nhận' }).waitFor()
       await noOverflow(page)
+      await page.screenshot({ path: path.join(output, 'pending-stats-320.png'), fullPage: true })
       assert.equal(await assignedTab.getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
       await page.waitForLoadState('networkidle')
@@ -461,6 +475,8 @@ try {
       setPendingOffer(null)
       await page.clock.runFor(3000)
       await badge.waitFor({ state: 'hidden' })
+      assert.equal(await pendingStats.locator('.driver-stat-value').textContent(), '0')
+      assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'empty')
     } finally { await context.close() }
   })
   await check('eight-second cadence, acceptance, Stop and restart sequence', async () => {
@@ -739,14 +755,27 @@ try {
         const card = list.locator(':scope > li')
         assert.equal(await card.count(), 1)
         assert.equal(await page.getByRole('heading', { name: 'Việc hôm nay' }).count(), 0)
+        const stats = page.getByRole('group', { name: 'Thống kê đơn đang xử lý' })
+        assert.deepEqual(await stats.locator('.driver-stat-label').allTextContents(), ['Đang giao', 'Chờ lấy hàng'])
+        assert.deepEqual(await stats.locator('.driver-stat-value').allTextContents(), ['0', '1'])
+        await stats.getByRole('button', { name: /^Chờ lấy hàng/ }).click()
+        assert.equal(await stats.getByRole('button', { name: /^Chờ lấy hàng/ }).getAttribute('aria-pressed'), 'true')
+        await stats.getByRole('button', { name: /^Chờ lấy hàng/ }).click()
+        assert.equal(await stats.getByRole('button', { name: /^Chờ lấy hàng/ }).getAttribute('aria-pressed'), 'false')
         const activeWidth = (await card.boundingBox()).width
         const listWidth = (await list.boundingBox()).width
-        if (width >= 1440) assert.ok(activeWidth < listWidth / 2, 'a single order occupies one desktop column')
-        else assert.equal(activeWidth, listWidth, 'the mobile column fills the list')
+        assert.equal(activeWidth, listWidth, 'home order card fills the list width')
+        assert.equal(await page.locator('.driver-orders').evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)')
+        if (width >= 640) {
+          const stopsBox = await card.locator('.driver-home-stops').boundingBox()
+          const sideBox = await card.locator('.driver-home-card-side').boundingBox()
+          assert.ok(stopsBox.x + stopsBox.width < sideBox.x, 'home card uses two-column layout on wider screens')
+        }
         await search.fill('không có đơn khớp')
         await search.press('Enter')
         await contains(page, 'Không tìm thấy đơn khớp với từ khóa')
         await search.fill('Nguoi nhan')
+        await page.clock.runFor(350)
         await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         assert.deepEqual(shipmentRequests.filter(item => item.path.startsWith('/v1/shipments/search')).at(-1), {
           method: 'POST', path: '/v1/shipments/search?limit=100&driverView=active', body: { search: 'Nguoi nhan' },
@@ -769,9 +798,8 @@ try {
             '.driver-card-foot a'].map(selector => item.querySelector(selector).getBoundingClientRect().top - box.top)
           return { width: box.width, height: box.height, offsets }
         }))
-        assert.equal(layout[0].width, activeWidth)
         for (const item of layout) {
-          assert.ok(Math.abs(item.width - activeWidth) < 1)
+          assert.ok(Math.abs(item.width - layout[0].width) < 1)
           assert.equal(item.height, layout[0].height)
           assert.deepEqual(item.offsets, layout[0].offsets)
         }
@@ -1052,6 +1080,7 @@ try {
     'apps/web/src/features/driver/DriverProfile.tsx',
     'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverOrderCard.tsx',
+    'apps/web/src/features/driver/DriverPendingStats.tsx', 'apps/web/src/features/driver/useDriverAssignmentNotices.ts',
     'apps/web/src/features/driver/DriverAssignmentList.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverShipmentDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']

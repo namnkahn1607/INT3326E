@@ -4,6 +4,7 @@ import { Outlet } from 'react-router'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
 import { getShipments } from '../../api/endpoints/shipments'
+import { Icon } from '../../components/ui/Icon'
 import type { Coordinates, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { GpsDeliveryQueue, INITIAL_GPS_DELIVERY } from './gps-delivery'
@@ -297,17 +298,23 @@ function DriverGps({ token }: { token: string | null }) {
   const gpsFeedback = (
     <div className="driver-gps-feedback">
       <p id="driver-gps-status" className={showStatus ? 'driver-gps-message' : 'ui-visually-hidden'} role="status">{status}</p>
-      {lookupError && <div className="driver-gps-message">
-        <p role="alert">Chưa kiểm tra được đơn đang giao.</p>
+      {lookupError && <div className="driver-gps-message driver-gps-message--alert">
+        <div className="driver-gps-alert-body">
+          <Icon name="pin" className="driver-gps-alert-icon" />
+          <p role="alert">Chưa kiểm tra được đơn đang giao.</p>
+        </div>
         {(!hasActive || confirmationExpired) && <button type="button" className="btn btn-outline"
           onClick={() => void refreshActive()}>Thử lại kiểm tra đơn</button>}
       </div>}
-      {gpsEnabled && !confirmationExpired && positionError && <div className="driver-gps-message">
-        <p role="alert">{positionError}</p>
+      {gpsEnabled && !confirmationExpired && positionError && <div className="driver-gps-message driver-gps-message--alert">
+        <div className="driver-gps-alert-body">
+          <Icon name="pin" className="driver-gps-alert-icon" />
+          <p role="alert">{positionError}</p>
+        </div>
         <button type="button" className="btn btn-outline" onClick={retryPosition}>Thử lại định vị</button>
       </div>}
       {gpsEnabled && warning && !positionError && <p className="driver-gps-message" role="status">{warning}</p>}
-      {gpsEnabled && delivery.error && <p className="driver-gps-message" role="alert">{delivery.error}</p>}
+      {gpsEnabled && delivery.error && <p className="driver-gps-message driver-gps-message--alert" role="alert">{delivery.error}</p>}
     </div>
   )
   return <Outlet context={{ observeShipment, gpsFeedback, gpsEnabled, gpsLocked: hasActive === true,

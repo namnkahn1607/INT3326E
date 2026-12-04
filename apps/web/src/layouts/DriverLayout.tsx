@@ -6,6 +6,7 @@ import { useAuth } from '../features/auth/useAuth'
 import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
 import { DriverDispatchModes } from '../features/driver/DriverDispatchModes'
 import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
+import { DriverPendingStats } from '../features/driver/DriverPendingStats'
 import { DriverProfile } from '../features/driver/DriverProfile'
 import { useDriverAssignmentNotices } from '../features/driver/useDriverAssignmentNotices'
 import wordmark from '../features/driver/parcelflow-light.svg'
@@ -32,7 +33,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
   const view = new URLSearchParams(search).get('view')
   const tab = tabs.find(item => item.view === (view === 'history' ? 'profile' : view)) ?? homeTab
   const pending = isOverview && tab.view === 'pending'
-  const { pendingCount, notices, dismiss } = useDriverAssignmentNotices(user?.role === 'DRIVER', isOverview)
+  const { pendingCount, pendingStatCount, notices, dismiss } = useDriverAssignmentNotices(user?.role === 'DRIVER', isOverview)
   const gpsTitle = gps?.gpsChecking ? 'Đang kiểm tra đơn đang giao…'
     : gps?.gpsLocked ? 'GPS bắt buộc khi đang giao hàng'
       : gps?.gpsEnabled ? 'Tắt chia sẻ GPS' : 'Bật chia sẻ GPS'
@@ -71,26 +72,24 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
           <small>CỔNG TÀI XẾ</small>
         </span>
       </Link>
-      <div className="driver-dock">
-        <nav className="driver-navigation" aria-label="Cổng tài xế">
-          {tabs.map(item => {
-            const showCount = item.view === 'pending' && pendingCount > 0
-            return <Link key={item.view} to={item.to} aria-current={isOverview && item === tab ? 'page' : undefined}
-              aria-describedby={showCount ? 'driver-pending-count' : undefined}>
-              <Icon name={item.icon} /><span>{item.label}</span>
-              {showCount && <span className="driver-navigation-badge" aria-hidden="true">{pendingCount}</span>}
-            </Link>
-          })}
-        </nav>
-        {pendingCount > 0 && <span id="driver-pending-count" hidden>{pendingCount} đơn chờ phản hồi</span>}
-        {gps && <button type="button" className="driver-gps-toggle" aria-label="Chia sẻ GPS"
-          aria-pressed={gps.gpsEnabled} aria-describedby="driver-gps-status" title={gpsTitle}
-          disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
-          <Icon name="pin" />
-          <span>{gps.gpsChecking ? 'Đang kiểm tra GPS' : gps.gpsEnabled ? 'GPS đang bật' : 'Bật GPS'}</span>
-          {gps.gpsLocked ? <Icon name="lock" className="driver-gps-lock" /> : <span className="driver-gps-indicator" aria-hidden="true" />}
-        </button>}
-      </div>
+      <nav className="driver-navigation" aria-label="Cổng tài xế">
+        {tabs.map(item => {
+          const showCount = item.view === 'pending' && pendingCount > 0
+          return <Link key={item.view} to={item.to} aria-current={isOverview && item === tab ? 'page' : undefined}
+            aria-describedby={showCount ? 'driver-pending-count' : undefined}>
+            <Icon name={item.icon} /><span>{item.label}</span>
+            {showCount && <span className="driver-navigation-badge" aria-hidden="true">{pendingCount}</span>}
+          </Link>
+        })}
+      </nav>
+      {pendingCount > 0 && <span id="driver-pending-count" hidden>{pendingCount} đơn chờ phản hồi</span>}
+      {gps && <button type="button" className="driver-gps-toggle" aria-label="Chia sẻ GPS"
+        aria-pressed={gps.gpsEnabled} aria-describedby="driver-gps-status" title={gpsTitle}
+        disabled={gps.gpsLocked || gps.gpsChecking} onClick={gps.toggleGps}>
+        <Icon name="pin" />
+        <span>{gps.gpsChecking ? 'Đang kiểm tra GPS' : gps.gpsEnabled ? 'GPS đang bật' : 'Bật GPS'}</span>
+        {gps.gpsLocked ? <Icon name="lock" className="driver-gps-lock" /> : <span className="driver-gps-indicator" aria-hidden="true" />}
+      </button>}
     </header>
 
     <main id="driver-main" className="driver-main" tabIndex={-1} data-swipe={isOverview || undefined}
@@ -98,6 +97,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
       {gps?.gpsFeedback}
       {user?.role === 'DRIVER' && <DriverAssignmentNotice notices={notices} dismiss={dismiss} />}
       {pending && <h1 className="driver-page-heading driver-assigned-heading">Đơn được gán</h1>}
+      {pending && <DriverPendingStats count={pendingStatCount} />}
       {gps && user?.role === 'DRIVER' && <DriverDispatchModes key={`dispatch:${user.id}`} sharingLocation={gps.gpsEnabled} visible={pending} />}
       {isOverview && view === 'profile' && user ? <DriverProfile key={user.id} user={user} /> : <Outlet context={gps} />}
     </main>

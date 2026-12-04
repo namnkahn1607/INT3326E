@@ -129,6 +129,12 @@ async function fill(name: string, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
+async function submitSearch() {
+  await act(async () => {
+    node.querySelector<HTMLFormElement>('form.driver-shipment-search')!
+      .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+  })
+}
 async function create(overrides: Partial<typeof payload> = {}) {
   session.actor = 'customer'
   return createShipment({ ...payload, ...overrides }, crypto.randomUUID())
@@ -344,7 +350,7 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
     expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(target.trackingNumber)
     expect(node.querySelectorAll('.driver-shipment-list')).toHaveLength(1)
-    await fill('search', 'ha noi'); await click('Tìm đơn')
+    await fill('search', 'ha noi'); await submitSearch()
     await eventually(() => expect(button('Trang tiếp').disabled).toBe(false))
     await click('Trang tiếp')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
@@ -362,29 +368,27 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     })).rejects.toMatchObject({ status: 400 })
 
     await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'PICKED_UP'; select.dispatchEvent(new Event('change', { bubbles: true }))
+      node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="delivering"]')!.click()
     })
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa và trạng thái đã chọn.'))
     await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'ASSIGNED'; select.dispatchEvent(new Event('change', { bubbles: true }))
+      node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="pickup"]')!.click()
     })
     for (const keyword of ['duong so 7', 'PHỐ BẠCH MAI', 'thi anh', '  ' + target.trackingNumber.toLowerCase() + '  ']) {
-      await fill('search', keyword); await click('Tìm đơn')
+      await fill('search', keyword); await submitSearch()
       await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
       expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
     }
     await fill('search', '%')
-    await click('Tìm đơn')
+    await submitSearch()
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
-    await fill('search', target.trackingNumber); await click('Tìm đơn')
+    await fill('search', target.trackingNumber); await submitSearch()
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     await follow('Xem đơn lấy hàng')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
-    await fill('search', 'thi anh'); await click('Tìm đơn')
+    await fill('search', 'thi anh'); await submitSearch()
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
     expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=100&driverView=active', status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()

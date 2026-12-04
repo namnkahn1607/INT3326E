@@ -85,25 +85,62 @@ export function DriverProfile({ user }: { user: UserProfile }) {
     }
   }
 
-  return <div className="driver-dashboard">
-    <h1 className="driver-page-heading">Hồ sơ</h1>
-    <section id="driver-profile" className="driver-panel driver-profile" aria-label="Tài khoản tài xế">
-      <div className="driver-profile-identity">
-        <div className="driver-profile-photo"><DriverAvatar key={photo} user={user} photo={photo} /></div>
-        <div><h2>{accountName}</h2>{user.email !== accountName && <p>{user.email}</p>}</div>
+  return <div className="driver-dashboard driver-profile-page">
+    <div className="driver-profile-header">
+      <h1 className="driver-page-heading">Hồ sơ</h1>
+      <p className="driver-profile-subtitle">Quản lý thông tin tài khoản, ảnh đại diện và lịch sử giao nhận của bạn.</p>
+    </div>
+    <section id="driver-profile" className="driver-profile" aria-label="Tài khoản tài xế">
+      <div className="driver-panel driver-profile-summary">
+        <div className="driver-profile-identity">
+          <div className="driver-profile-photo"><DriverAvatar key={photo} user={user} photo={photo} /></div>
+          <div className="driver-profile-meta">
+            <div className="driver-profile-name-row">
+              <h2>{accountName}</h2>
+              <span className="driver-role-badge">Tài xế</span>
+            </div>
+            {user.email !== accountName && <p className="driver-profile-email">{user.email}</p>}
+            <p className="driver-profile-caption">Tài khoản đang hoạt động · Cổng Tài xế</p>
+          </div>
+        </div>
+        <div className="driver-profile-session">
+          <div className="driver-profile-session-copy">
+            <strong>Phiên đăng nhập</strong>
+            <p>Đăng xuất khỏi thiết bị này khi kết thúc ca làm việc</p>
+          </div>
+          <SessionControls showName={false} showIcon />
+        </div>
       </div>
-      <input ref={picker} type="file" accept={avatarTypes.join(',')} hidden disabled={trust.enabled !== false} onChange={event => void uploadPhoto(event)} />
-      {trust.enabled === false && <div className="driver-profile-upload">
-        <button type="button" className="btn btn-outline" disabled={upload?.kind === 'uploading'} onClick={() => picker.current?.click()}>
-          <Icon name="camera" /> Đổi ảnh đại diện
-        </button>
-        <p>JPG, PNG hoặc WebP · tối đa 2 MB</p>
-        {upload && <p role={upload.kind === 'error' ? 'alert' : 'status'}>{upload.message}</p>}
-      </div>}
-      {trust.enabled === true && <DriverAvatarReviewSettings onApproved={approvedPhoto} />}
-      {trust.enabled === null && <p role="status">{trust.error || 'Đang kiểm tra quy trình duyệt ảnh…'}</p>}
-      <Link to="/driver?view=history" className="btn btn-outline"><Icon name="clock" /> Lịch sử đơn hàng</Link>
-      <SessionControls showName={false} />
+
+      <div className="driver-panel driver-profile-details">
+        <input ref={picker} type="file" accept={avatarTypes.join(',')} hidden disabled={trust.enabled !== false} onChange={event => void uploadPhoto(event)} />
+        {trust.enabled === false && <div className="driver-profile-upload">
+          <div className="driver-profile-upload-head">
+            <Icon name="camera" />
+            <h3>Ảnh đại diện</h3>
+          </div>
+          <div className="driver-profile-upload-actions">
+            <button type="button" className="btn btn-outline" disabled={upload?.kind === 'uploading'} onClick={() => picker.current?.click()}>
+              <Icon name="camera" /> Đổi ảnh đại diện
+            </button>
+            <p>JPG, PNG hoặc WebP · tối đa 2 MB</p>
+          </div>
+          {upload && <p className="driver-profile-upload-status" role={upload.kind === 'error' ? 'alert' : 'status'}>{upload.message}</p>}
+        </div>}
+        {trust.enabled === true && <DriverAvatarReviewSettings onApproved={approvedPhoto} />}
+        {trust.enabled === null && <p className="driver-profile-loading" role="status">{trust.error || 'Đang kiểm tra quy trình duyệt ảnh…'}</p>}
+        <div className="driver-profile-section">
+          <span className="driver-profile-section-label">Hoạt động</span>
+          <Link to="/driver?view=history" className="driver-profile-action">
+            <span className="driver-profile-action-icon" aria-hidden="true"><Icon name="clock" /></span>
+            <span className="driver-profile-action-copy">
+              <strong>Lịch sử đơn hàng</strong>
+              <span>Xem các đơn đã hoàn thành và trạng thái giao nhận</span>
+            </span>
+            <Icon name="chevron" className="driver-profile-action-chevron" />
+          </Link>
+        </div>
+      </div>
     </section>
   </div>
 }

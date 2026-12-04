@@ -2,33 +2,27 @@
 
 ## Đơn đang xử lý trên cổng Driver — 04/12/2026
 
-Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử lý**, gộp
-**Việc hôm nay** và danh sách đơn với thanh tìm kiếm tự lọc khi gõ (debounce
-300 ms, nút xóa nhanh `×`), chọn trạng thái và nút icon làm mới nằm trên
-một hàng ngoài khung thẻ trắng của danh sách đơn. Đơn đang giao đứng trước đơn
-chờ lấy, với hạn giao sớm ở đầu mỗi nhóm. Trang chủ và **Lịch sử đơn hàng** dùng
-chung bố cục thẻ. Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài.
-Kiểm local `@parcelflow/web`: `npm run lint:web`, `npm test --workspace=@parcelflow/web`
-(72/72 file, 873/873 test với Auth/API giả lập) và `npm run build:web` đạt.
-Chưa nghiệm thu trên Cloud.
+Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử lý**, tiếp theo là
+hai thẻ thống kê số đơn **Đang giao** và **Chờ lấy hàng** (bấm trực tiếp vào
+từng thẻ để lọc hoặc bỏ lọc danh sách), rồi đến thanh tìm kiếm tự lọc khi gõ
+(debounce 300 ms, nút xóa nhanh `×`) và nút icon làm mới nằm trên một hàng
+ngoài khung thẻ trắng của danh sách đơn (bỏ ô chọn trạng thái dư thừa trên Trang chủ; **Lịch sử đơn hàng** vẫn giữ bộ lọc trạng thái kết thúc). Đơn đang giao đứng trước đơn chờ lấy, với hạn giao sớm ở đầu mỗi nhóm. Trên Trang chủ, danh sách đơn bỏ khung nền trắng bao ngoài và hiển thị thẻ ngang gồm tiêu đề tinted hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái/quá hạn), cột hành trình lấy/giao (icon kiểm tra xanh khi đã lấy, tách dòng đường/khu vực ở điểm giao) và cột người nhận cùng nút **Tiếp tục giao** / **Xem đơn lấy hàng**. **Đơn được gán** và **Lịch sử đơn hàng** giữ thẻ lưới dùng chung (`DriverOrderCard`). Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài. Kiểm local `@parcelflow/web`: `npm run lint:web`, `npm test --workspace=@parcelflow/web` và `npm run build:web`. Chưa nghiệm thu trên Cloud.
 [Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
-Trang chủ, Đơn được gán và Lịch sử đơn hàng dùng chung khung thẻ Driver.
-Một đơn trên desktop chiếm một cột. Các thẻ đơn đặt mã, trạng thái, điểm lấy/giao,
-người nhận, hạn giao và nút mở đơn ở cùng vị trí dù nội dung dài ngắn khác nhau.
-Đã kiểm bố cục local trên Edge từ 320 đến 1860 px với Auth/API giả lập.
-`npm run check` của bản căn lại thẻ cũng đạt 1.915 test, bỏ qua 137 ca cần
-môi trường riêng. Chưa nghiệm thu trên Cloud.
+Đơn được gán và Lịch sử đơn hàng dùng chung khung thẻ Driver (`DriverOrderCard`) căn thẳng hàng giữa các thẻ. Trang chủ dùng thẻ ngang toàn chiều rộng vùng danh sách (trên màn hình nhỏ xếp dọc một cột).
+[Bàn giao TV4](features/driver-shipments-handoff.md).
 
 ## Điều hướng cổng Driver — 04/12/2026
 
-Driver dùng thanh bên trái trên desktop và thanh đáy trên điện thoại. Có thể
-chạm hoặc vuốt ngang qua **Đơn được gán**, **Trang chủ** và **Hồ sơ**. Trang
-chủ mở mặc định. Hồ sơ chứa lịch sử đơn, ảnh đại diện và đăng xuất.
-Đơn được gán có ba chế độ nhận đơn và chấm đỏ kèm tổng số đơn chờ phản hồi.
-Nút chia sẻ GPS nằm dưới cùng bên trái. Giao diện Driver dùng bảng màu sáng.
-Vuốt bắt đầu trong vùng bản đồ Google Maps không đổi mục. Đã kiểm local bằng
-test giả lập thao tác chạm ở chiều rộng 390 px.
+Driver dùng thanh bên trái trên desktop; trên điện thoại có thanh đầu trang
+(logo ParcelFlow bên trái và nút chia sẻ GPS bên phải) cùng thanh điều hướng
+ở đáy màn hình. Có thể chạm hoặc vuốt ngang qua **Đơn được gán**, **Trang chủ**
+và **Hồ sơ**. Trang chủ mở mặc định. Hồ sơ dùng bố cục 2 cột trên desktop (1 cột dưới `960 px`) gồm thẻ định danh + **Phiên đăng nhập / Đăng xuất** bên trái, khối **Ảnh đại diện** (**Duyệt ảnh đại diện** khi bật `DRIVER_TRUST_ENABLED=true`) và hàng **Lịch sử đơn hàng** bên phải; cảnh báo GPS hiển thị trong banner riêng. **Đơn được gán** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
+ngay dưới tiêu đề (đếm theo mã đơn khác nhau trên toàn bộ trang, cập nhật
+ngay khi tài xế chấp nhận/từ chối), ba chế độ nhận đơn và chấm đỏ kèm tổng số
+đơn chờ phản hồi. Trên desktop, nút chia sẻ GPS nằm ở cuối thanh bên trái. Giao diện
+Driver dùng bảng màu sáng. Vuốt bắt đầu trong vùng bản đồ Google Maps không
+đổi mục. Đã kiểm local bằng test giả lập thao tác chạm ở chiều rộng 390 px.
 
 `npm run check` đạt local với 1.914 test, 137 ca cần môi trường riêng được bỏ
 qua. Đạt 65 kịch bản local trên Edge với Auth/API giả lập, gồm bố cục ở 320,

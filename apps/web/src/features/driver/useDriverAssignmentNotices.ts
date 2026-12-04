@@ -3,8 +3,14 @@ import { ApiError } from '../../api/client'
 import { getDriverAssignments, type DriverAssignment } from '../../api/endpoints/driver-assignments'
 import { watchDriverResume } from './driver-resume'
 
+const DRIVER_ASSIGNMENTS_CHANGED = 'parcelflow:driver-assignments-changed'
+
+export function notifyDriverAssignmentsChanged(offerId?: string) {
+  window.dispatchEvent(new CustomEvent(DRIVER_ASSIGNMENTS_CHANGED, { detail: { offerId } }))
+}
+
 export function useDriverAssignmentNotices(enabled: boolean, isOverview: boolean) {
-  const [pending, setPending] = useState<DriverAssignment[]>([])
+  const [pending, setPending] = useState<DriverAssignment[] | null>(null)
   const [dismissed, setDismissed] = useState(() => new Set<string>())
 
   useEffect(() => {
@@ -12,10 +18,15 @@ export function useDriverAssignmentNotices(enabled: boolean, isOverview: boolean
     const controller = new AbortController()
     const { signal } = controller
     let reading = false
+    let resync = false
 
-    async function refresh() {
-      if (reading) return
+    async function refresh(force = false) {
+      if (reading) {
+        if (force) resync = true
+        return
+      }
       reading = true
+      resync = false
       try {
         const assignments = new Map<string, DriverAssignment>()
         let cursor: string | undefined
@@ -36,20 +47,35 @@ export function useDriverAssignmentNotices(enabled: boolean, isOverview: boolean
         }
       } finally {
         reading = false
+        if (resync && !signal.aborted) void refresh()
       }
     }
 
+    function handleChanged(event: Event) {
+      const offerId = (event as CustomEvent<{ offerId?: string }>).detail?.offerId
+      if (offerId) setPending(current => current ? current.filter(item => item.offerId !== offerId) : null)
+      void refresh(true)
+    }
+
     const stopWatching = watchDriverResume(refresh)
+    window.addEventListener(DRIVER_ASSIGNMENTS_CHANGED, handleChanged)
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh()
     }, 3_000)
     void refresh()
-    return () => { controller.abort(); stopWatching(); window.clearInterval(timer) }
+    return () => {
+      controller.abort()
+      stopWatching()
+      window.removeEventListener(DRIVER_ASSIGNMENTS_CHANGED, handleChanged)
+      window.clearInterval(timer)
+    }
   }, [enabled, isOverview])
 
+  const pendingTotal = !enabled || pending === null ? null : new Set(pending.map(item => item.shipmentId)).size
   return {
-    pendingCount: new Set(pending.map(item => item.shipmentId)).size,
-    notices: pending.filter(item => !dismissed.has(item.offerId)),
+    pendingCount: pendingTotal ?? 0,
+    pendingStatCount: pendingTotal,
+    notices: enabled && pending ? pending.filter(item => !dismissed.has(item.offerId)) : [],
     dismiss: (offerIds: string[]) => setDismissed(ids => new Set([...ids, ...offerIds])),
   }
 }

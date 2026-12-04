@@ -1,11 +1,13 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
 Cổng Driver dùng giao diện sáng. Ba mục theo thứ tự là
-**Đơn được gán**, **Trang chủ** và **Hồ sơ**. Desktop có thanh
-bên trái. Điện thoại có thanh ở đáy màn hình và hỗ trợ vuốt ngang trong nội
-dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
-bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn được gán** hiển thị chấm đỏ
-kèm tổng số đơn chờ phản hồi và chứa [ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
+**Đơn được gán**, **Trang chủ** và **Hồ sơ**. Desktop có thanh bên trái. Điện thoại có thanh đầu trang phía trên cùng (chứa
+logo ParcelFlow và nút chia sẻ GPS), thanh điều hướng ở đáy màn hình và hỗ trợ
+vuốt ngang trong nội dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
+bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn được gán** hiển thị thẻ thống kê
+số đơn **Chờ phản hồi** ngay dưới tiêu đề (cập nhật ngay sau khi tài xế phản
+hồi đề nghị), chấm đỏ kèm tổng số đơn chờ phản hồi và chứa
+[ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
 Chấm đỏ tiếp tục hiển thị sau khi tài xế đánh dấu đã xem thông báo và ẩn
 khi hết đơn chờ phản hồi.
 
@@ -19,9 +21,10 @@ Khi triển khai, áp dụng một lần SQL `005-driver-avatars.sql` và cấp 
 khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE` trên bảng
 `driver_avatars`. [Hướng dẫn SQL](../../packages/database/README.md).
 
-Nút GPS nằm ở góc dưới trái, truy cập được cả từ chi tiết đơn. Các mục
-điều hướng hoạt động bằng chạm, chuột và bàn phím. Logo ParcelFlow và nhãn
-CỔNG TÀI XẾ nằm trên thanh bên desktop.
+Nút GPS nằm ở cuối thanh bên trái trên desktop và góc trên phải của thanh đầu
+trang điện thoại, truy cập được cả từ chi tiết đơn. Các mục điều hướng hoạt
+động bằng chạm, chuột và bàn phím. Logo ParcelFlow và nhãn CỔNG TÀI XẾ hiển
+thị trên thanh bên desktop và thanh đầu trang điện thoại.
 
 Trong môi trường local, xem tại `/driver` sau khi đăng nhập bằng tài khoản
 Driver. Bộ kiểm tra trình duyệt bên dưới tạo phiên và đơn giả lập để kiểm
@@ -39,21 +42,24 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 ## Lời chào Trang chủ
 
 Mở `/driver` để xem dòng “Chào buổi …, tên” phía trên tiêu đề **Đơn đang xử
-lý**. Lời chào theo giờ thiết bị, dùng “sáng” từ 05:00, “chiều” từ 12:00 và
-“tối” từ 18:00. Khi tài khoản chưa có tên, lời chào dùng “bạn”. Xem các đơn
-đang giao và chờ lấy trong **Đơn đang xử lý**.
+lý**, ngay bên dưới là hai thẻ thống kê số đơn **Đang giao** và **Chờ lấy hàng**
+(bấm vào từng thẻ để lọc nhanh hoặc bỏ lọc danh sách). Lời chào theo giờ thiết
+bị, dùng “sáng” từ 05:00, “chiều” từ 12:00 và “tối” từ 18:00. Khi tài khoản chưa
+có tên, lời chào dùng “bạn”. Xem các đơn đang giao và chờ lấy trong **Đơn đang
+xử lý**.
 
 ## Tìm đơn được phân công
 
 Trang chủ và Lịch sử đơn hàng tự động lọc theo từ khóa khi gõ (debounce
 300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo mã đầy đủ
 hoặc một phần địa chỉ lấy/giao, tên người nhận, có dấu hoặc không dấu. Thanh
-công cụ tìm kiếm, lọc trạng thái và nút icon làm mới nằm trên một hàng ngoài
-khung danh sách đơn. Kết quả chỉ thuộc tài xế, khớp bộ lọc trạng thái và tab
-đang xem, có phân trang. Đổi từ khóa, trạng thái hoặc tab đưa danh sách về
-trang đầu. **Xóa tìm kiếm** giữ bộ lọc trạng thái. Tab Đơn được gán tìm đề nghị
-bằng mã vận đơn đầy đủ; thông báo đề nghị mới mở đúng tab và mã. Lịch sử đề nghị
-phân biệt từ chối, hết hạn và hủy.
+công cụ trên Trang chủ gồm ô tìm kiếm và nút icon làm mới (bỏ ô chọn trạng thái
+dư thừa vì đã lọc qua hai thẻ thống kê); Lịch sử đơn hàng giữ bộ lọc trạng thái
+kết thúc và nút làm mới nằm trên một hàng ngoài khung danh sách đơn. Kết quả chỉ
+thuộc tài xế, khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ
+khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
+lọc trạng thái. Tab Đơn được gán tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề
+nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
 
 ## Đã làm
 
@@ -117,12 +123,16 @@ và nội dung đã nhập.
 - Đơn đang giao đứng trước đơn chờ lấy. Trong từng trạng thái, hạn giao sớm
   đứng trước, đơn thiếu hạn giao xếp cuối. Nhãn **Quá hạn** theo cờ `isLate`
   từ API. Bấm **Tiếp tục giao** hoặc **Xem đơn lấy hàng** để mở chi tiết.
-- Trang chủ, Đơn được gán và Lịch sử đơn hàng dùng chung khung, cột và cách đặt
-  mã vận đơn, trạng thái, điểm lấy/giao. Trên desktop, một đơn chiếm một cột.
-  Trên điện thoại, thẻ chiếm chiều rộng danh sách.
-- Người nhận, hạn giao và nút mở đơn thẳng hàng giữa các thẻ đơn. Giá trị trống
-  hiển thị `...`. Địa chỉ và tên quá dài được rút gọn trên thẻ và xem đầy đủ
-  trong chi tiết đơn. Đề nghị đang chờ có cước và nút phản hồi ngay trên thẻ.
+- Trang chủ không bọc khung nền trắng bao ngoài danh sách đơn; mỗi đơn hiển thị
+  thẻ ngang gồm dải tiêu đề nền hồng nhạt (icon hộp, mã vận đơn, nhãn trạng thái
+  và nhãn **Quá hạn** nếu trễ), cột hành trình lấy/giao (tick xanh **Đã lấy hàng**
+  khi đang giao, hoặc **Điểm lấy** khi chờ lấy, tách dòng chính/phụ tại điểm giao)
+  và cột **Người nhận** cùng nút **Tiếp tục giao** hoặc **Xem đơn lấy hàng**
+  (trên màn hình hẹp tự xếp dọc).
+- **Đơn được gán** và **Lịch sử đơn hàng** dùng chung khung thẻ lưới (`DriverOrderCard`),
+  trên desktop một đơn chiếm một cột và căn thẳng hàng người nhận, hạn giao, nút mở đơn.
+  Giá trị trống hiển thị `...`. Địa chỉ và tên quá dài được rút gọn trên thẻ và
+  xem đầy đủ trong chi tiết đơn. Đề nghị đang chờ có cước và nút phản hồi ngay trên thẻ.
 
 ## Xem đường đến điểm giao
 
