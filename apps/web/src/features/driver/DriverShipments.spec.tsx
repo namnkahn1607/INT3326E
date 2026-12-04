@@ -88,6 +88,15 @@ function deferred<T>() {
 }
 
 describe('Driver assigned shipments (mock API)', () => {
+  it.each([
+    [4, 'tối'], [5, 'sáng'], [11, 'sáng'], [12, 'trưa'],
+    [13, 'trưa'], [14, 'chiều'], [17, 'chiều'], [18, 'tối'],
+  ] as const)('greets the driver at %i:00 with the %s greeting', async (hour, period) => {
+    vi.spyOn(Date.prototype, 'getHours').mockReturnValue(hour)
+    await mount('/driver')
+    expect(node.querySelector('#driver-title')?.textContent).toBe(`Chào buổi ${period}, An`)
+  })
+
   it('shows the evening mascot and updates the scene and counts when the driver returns', async () => {
     const hour = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(21)
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
@@ -95,14 +104,16 @@ describe('Driver assigned shipments (mock API)', () => {
 
     const welcome = node.querySelector('.driver-welcome')!
     expect(welcome.getAttribute('data-scene')).toBe('night')
-    expect(welcome.textContent).toContain('Chào buổi tối! Bạn còn 1 đơn chờ lấy.')
+    expect(welcome.querySelector('#driver-title')?.textContent).toBe('Chào buổi tối, An')
+    expect(welcome.textContent).toContain('Bạn còn 1 đơn chờ lấy.')
 
     hour.mockReturnValue(8)
     vi.mocked(getShipments).mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await act(async () => window.dispatchEvent(new Event('focus')))
 
     expect(welcome.getAttribute('data-scene')).toBe('delivery')
-    expect(welcome.textContent).toContain('Chào buổi sáng! Bạn đang giao 1 đơn.')
+    expect(welcome.querySelector('#driver-title')?.textContent).toBe('Chào buổi sáng, An')
+    expect(welcome.textContent).toContain('Bạn đang giao 1 đơn.')
     expect(welcome.textContent).toContain('Đi đường an toàn nhé bạn!')
     expect(welcome.textContent).not.toContain('đơn chờ lấy')
   })

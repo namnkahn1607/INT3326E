@@ -36,10 +36,12 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
 ## Thỏ Giao Hàng
 
-- Mở `/driver` để xem lời chào theo giờ thiết bị. Từ 18:00 đến trước 05:00,
-  Thỏ đứng dưới đèn đường. Ban ngày, Thỏ chạy xe khi có đơn đang giao và
-  vẫy tay ở điểm lấy hàng trong các trạng thái còn lại.
-- Lời chào dùng chung lượt đọc tất cả đơn đang giao và chờ lấy với **Việc hôm
+- Tiêu đề `/driver` chào theo giờ thiết bị. Buổi sáng bắt đầu lúc 05:00,
+  buổi trưa lúc 12:00, buổi chiều lúc 14:00 và buổi tối lúc 18:00. Phần
+  chào hiển thị tên tài xế hoặc “bạn” khi chưa có tên.
+- Từ 18:00 đến trước 05:00, Thỏ đứng dưới đèn đường. Ban ngày, Thỏ chạy xe
+  khi có đơn đang giao và vẫy tay ở điểm lấy hàng trong các trạng thái còn lại.
+- Thỏ dùng chung lượt đọc tất cả đơn đang giao và chờ lấy với **Việc hôm
   nay**. Dữ liệu làm mới khi quay lại tab, có mạng trở lại hoặc bấm **Làm mới
   danh sách**. Khi đang giao, Thỏ nhắc “Đi đường an toàn nhé bạn!”.
 - Thỏ xuất hiện trong thông báo đơn mới của cổng Driver. Tài xế có thể mở đơn
