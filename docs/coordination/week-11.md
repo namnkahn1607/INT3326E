@@ -1,5 +1,11 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV6 — cổng đăng nhập bản local, 04/12/2026
+
+Đã xác định lỗi đăng nhập tester do origin 127.0.0.1:5188 bị key Firebase chặn
+403; tài khoản/mật khẩu không sai. Chạy web tại http://localhost:5173, đã kiểm
+Firebase login 200 và auth/me 200 đúng role Admin. Không đổi cấu hình Cloud.
+
 ## TV6 — thay bản đồ trên local, 04/12/2026
 
 Theo yêu cầu Đạt, nhánh local từ develop1@d6a097d dùng OpenFreeMap cho ba cổng,

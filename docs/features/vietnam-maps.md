@@ -47,7 +47,7 @@ trường đã có migration nghiệp vụ/SQL 009. Chạy API từ workspace ap
 ```sh
 npm run build --workspace=@parcelflow/api
 npm start --workspace=@parcelflow/api
-npm run dev --workspace=@parcelflow/web -- --host 127.0.0.1 --port 5188 --strictPort
+npm run dev --workspace=@parcelflow/web -- --host localhost --port 5173 --strictPort
 ```
 
 `VITE_API_URL` phải trỏ API local nếu muốn dùng VIETMAP qua app local. Bản web
@@ -103,10 +103,18 @@ và bộ vẽ vẫn có chunk trên 500 kB; không chặn build.
 
 ## Xem nhanh trên máy
 
-Vite local ở cổng 5188. Trang kiểm component độc lập ở
-`http://127.0.0.1:5188/.local-map-preview/index.html` dùng chính component của app,
+Vite local dùng đúng origin `http://localhost:5173`. Trang kiểm component độc lập ở
+`http://localhost:5173/.local-map-preview/index.html` dùng chính component của app,
 map thật và tuyến VIETMAP mẫu đã lưu; ghi rõ dữ liệu minh họa, không ghi Cloud.
 Thư mục `.local-map-preview` tự gitignore toàn bộ, không đưa vào commit hoặc bundle.
 Ảnh và log tại `snapshots/maps-20261204` trong thư mục dự án trên máy (ngoài worktree).
 API local hiện chỉ có key VIETMAP, chưa có DATABASE_URL/Firebase/CORS; không kết luận
 luồng ba role chạy đầu-cuối trên Cloud đã đạt từ trang kiểm component này.
+
+## Sửa cổng đăng nhập local — 04/12/2026
+
+Key Firebase hiện có chặn referrer `http://127.0.0.1:5187/` và
+`http://127.0.0.1:5188/` (HTTP 403). `http://localhost:5173/` đăng nhập được
+(HTTP 200); API `/auth/me` xác nhận ADMIN và CORS cho origin này.
+Đã mở lại Vite cùng mã nguồn ở localhost:5173, không sửa key restrictions hoặc
+CORS Cloud, không đổi mật khẩu/quyền. Không dùng liên kết cổng 5188 cũ để login.
