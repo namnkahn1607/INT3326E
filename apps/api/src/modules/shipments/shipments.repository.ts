@@ -7,6 +7,7 @@ import { USER_DATABASE } from '../users/user-database.provider';
 import type { BusinessUser } from '../users/entities/user.entity';
 import type { ShipmentResponseDto } from './dto/shipment-response.dto';
 import { SHIPMENT_PROJECTION, shipmentResponse, type ShipmentRow } from './shipment-response.mapper';
+import { assertTrustedDriver, sealShipmentEvidence } from '../driver-trust/driver-trust.rules';
 
 interface IdempotencyRow {
   requestHash: string;
@@ -163,6 +164,7 @@ export class ShipmentsRepository {
       if (actor.role !== 'ADMIN' && current.driverId !== actor.id) {
         throw new ApiProblem(403, 'FORBIDDEN_RESOURCE', 'Không có quyền thao tác với đơn hàng này');
       }
+      if (actor.role==='DRIVER') await assertTrustedDriver(client,actor.id);
       if (current.status === target) {
         // Đọc lại bằng snapshot mới sau khi có khóa FOR UPDATE để subquery terminalAt thấy event vừa commit.
         const fresh = await client.query<ShipmentRow>(
@@ -178,6 +180,7 @@ export class ShipmentsRepository {
 
       const clock = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
       const occurredAt = new Date(clock.rows[0].now).toISOString();
+      if (target==='PICKED_UP'||target==='DELIVERED') await sealShipmentEvidence(client,current,target,occurredAt);
       await applyUpdate(client, occurredAt);
       const eventId = randomUUID();
       await client.query(`INSERT INTO shipment_status_events

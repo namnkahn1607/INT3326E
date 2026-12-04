@@ -4,6 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
+import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
 import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail } from '../../types/shipment-api'
@@ -15,6 +16,7 @@ import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 
 vi.mock('../../api/endpoints/locations', () => ({ sendLocation: vi.fn() }))
+vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn(),
 }))
@@ -37,6 +39,7 @@ function setShipment(shipment: ShipmentDetail) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(getDriverTrustConfig).mockResolvedValue({ enabled: false })
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-10-26T03:00:00Z'))
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

@@ -22,3 +22,18 @@ Việc đã biết nhưng cố ý để sau. Thêm dòng khi hoãn một việc;
 - Cổng Driver đã đọc và phản hồi đề nghị. Còn điều khiển chế độ sẵn sàng và GPS trước khi có đơn để cổng tự duy trì lease. Nếu thiếu GPS hoặc lease, điều phối tự động tiếp tục chờ tài xế đủ điều kiện. [Bàn giao](features/auto-dispatch.md).
 - Chưa nghiệm thu nhiều connection trên PostgreSQL native, đo tải scanner hoặc Cloud Run scheduler/CPU. PGlite tuần tự không chứng minh khóa giữa instance. TV5/QA cần kiểm trước khi bật production.
 - Mỗi cặp đơn/tài xế đã từ chối hoặc hết hạn không được mời lại tự động; nếu chỉ có một người thì đơn chờ Admin xử lý. Chính sách cooldown/re-offer để sau.
+
+## Duyệt ảnh và minh chứng Driver — 04/12/2026
+
+- Ảnh riêng tư đang lưu bytea có giới hạn mỗi ảnh, chưa có retention, rate limit
+  số lần gửi ảnh hoặc tự dọn ảnh chờ bị thay. Có nguy cơ tăng dung lượng/chi phí
+  DB; trước khi mở rộng production cần chốt thời gian lưu, hạn mức và cân nhắc
+  private object storage. Không tự xóa bằng chứng đang gắn báo cáo.
+- Camera UI không chứng minh người chụp hoặc nguồn ảnh của HTTP upload. Admin
+  phải đối chiếu/liên hệ xác minh; không dùng ảnh hoặc báo cáo làm kết luận tự động.
+- Chưa thử nhiều connection/instance với PostgreSQL native, camera vật lý hay
+  Firebase disable/revoke/IAM thật. PGlite tuần tự và Firebase fixture chỉ chứng
+  minh luồng local. Cần QA/TV5 kiểm trước khi bật flag Cloud.
+- Khi còn khóa SQL chưa đồng bộ Firebase, tắt `DRIVER_TRUST_ENABLED` sẽ bỏ guard
+  SQL. Giữ flag bật và khắc phục quyền/đồng bộ; không dùng tắt flag như rollback
+  thông thường trong trạng thái này. Xem [bàn giao](features/driver-trust.md).
