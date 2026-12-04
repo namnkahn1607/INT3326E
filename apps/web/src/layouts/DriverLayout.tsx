@@ -18,7 +18,7 @@ const tabs = [
   { view: 'history', label: 'Lịch sử', icon: 'clock', to: '/driver?view=history' },
   { view: 'pending', label: 'Đơn mới', icon: 'box', to: '/driver?view=pending' },
   homeTab,
-  { view: 'profile', label: 'Cài đặt', icon: 'user', to: '/driver?view=profile' },
+  { view: 'profile', label: 'Cài đặt', icon: 'settings', to: '/driver?view=profile' },
 ] as const
 
 export function DriverLayout() {

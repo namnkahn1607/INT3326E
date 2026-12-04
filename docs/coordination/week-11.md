@@ -7,6 +7,8 @@
 - Đã kiểm 6 kịch bản Edge local với Auth/API giả lập ở 320–1440 px, gồm
   điều hướng, vuốt và thông báo đơn mới. Đạt 48 test Driver và
   `npm run check` local (1.969 đạt, 137 bỏ qua theo môi trường).
+- Đổi biểu tượng tab **Cài đặt** thành bánh răng. Đạt 4 kịch bản điều hướng
+  Edge local với Auth/API giả lập ở 320, 375, 390 và 1440 px.
 
 ## Chuyển chế độ nhận đơn vào Hồ sơ tài xế, 04/12
 

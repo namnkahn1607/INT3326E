@@ -72,8 +72,10 @@ Driver dùng thanh bên trái trên desktop. Trên điện thoại có thanh đ�
 ở đáy màn hình. **Lịch sử** đứng trên cùng ở thanh bên desktop và
 ngoài cùng bên trái ở thanh điều hướng điện thoại, theo sau là **Đơn mới**,
 **Trang chủ** và **Cài đặt**. Có thể chạm hoặc vuốt ngang để đổi mục. Trang chủ
-mở mặc định. Cài đặt dùng hai cột trên desktop, gộp thành một cột ở 960 px trở
-xuống. Trang có thông tin tài khoản, phiên đăng nhập và ảnh đại diện. Khi bật
+mở mặc định. Tab **Cài đặt** dùng biểu tượng bánh răng, đã kiểm trên Edge local
+với Auth/API giả lập ở 320, 375, 390 và 1440 px. Trang Cài đặt dùng hai cột trên
+desktop, gộp thành một cột ở 960 px trở xuống. Trang có thông tin tài khoản,
+phiên đăng nhập và ảnh đại diện. Khi bật
 `DRIVER_TRUST_ENABLED=true` thì hiện **Duyệt ảnh đại diện**. Cảnh báo GPS hiển
 thị trong banner riêng.
 
