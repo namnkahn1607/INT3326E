@@ -1435,7 +1435,7 @@
           "Geocoding"
         ],
         "summary": "Google Geocoding search (Hanoi, normalized administrative labels)",
-        "description": "Authenticated read-only lookup through ParcelFlow; POST keeps public address/coordinates out of request URLs. Reject unknown body/query fields. No database linkage or writes. Provider key never leaves the server. Missing key, provider errors/quota or timeout -> 503 GEOCODING_UNAVAILABLE. Per instance: 30 requests/account/minute, 300 total/minute, four concurrent upstream calls; excess -> 429. Cache five minutes. Not deployed automatically.",
+        "description": "Authenticated VIETMAP v4 proxy. Server-only API key. Hanoi addresses in the existing three-level format. Search suggestions may require /geocoding/place to resolve coordinates. Cache-Control: no-store; rate-limited.",
         "operationId": "geocodingSearch",
         "security": [
           {
@@ -1499,7 +1499,7 @@
           "Geocoding"
         ],
         "summary": "Google Geocoding reverse (Hanoi, normalized administrative labels)",
-        "description": "Authenticated read-only lookup through ParcelFlow; POST keeps public address/coordinates out of request URLs. Reject unknown body/query fields. No database linkage or writes. Provider key never leaves the server. Missing key, provider errors/quota or timeout -> 503 GEOCODING_UNAVAILABLE. Per instance: 30 requests/account/minute, 300 total/minute, four concurrent upstream calls; excess -> 429. Cache five minutes. Not deployed automatically.",
+        "description": "Authenticated VIETMAP v4 proxy. Server-only API key. Hanoi addresses in the existing three-level format. Search suggestions may require /geocoding/place to resolve coordinates. Cache-Control: no-store; rate-limited.",
         "operationId": "geocodingReverse",
         "security": [
           {
@@ -1620,7 +1620,7 @@
           "Geocoding"
         ],
         "summary": "Google Geocoding place (Hanoi, normalized administrative labels)",
-        "description": "Authenticated read-only lookup through ParcelFlow; POST keeps public address/coordinates out of request URLs. Reject unknown body/query fields. No database linkage or writes. Provider key never leaves the server. Missing key, provider errors/quota or timeout -> 503 GEOCODING_UNAVAILABLE. Per instance: 30 requests/account/minute, 300 total/minute, four concurrent upstream calls; excess -> 429. Cache five minutes. Not deployed automatically.",
+        "description": "Authenticated VIETMAP v4 proxy. Server-only API key. Hanoi addresses in the existing three-level format. Search suggestions may require /geocoding/place to resolve coordinates. Cache-Control: no-store; rate-limited.",
         "operationId": "geocodingPlace",
         "security": [
           {
@@ -3203,6 +3203,75 @@
           },
           "503": {
             "$ref": "#/components/responses/503ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/shipments/{id}/directions": {
+      "post": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "getShipmentDirections",
+        "summary": "Tuyến xe máy đến điểm lấy/giao của đơn được gán",
+        "description": "DRIVER only, business-user ownership checked before cache/provider. Body contains origin only. Server chooses pickup for ASSIGNED, dropoff for PICKED_UP; rejects completed orders. Shares SQL routing budget with pricing; five-minute per-instance cache. Cache-Control: no-store.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Coordinates"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VIETMAP motorcycle road route; time in seconds and points in lat/lng format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDirections"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/409Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/503ServiceUnavailable"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "429": {
+            "description": "Shared routing budget exhausted or request too soon"
           }
         }
       }
@@ -5549,6 +5618,35 @@
           }
         }
       },
+      "ShipmentDirections": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "distanceMeters",
+          "durationSeconds",
+          "points"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50000000
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2592000
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 20000,
+            "items": {
+              "$ref": "#/components/schemas/Coordinates"
+            }
+          }
+        }
+      },
       "ShipmentPrice": {
         "type": "object",
         "additionalProperties": false,
@@ -5632,6 +5730,7 @@
           "distanceSource": {
             "type": "string",
             "enum": [
+              "VIETMAP_MOTORCYCLE",
               "GOOGLE_ROUTES_DRIVE",
               "GOOGLE_ROUTES_TWO_WHEELER"
             ]

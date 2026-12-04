@@ -30,6 +30,10 @@ npm run dev:web      # web local, cần apps/web/.env.local
 npm run start:dev    # Worker local, cần .env (mẫu .env.example)
 ```
 
+Bản đồ local hiện dùng OpenFreeMap, địa chỉ và tuyến xe máy dùng VIETMAP v4.
+Cấu hình key ở API, không cần key bản đồ trình duyệt.
+[Xem cấu hình và trạng thái kiểm chứng](docs/features/vietnam-maps.md).
+
 ## Phạm vi
 
 **Vai trò:** Customer, Driver, Admin (Admin kiêm điều phối và gán tài xế).
@@ -68,7 +72,7 @@ CREATED → ASSIGNED → PICKED_UP → DELIVERED / DELIVERY_FAILED
 
 | Thành phần | Công nghệ |
 | --- | --- |
-| Frontend | React + Vite + TypeScript, Leaflet + OpenStreetMap |
+| Frontend | React + Vite + TypeScript, Leaflet + MapLibre + OpenFreeMap |
 | Backend | NestJS trên Cloud Run |
 | GPS Worker | NestJS, Cloud Run riêng |
 | Hàng đợi | Google Cloud Pub/Sub |

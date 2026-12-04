@@ -1131,7 +1131,7 @@ button.driver-stat-card:hover {
   font-weight: 700;
 }
 .driver-shell .driver-directions .btn:hover:not(:disabled) { border-color: var(--driver-accent); background: var(--driver-wash); }
-.driver-directions iframe { display: block; width: 100%; height: 280px; margin-top: 10px; border: 1px solid var(--driver-line); border-radius: 12px; }
+.driver-directions .tracking-leaflet-map { display: block; width: 100%; height: 280px; margin-top: 10px; border: 1px solid var(--driver-line); border-radius: 12px; }
 .driver-detail-recipient {
   display: flex;
   flex-wrap: wrap;

@@ -16,9 +16,12 @@
     "test:integration": "npm run build --workspace=@parcelflow/api && tsc -p tsconfig.integration.json && vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@types/leaflet": "^1.9.22",
     "firebase": "^13.0.0",
     "leaflet": "^1.9.4",
+    "libphonenumber-js": "^1.13.18",
+    "maplibre-gl": "^6.21.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-leaflet": "^5.0.0",

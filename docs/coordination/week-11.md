@@ -1,5 +1,50 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV6 — tích hợp bản đồ và Customer vào develop1 mới nhất, 04/12
+
+Gộp ba commit 1a9c0da, 2db4334, c474f7b với develop1@c3a6e45 (5 commit Driver
+mới). Giữ bố cục, tab lịch sử, thẻ đơn và test Driver mới của Quang. Xung đột
+chỉ nối shipmentId cho chỉ đường mới, giữ CSS mới với selector bản đồ, giữ
+các test UI mới và thêm ca chỉ đường API/SQL. Tích hợp ở worktree riêng để
+không làm gián đoạn trang local người dùng đang thử.
+
+Báo giá Cloud còn trả 503 / pricing.database / 42P01; revision cũ chưa có key
+route. Chưa chạy SQL 009 hoặc deploy. [Chẩn đoán và bàn giao](../features/customer-quick-fill.md).
+
+
+## TV6 — Customer: nhập nhanh và giữ địa chỉ, 04/12/2026
+
+Sửa đổi điểm bản đồ không xóa quận/phường; kết quả tra ngược thiếu được giữ
+để kiểm tra thay vì ghi đè. Kết nối geocoding local dùng VIETMAP, nghiệp vụ vẫn
+Cloud. Thêm nhập nhanh cho bên gửi/bên nhận bằng libphonenumber-js: tách tên,
+SĐT, địa chỉ, ghi chú; không gửi thông tin liên hệ sang dịch vụ bản đồ, không
+tự tạo đơn. Ví dụ dùng Đại học UET Kiều Mai theo yêu cầu. Gate local đạt 1.959 test,
+137 skipped; tích hợp UI/client–Nest–PGlite 27/27 đạt. Chưa push/deploy.
+[Bàn giao](../features/customer-quick-fill.md).
+
+
+## TV6 — cổng đăng nhập bản local, 04/12/2026
+
+Đã xác định lỗi đăng nhập tester do origin 127.0.0.1:5188 bị key Firebase chặn
+403; tài khoản/mật khẩu không sai. Chạy web tại http://localhost:5173, đã kiểm
+Firebase login 200 và auth/me 200 đúng role Admin. Không đổi cấu hình Cloud.
+
+## TV6 — thay bản đồ trên local, 04/12/2026
+
+Theo yêu cầu Đạt, nhánh local từ develop1@d6a097d dùng OpenFreeMap cho ba cổng,
+VIETMAP v4 cho địa chỉ và tuyến xe máy. Giữ UI Driver của Quang và pipeline GPS.
+Báo giá mới ghi nguồn VIETMAP; vẫn đọc bản giá Google cũ. Chỉ đường kiểm tài xế
+sở hữu đơn, lấy điểm đến từ SQL theo trạng thái và dùng ngân sách route chung.
+
+Gate toàn repo đạt 1.937 test / 137 skipped theo môi trường, tích hợp client/UI →
+Nest → PGlite 27/27 đạt. Đã gọi VIETMAP thật cho địa chỉ/reverse/tuyến mẫu Hà Nội;
+Chrome tải nền thật và vẽ tuyến màu cam ở khung 390 px. Chưa nghiệm thu Cloud,
+chưa push/PR/deploy. Key chỉ trong apps/api/.env gitignored. TV5 cần triển khai
+API và web đồng bộ khi nhóm cho phép. [Bàn giao](../features/vietnam-maps.md).
+
+
+
+
 ## TV4 — đưa Lịch sử đơn hàng lên thanh điều hướng Driver, 04/12
 
 - **Lịch sử đơn hàng** đứng đầu thanh bên desktop và ngoài cùng bên trái trên

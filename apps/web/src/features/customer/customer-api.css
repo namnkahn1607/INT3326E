@@ -198,3 +198,9 @@
 .customer-notifications-page .notification-order { display: inline-block; margin-top: 8px; font-size: 14px; }
 .customer-notifications-page .notification-error { margin-block: 16px; font-size: 14px; }
 .customer-notifications-page .notification-error p { color: var(--ui-danger); margin-bottom: 12px; }
+
+.shipment-quick-fill { margin: 0 0 18px; border: 1px solid var(--dashboard-line, #e2e8f0); border-radius: 10px; background: var(--dashboard-surface, #fff); }
+.shipment-quick-fill summary { padding: 12px 16px; cursor: pointer; font-weight: 600; }
+.shipment-quick-fill-body { display: grid; gap: 10px; padding: 0 16px 16px; }
+.shipment-quick-fill textarea { box-sizing: border-box; width: 100%; min-height: 90px; resize: vertical; padding: 12px; border: 1px solid var(--dashboard-line, #cbd5e1); border-radius: 8px; background: var(--dashboard-surface, #fff); color: inherit; font: inherit; }
+.shipment-quick-fill .btn { justify-self: start; min-height: 44px; }

@@ -8,9 +8,9 @@ import { AuthModule } from '../auth/auth.module';
 import { TOKEN_VERIFIER } from '../auth/interfaces/token-verifier.interface';
 import { FIREBASE_AUTH } from '../auth/providers/firebase-auth.provider';
 import { GeocodingModule } from './geocoding.module';
-import { GeocodingService, GOOGLE_MAPS_SERVER_KEY } from './geocoding.service';
+import { GeocodingService, VIETMAP_SERVER_KEY } from './geocoding.service';
 
-describe('Geocoding HTTP integration (mock Firebase and Google)', () => {
+describe('Geocoding HTTP integration (mock Firebase and VIETMAP)', () => {
   let app: INestApplication;
   let base: string;
   const service = new GeocodingService('test-key');
@@ -24,7 +24,7 @@ describe('Geocoding HTTP integration (mock Firebase and Google)', () => {
         if (!['CUSTOMER', 'ADMIN', 'DRIVER'].includes(token)) throw new Error('invalid token');
         return { uid: 'uid', role: token };
       } })
-      .overrideProvider(GOOGLE_MAPS_SERVER_KEY).useValue('test-key')
+      .overrideProvider(VIETMAP_SERVER_KEY).useValue('test-key')
       .overrideProvider(GeocodingService).useValue(service).compile();
     app = module.createNestApplication(); configureApp(app);
     app.useGlobalFilters(new ApiExceptionFilter());

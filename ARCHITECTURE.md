@@ -101,11 +101,13 @@ Một app cho cả ba vai trò; route `/customer`, `/driver`, `/admin`. Polling 
 - Sự kiện GPS: theo [hợp đồng GPS](docs/contracts/gps-event-contract.md) và kiểu trong `packages/types`.
 - Test chạm DB chạy trên PostgreSQL thật hoặc PGlite, đặt tên `*.postgres.spec.ts`.
 
-## Nâng cấp Google và báo giá (04/12/2026)
+## Bản đồ và báo giá — bản local 04/12/2026
 
-Nhánh `tuan-shipment-pricing` dùng Maps JavaScript cho bản đồ giao diện;
-Nest gọi Google Geocoding và Routes bằng key server riêng. Báo giá chưa tạo đơn;
-xác nhận Customer mới lưu đơn và cước bất biến trong cùng transaction. Tỷ lệ
-20%/80% là phân bổ ghi nhận, chưa có thanh toán. Pipeline GPS không đổi.
-Các mô tả nhà cung cấp bản đồ cũ trong tài liệu là lịch sử của MVP.
-[Thiết kế, cấu hình và rollout](docs/features/shipment-pricing.md).
+Web dùng Leaflet + MapLibre với nền OpenFreeMap (dữ liệu OSM), chung cho ba vai trò.
+Nest gọi VIETMAP v4 cho địa chỉ và tuyến xe máy bằng Services key chỉ ở backend.
+Tuyến Driver kiểm quyền sở hữu đơn và chọn điểm lấy/giao từ SQL theo trạng thái.
+Báo giá vẫn chỉ lưu cước; Customer xác nhận mới tạo đơn và chốt cước bất biến
+trong một transaction. Tỷ lệ 20%/80% là phân bổ ghi nhận, chưa có thanh toán.
+Pipeline GPS không đổi. Chưa triển khai bản chuyển nhà cung cấp lên Cloud.
+[Thiết kế, cấu hình và rollout](docs/features/shipment-pricing.md) ·
+[Kiểm chứng bản đồ](docs/features/vietnam-maps.md).

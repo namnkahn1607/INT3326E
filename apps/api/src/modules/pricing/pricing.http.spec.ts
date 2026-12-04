@@ -21,6 +21,7 @@ const payload = () => ({ pickupAddress: '144 Xuan Thuy', pickupLocation: { lat: 
   dropoffAddress: '1 Dai Co Viet', dropoffLocation: { lat: 21.01, lng: 105.01 }, recipientName: 'Recipient', recipientPhone: '0901234567',
   packageWeightKg: 3, packageDimensionsCm: { length: 10, width: 10, height: 10 } });
 let app: INestApplication, db: PGlite, base: string, failNotifications = false;
+const route = vi.fn();
 const distance = vi.fn(), tariff = { ...DEFAULT_TARIFF };
 async function request(path: string, method = 'GET', body?: unknown, actor: string | null = 'customer', key = randomUUID()) {
   return fetch(base + path, { method, headers: { ...(actor ? { Authorization: 'Bearer ' + actor } : {}),
@@ -48,7 +49,7 @@ beforeAll(async () => {
     }, connect: async () => { const release = await acquire(); return { query, release }; } })
     .overrideProvider(PRICING_REQUIRED).useValue(true)
     .overrideProvider(PRICE_TARIFF).useValue(tariff)
-    .overrideProvider(RoadDistanceService).useValue({ distance, source: 'GOOGLE_ROUTES_DRIVE' })
+    .overrideProvider(RoadDistanceService).useValue({ distance, route, source: 'VIETMAP_MOTORCYCLE' })
     .overrideProvider(FIREBASE_AUTH).useValue({ verifyIdToken: async (token: keyof typeof actors) => {
       if (!actors[token]) throw Object.assign(new Error('invalid'), { code: 'auth/id-token-expired' }); return { uid: token, role: actors[token] };
     }, getUser: async (token: keyof typeof actors) => ({ disabled: false, customClaims: { role: actors[token] } }) }).compile();
@@ -56,6 +57,8 @@ beforeAll(async () => {
 }, 30000);
 beforeEach(async () => {
   app.get(PricingService)['routeCache'].clear();
+  app.get(PricingService)['directionsCache'].clear();
+  route.mockReset().mockResolvedValue({ distanceMeters: 2500, durationSeconds: 300, points: [payload().pickupLocation, payload().dropoffLocation] });
   failNotifications = false; distance.mockReset().mockResolvedValue(2500); Object.assign(tariff, DEFAULT_TARIFF);
   await db.exec(`TRUNCATE users CASCADE; UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z', period='', requests=0`);
   for (const [i, [actor, role]] of Object.entries(actors).entries()) {
@@ -165,4 +168,47 @@ it('shows price only to owner/Admin/current Driver or the Driver holding a live 
     VALUES ($1,$2,$3,$4,0,clock_timestamp()+interval '30 seconds')`, [randomUUID(), order.id, uid(4), uid(3)]);
   expect((await request('/shipments/' + order.id + '/pricing', 'GET', undefined, 'driver')).status).toBe(200);
   expect((await request('/shipments/' + order.id + '/pricing', 'GET', undefined, 'driver2')).status).toBe(403);
+});
+
+async function assignedShipment() {
+  const value = await quote();
+  const created = await request('/shipments', 'POST', { quoteId: value.id });
+  expect(created.status).toBe(201);
+  const shipment = await created.json() as { id: string };
+  await db.query(`UPDATE shipments SET status='ASSIGNED',"driverId"=$2 WHERE id=$1`, [shipment.id, uid(4)]);
+  await db.exec(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z'`);
+  return shipment.id;
+}
+it('restricts directions to the assigned driver and validates origin before routing', async () => {
+  const id = await assignedShipment();
+  for (const actor of [null, 'invalid', 'customer', 'admin', 'driver2']) {
+    expect((await request(`/shipments/${id}/directions`, 'POST', { lat: 21, lng: 105 }, actor)).status)
+      .toBe(actor === null || actor === 'invalid' ? 401 : 403);
+  }
+  for (const origin of [{ lat: '21', lng: 105 }, { lat: 91, lng: 105 }, { lat: 21, lng: 105, destination: payload().dropoffLocation }]) {
+    expect((await request(`/shipments/${id}/directions`, 'POST', origin, 'driver')).status).toBe(400);
+  }
+  expect(route).not.toHaveBeenCalled();
+});
+it('routes to server pickup/dropoff by status, caches repeated opens and rejects completed orders', async () => {
+  const id = await assignedShipment(); const origin = { lat: 21.02, lng: 105.02 };
+  const open = () => request(`/shipments/${id}/directions`, 'POST', origin, 'driver');
+  const response = await open(); expect(response.status).toBe(200);
+  expect(response.headers.get('cache-control')).toBe('no-store');
+  expect(route).toHaveBeenLastCalledWith(origin, payload().pickupLocation);
+  expect((await open()).status).toBe(200); expect(route).toHaveBeenCalledTimes(1);
+  await db.query(`UPDATE shipments SET status='PICKED_UP' WHERE id=$1`, [id]);
+  await db.exec(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z'`);
+  expect((await open()).status).toBe(200); expect(route).toHaveBeenLastCalledWith(origin, payload().dropoffLocation);
+  await db.query(`UPDATE shipments SET status='DELIVERED' WHERE id=$1`, [id]);
+  expect((await open()).status).toBe(409); expect(route).toHaveBeenCalledTimes(2);
+});
+it('does not cache unavailable directions and shares the persisted route budget with pricing', async () => {
+  const id = await assignedShipment();
+  route.mockRejectedValueOnce(new ApiProblem(503, 'ROUTE_UNAVAILABLE', 'Unavailable'));
+  const open = () => request(`/shipments/${id}/directions`, 'POST', { lat: 21.02, lng: 105.02 }, 'driver');
+  expect((await open()).status).toBe(503);
+  expect((await open()).status).toBe(429);
+  await db.exec(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z'`);
+  expect((await open()).status).toBe(200); expect(route).toHaveBeenCalledTimes(2);
 });

@@ -197,7 +197,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
                 </span>
                 <dt>{pickedOrDone ? 'Đã lấy hàng' : 'Địa chỉ lấy hàng'}</dt>
                 <dd>{shipment.pickupAddress?.trim() || '...'}</dd>
-                {pickup && <DriverShipmentDirections key="pickup" stop="pickup" destination={shipment.pickupLocation}
+                {pickup && <DriverShipmentDirections shipmentId={shipment.id} key="pickup" stop="pickup" destination={shipment.pickupLocation}
                   getOrigin={() => getDirectionsOrigin?.() ?? null} />}
               </div>
 
@@ -211,7 +211,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
                   {dropoff?.secondary && <span className="driver-home-dropoff-secondary">{dropoff.secondary}</span>}
                 </dd>
                 {delivering && getDirectionsOrigin &&
-                  <DriverShipmentDirections key="dropoff" stop="dropoff" destination={shipment.dropoffLocation}
+                  <DriverShipmentDirections shipmentId={shipment.id} key="dropoff" stop="dropoff" destination={shipment.dropoffLocation}
                     getOrigin={() => getDirectionsOrigin(shipment.id)} />}
               </div>
             </dl>

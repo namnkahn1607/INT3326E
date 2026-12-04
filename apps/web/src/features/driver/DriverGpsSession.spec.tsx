@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
+import { getShipmentDirections } from '../../api/endpoints/directions'
 import { sendLocation } from '../../api/endpoints/locations'
 import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
@@ -15,6 +16,8 @@ import { DriverGpsSession } from './DriverGpsSession'
 import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 
+vi.mock('../../api/endpoints/directions', () => ({ getShipmentDirections: vi.fn() }))
+vi.mock('./DriverRouteMap', () => ({ default: () => <div data-testid="route-map" /> }))
 vi.mock('../../api/endpoints/locations', () => ({ sendLocation: vi.fn() }))
 vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
@@ -44,7 +47,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date('2026-10-26T03:00:00Z'))
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
-  vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', '')
+  vi.mocked(getShipmentDirections).mockResolvedValue({ distanceMeters: 2500, durationSeconds: 300, points: [assigned.pickupLocation, assigned.dropoffLocation] })
   online = true
   queryPermission = vi.fn().mockResolvedValue({ state: 'granted' })
   locate = vi.fn()
@@ -222,109 +225,95 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
   })
 
   it('gets pickup directions without starting GPS sharing and clears the route after pickup', async () => {
-    vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', 'maps-test-key')
     await render('/driver/shipments/' + assigned.id)
     expect(locate).not.toHaveBeenCalled()
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     await click('Chỉ đường đến điểm lấy')
     expect(button('Chỉ đường đến điểm lấy').disabled).toBe(true)
     await act(async () => locate.mock.calls[0][1]!({ code: 1 } as GeolocationPositionError))
     expect(node.textContent).toContain('Hãy cho phép ParcelFlow dùng vị trí')
     await click('Chỉ đường đến điểm lấy')
     await position()
-    const frame = node.querySelector<HTMLIFrameElement>('iframe[title="Google Maps chỉ đường đến điểm lấy"]')!
-    const url = new URL(frame.src)
-    expect(url.searchParams.get('origin')).toBe('10.76,106.66')
-    expect(url.searchParams.get('destination')).toBe(`${assigned.pickupLocation.lat},${assigned.pickupLocation.lng}`)
+    expect(node.querySelector('[data-testid=route-map]')).not.toBeNull()
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(assigned.id, { lat: 10.76, lng: 106.66 }, expect.any(AbortSignal))
     expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
     expect(sendLocation).not.toHaveBeenCalled()
     expect(pickupShipment).not.toHaveBeenCalled()
     await click('Đã lấy hàng')
     await click('Xác nhận đã lấy hàng')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(button('Xem đường đến điểm giao').getAttribute('aria-expanded')).toBe('false')
   })
 
   it('reuses GPS from another delivery and keeps sharing while pickup directions are open', async () => {
-    vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', 'maps-test-key')
     setShipment(second)
     await render('/driver/shipments/' + assigned.id)
     await position()
     await click('Chỉ đường đến điểm lấy')
     expect(locate).toHaveBeenCalledTimes(1)
-    const frame = node.querySelector<HTMLIFrameElement>('iframe')!
-    const url = new URL(frame.src)
-    expect(url.searchParams.get('origin')).toBe('10.76,106.66')
-    expect(url.searchParams.get('destination')).toBe(`${assigned.pickupLocation.lat},${assigned.pickupLocation.lng}`)
+    const frame = node.querySelector('[data-testid=route-map]')!
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(assigned.id, { lat: 10.76, lng: 106.66 }, expect.any(AbortSignal))
     await tick(8000)
     await position(undefined, 10.77)
     expect(vi.mocked(sendLocation).mock.calls[1][0]).toMatchObject({ seq: 2, lat: 10.77 })
     expect(gpsButton().disabled).toBe(true)
-    expect(node.querySelector('iframe')).toBe(frame)
-    expect(frame.src).toBe(url.href)
+    expect(node.querySelector('[data-testid=route-map]')).toBe(frame)
+    expect(getShipmentDirections).toHaveBeenCalledTimes(1)
     expect(pickupShipment).not.toHaveBeenCalled()
   })
 
-  it('embeds delivery directions on demand and continues sharing GPS while the route is open', async () => {
-    vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', 'maps-test-key')
+  it('loads delivery directions on demand and continues sharing GPS while the route is open', async () => {
     await render('/driver/shipments/' + assigned.id)
     expect(node.textContent).not.toContain('Xem đường đến điểm giao')
     await click('Đã lấy hàng')
     await click('Xác nhận đã lấy hàng')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     await click('Xem đường đến điểm giao')
     expect(node.textContent).toContain('Chưa có vị trí mới')
     expect(locate).toHaveBeenCalledTimes(1)
 
     await position()
     await click('Xem đường đến điểm giao')
-    const frame = node.querySelector('iframe')!
-    const url = new URL(frame.src)
-    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/embed/v1/directions')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      key: 'maps-test-key',
-      language: 'vi',
-      origin: '10.76,106.66',
-      destination: `${picked.dropoffLocation.lat},${picked.dropoffLocation.lng}`,
-    })
-    expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+    const frame = node.querySelector('[data-testid=route-map]')!
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(picked.id, { lat: 10.76, lng: 106.66 }, expect.any(AbortSignal))
     expect(node.textContent).not.toContain('Chưa có vị trí mới')
     await tick(8000)
     await position(undefined, 10.77)
     expect(vi.mocked(sendLocation).mock.calls[1][0]).toMatchObject({ seq: 2, lat: 10.77 })
     expect(locate).toHaveBeenCalledTimes(2)
-    expect(node.querySelector('iframe')).toBe(frame)
-    expect(frame.src).toBe(url.href)
+    expect(node.querySelector('[data-testid=route-map]')).toBe(frame)
+    expect(getShipmentDirections).toHaveBeenCalledTimes(1)
 
     await click('Ẩn đường đến điểm giao')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     await click('Xem đường đến điểm giao')
-    expect(new URL(node.querySelector('iframe')!.src).searchParams.get('origin')).toBe('10.77,106.66')
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(picked.id, { lat: 10.77, lng: 106.66 }, expect.any(AbortSignal))
     await click('Giao thành công')
     await click('Xác nhận giao thành công')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(node.textContent).not.toContain('Xem đường đến điểm giao')
     await tick(8000)
     expect(locate).toHaveBeenCalledTimes(2)
   })
 
   it('waits for a new position when the latest GPS sample is stale', async () => {
-    vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', 'maps-test-key')
     setShipment(picked)
     await render('/driver/shipments/' + picked.id)
     await position()
     vi.setSystemTime(Date.now() + 31_000)
     await click('Xem đường đến điểm giao')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(node.textContent).toContain('Chưa có vị trí mới')
   })
 
-  it('keeps sharing GPS when the map key is not configured', async () => {
+  it('keeps sharing GPS when the routing service is unavailable', async () => {
+    vi.mocked(getShipmentDirections).mockRejectedValue(new ApiError(503, 'ROUTE_UNAVAILABLE'))
     setShipment(picked)
     await render('/driver/shipments/' + picked.id)
     await position()
-    expect(node.textContent).not.toContain('Xem đường đến điểm giao')
-    expect(node.querySelector('iframe')).toBeNull()
+    await click('Xem đường đến điểm giao')
+    expect(node.textContent).toContain('Chưa tải được tuyến đường')
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(sendLocation).toHaveBeenCalledTimes(1)
   })
 
