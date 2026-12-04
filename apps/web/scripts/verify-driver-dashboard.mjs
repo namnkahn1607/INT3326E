@@ -441,6 +441,33 @@ try {
     } finally { await context.close() }
   })
 
+  for (const width of [320, 1440]) {
+    await check(`Profile security dialogs fit the viewport and restore focus at ${width}px`, async () => {
+      const { page, context } = await reviewPage({ width, height: width === 320 ? 640 : 900 })
+      try {
+        await driverTab(page, 'Hồ sơ').click()
+        const security = page.getByRole('region', { name: 'Bảo mật tài khoản' })
+        await noOverflow(page)
+        await page.screenshot({ path: path.join(output, `driver-profile-security-${width}.png`) })
+        for (const label of ['Đổi email', 'Đổi mật khẩu']) {
+          const trigger = security.getByRole('button', { name: label, exact: true })
+          await trigger.press('Enter')
+          const dialog = page.getByRole('dialog', { name: label })
+          const password = dialog.getByLabel('Mật khẩu hiện tại', { exact: true })
+          assert.equal(await password.evaluate(element => element === document.activeElement), true)
+          const bounds = await dialog.boundingBox()
+          assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width)
+          assert.ok(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth))
+          const suffix = label === 'Đổi email' ? 'email' : 'password'
+          await page.screenshot({ path: path.join(output, `driver-profile-${suffix}-${width}.png`) })
+          await page.keyboard.press('Escape')
+          await dialog.waitFor({ state: 'hidden' })
+          assert.equal(await trigger.evaluate(element => element === document.activeElement), true)
+        }
+      } finally { await context.close() }
+    })
+  }
+
   await check('keyboard skip link reaches main content', async () => {
     const { page, context } = await reviewPage()
     try {

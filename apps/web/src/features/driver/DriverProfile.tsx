@@ -6,6 +6,7 @@ import type { UserProfile } from '../auth/context'
 import { SessionControls } from '../auth/SessionControls'
 import { DriverAvatarReviewSettings } from '../driver-trust/DriverAvatarReviewSettings'
 import { useDriverTrustConfig } from '../driver-trust/useDriverTrust'
+import { DriverProfileSecurity } from './DriverProfileSecurity'
 
 function DriverAvatar({ user, photo }: { user: UserProfile; photo?: string }) {
   const [imageFailed, setImageFailed] = useState(false)
@@ -102,6 +103,7 @@ export function DriverProfile({ user }: { user: UserProfile }) {
             <p className="driver-profile-caption">Tài khoản đang hoạt động · Cổng Tài xế</p>
           </div>
         </div>
+        <DriverProfileSecurity driverUid={user.id} />
         <div className="driver-profile-session">
           <div className="driver-profile-session-copy">
             <strong>Phiên đăng nhập</strong>

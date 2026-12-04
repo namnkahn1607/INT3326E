@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Bảo mật hồ sơ tài xế — 04/12/2026
+
+**Hồ sơ → Bảo mật tài khoản** có **Đổi email** và **Đổi mật khẩu** cho tài
+khoản tài xế dùng email và mật khẩu. Hai thao tác yêu cầu mật khẩu hiện tại.
+Firebase cập nhật email sau khi tài xế mở liên kết gửi đến địa chỉ mới.
+Đã kiểm 5/5 test Hồ sơ với Firebase giả lập và 68/68 kịch bản Edge local
+với Auth/API giả lập, gồm hai hộp thoại ở 320 và 1440 px. `npm run check`
+đạt local với 1.925 test và bỏ qua 137 ca cần môi trường riêng. Chưa nghiệm
+thu gửi thư và xác nhận email trên Firebase Cloud.
+[Hướng dẫn sử dụng](features/driver-shipments-handoff.md#bảo-mật-tài-khoản).
+
 ## Đơn đang xử lý trên cổng Driver — 04/12/2026
 
 Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử lý**, tiếp theo là

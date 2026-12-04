@@ -1,5 +1,15 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Bảo mật hồ sơ tài xế, 04/12
+
+- Thêm **Đổi email** và **Đổi mật khẩu** vào Hồ sơ. Tài xế nhập mật khẩu hiện
+  tại để xác thực lại. Email mới có hiệu lực sau khi mở liên kết xác nhận.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md#bảo-mật-tài-khoản).
+- Đạt 5/5 test Hồ sơ với Firebase giả lập và 68/68 kịch bản Edge local với
+  Auth/API giả lập. Đã kiểm mở, đóng bằng bàn phím, trả focus và bố cục ở
+  320 và 1440 px. `npm run check` đạt local với 1.925 test, bỏ qua 137 ca
+  cần môi trường riêng. Chưa xác nhận luồng nhận thư trên Firebase Cloud.
+
 ## TV4 — đưa Lịch sử đơn hàng lên thanh điều hướng Driver, 04/12
 
 - **Lịch sử đơn hàng** đứng đầu thanh bên desktop và ngoài cùng bên trái trên
