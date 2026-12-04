@@ -44,6 +44,15 @@ API và web đồng bộ khi nhóm cho phép. [Bàn giao](../features/vietnam-ma
 
 
 
+## Bảo mật hồ sơ tài xế, 04/12
+
+- Thêm **Đổi email** và **Đổi mật khẩu** vào Hồ sơ. Tài xế nhập mật khẩu hiện
+  tại để xác thực lại. Email mới có hiệu lực sau khi mở liên kết xác nhận.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md#bảo-mật-tài-khoản).
+- Đạt 5/5 test Hồ sơ với Firebase giả lập. Hai kịch bản Edge dùng Auth/API
+  giả lập đã kiểm mở, đóng bằng bàn phím, trả focus và bố cục ở 320 và
+  1440 px. `npm run check` trên bản tích hợp đạt 1.969 test local, bỏ qua
+  137 ca cần môi trường riêng. Chưa xác nhận luồng nhận thư trên Firebase Cloud.
 
 ## TV4 — đưa Lịch sử đơn hàng lên thanh điều hướng Driver, 04/12
 

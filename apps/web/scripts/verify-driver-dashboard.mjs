@@ -16,6 +16,7 @@ const repo = fileURLToPath(new URL('../../../', import.meta.url))
 const web = path.join(repo, 'apps/web')
 const fixture = path.join(web, '.vitest/driver-dashboard-review')
 const output = path.resolve(process.env.DRIVER_REVIEW_OUTPUT || path.join(repo, '.vitest/driver-dashboard-review'))
+const filter = process.env.DRIVER_REVIEW_FILTER
 const origin = 'http://127.0.0.1:5179'
 const errors = []
 const externalRequests = []
@@ -38,7 +39,12 @@ async function eventually(check) {
 async function text(page) { return page.locator('body').innerText() }
 async function contains(page, value) { await eventually(async () => assert.ok((await text(page)).includes(value), value)) }
 async function gpsStatus(page, value) { await eventually(async () => assert.equal(await page.locator('#driver-gps-status').textContent(), value)) }
-async function check(name, run) { await run(); checks.push(name); console.log(`PASS ${name}`) }
+async function check(name, run) {
+  if (filter && !name.includes(filter)) return
+  await run()
+  checks.push(name)
+  console.log(`PASS ${name}`)
+}
 
 function driverTab(page, name) { return page.getByRole('navigation', { name: 'Cổng tài xế' }).getByRole('link', { name, exact: true }) }
 
@@ -440,6 +446,33 @@ try {
       await displayed()
     } finally { await context.close() }
   })
+
+  for (const width of [320, 1440]) {
+    await check(`Profile security dialogs fit the viewport and restore focus at ${width}px`, async () => {
+      const { page, context } = await reviewPage({ width, height: width === 320 ? 640 : 900 })
+      try {
+        await driverTab(page, 'Hồ sơ').click()
+        const security = page.getByRole('region', { name: 'Bảo mật tài khoản' })
+        await noOverflow(page)
+        await page.screenshot({ path: path.join(output, `driver-profile-security-${width}.png`) })
+        for (const label of ['Đổi email', 'Đổi mật khẩu']) {
+          const trigger = security.getByRole('button', { name: label, exact: true })
+          await trigger.press('Enter')
+          const dialog = page.getByRole('dialog', { name: label })
+          const password = dialog.getByLabel('Mật khẩu hiện tại', { exact: true })
+          assert.equal(await password.evaluate(element => element === document.activeElement), true)
+          const bounds = await dialog.boundingBox()
+          assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width)
+          assert.ok(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth))
+          const suffix = label === 'Đổi email' ? 'email' : 'password'
+          await page.screenshot({ path: path.join(output, `driver-profile-${suffix}-${width}.png`) })
+          await page.keyboard.press('Escape')
+          await dialog.waitFor({ state: 'hidden' })
+          assert.equal(await trigger.evaluate(element => element === document.activeElement), true)
+        }
+      } finally { await context.close() }
+    })
+  }
 
   await check('keyboard skip link reaches main content', async () => {
     const { page, context } = await reviewPage()
@@ -1103,6 +1136,7 @@ try {
     })
   }
   assert.deepEqual(errors, [], 'browser runtime errors')
+  assert.ok(checks.length, 'no browser scenarios matched the filter')
   assert.deepEqual(externalRequests, [], 'unexpected external requests')
   const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim()
   const sourceFiles = ['apps/web/src/features/driver/DriverPlaceholderPage.tsx', 'apps/web/src/features/driver/GpsEmitter.tsx',
@@ -1113,7 +1147,8 @@ try {
     'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/src/api/endpoints/driver-avatar.ts',
     'apps/web/src/api/endpoints/auto-dispatch.ts', 'apps/web/src/features/driver/DriverDispatchModes.tsx',
-    'apps/web/src/features/driver/DriverProfile.tsx',
+    'apps/web/src/features/driver/DriverProfile.tsx', 'apps/web/src/features/driver/DriverProfileSecurity.tsx',
+    'apps/web/src/features/driver/driver-profile-security.ts',
     'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverOrderCard.tsx',
     'apps/web/src/features/driver/DriverPendingStats.tsx', 'apps/web/src/features/driver/useDriverAssignmentNotices.ts',

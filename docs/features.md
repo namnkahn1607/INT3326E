@@ -24,6 +24,16 @@ Chrome tải nền thật và vẽ tuyến màu cam ở khung 390 px. Chưa nghi
 chưa push/PR/deploy. Key chỉ trong apps/api/.env gitignored. TV5 cần triển khai
 API và web đồng bộ khi nhóm cho phép. [Bàn giao](features/vietnam-maps.md).
 
+## Bảo mật hồ sơ tài xế — 04/12/2026
+
+**Hồ sơ → Bảo mật tài khoản** có **Đổi email** và **Đổi mật khẩu** cho tài
+khoản tài xế dùng email và mật khẩu. Hai thao tác yêu cầu mật khẩu hiện tại.
+Firebase cập nhật email sau khi tài xế mở liên kết gửi đến địa chỉ mới.
+Đạt 5/5 test Hồ sơ với Firebase giả lập. Hai hộp thoại đã được kiểm trên
+Edge ở 320 và 1440 px với Auth/API giả lập. `npm run check` trên bản tích
+hợp đạt 1.969 test local, bỏ qua 137 ca cần môi trường riêng. Chưa nghiệm
+thu gửi thư và xác nhận email trên Firebase Cloud.
+[Hướng dẫn sử dụng](features/driver-shipments-handoff.md#bảo-mật-tài-khoản).
 
 ## Đơn đang xử lý trên cổng Driver — 04/12/2026
 

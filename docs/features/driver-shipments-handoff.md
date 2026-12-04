@@ -41,6 +41,19 @@ Phạm vi do người dùng yêu cầu trực tiếp; [spec, D1–D5](driver-gps
 [plan](driver-gps/plan.md), [checklist](driver-gps/checklist.md)
 và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
+## Bảo mật tài khoản
+
+Mở **Hồ sơ → Bảo mật tài khoản** với tài khoản tài xế dùng email và mật khẩu.
+
+- **Đổi email**. Nhập mật khẩu hiện tại và địa chỉ mới, rồi chọn **Gửi xác nhận**.
+  Mở liên kết Firebase gửi đến địa chỉ mới để hoàn tất. Sau đó đăng nhập lại
+  bằng địa chỉ mới. Mã tài khoản và các đơn đã gán vẫn gắn với cùng Firebase UID.
+- **Đổi mật khẩu**. Nhập mật khẩu hiện tại, gõ mật khẩu mới hai lần, rồi chọn
+  **Lưu mật khẩu**. Dùng mật khẩu mới cho lần đăng nhập tiếp theo.
+
+Đặt `DRIVER_REVIEW_FILTER` thành `Profile security dialogs` khi chạy harness
+Edge ở cuối tài liệu để kiểm riêng hai hộp thoại trên điện thoại và desktop.
+
 ## Lời chào Trang chủ
 
 Mở `/driver` để xem dòng “Chào buổi …, tên” phía trên tiêu đề **Đơn đang xử

@@ -47,7 +47,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
     touch.current = null
     if (!isOverview || window.innerWidth >= 768 || event.touches.length !== 1) return
     if (event.target instanceof Element &&
-      event.target.closest('a, button, input, select, textarea, label, summary, iframe, [contenteditable], [data-map-gestures]')) return
+      event.target.closest('a, button, input, select, textarea, label, summary, iframe, dialog, [contenteditable], [data-map-gestures]')) return
     const { clientX: x, clientY: y } = event.touches[0]
     if (x > 20 && x < window.innerWidth - 20) touch.current = { x, y }
   }
