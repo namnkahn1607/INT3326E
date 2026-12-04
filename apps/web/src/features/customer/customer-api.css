@@ -140,6 +140,14 @@
 .customer-layout--premium .shipment-create-page .form-section legend { font-size: 18px; line-height: 1.4; }
 .shipment-create-page .shipment-party-grid { gap: 24px; }
 .shipment-create-page .shipment-recipient-fields { gap: 12px; }
+.shipment-measurements { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(140px, 200px); align-items: start; gap: 24px; }
+.shipment-dimension-fields { display: grid; grid-template-columns: 64px 12px 64px 12px 64px max-content; gap: 8px; min-width: 0; }
+.shipment-dimension-fields .form-group { min-width: 0; }
+.customer-layout--premium .shipment-create-page .shipment-dimension-fields label { white-space: nowrap; text-align: center; font-size: 14px; }
+.shipment-dimension-fields input { width: 100%; min-width: 0; }
+.customer-layout--premium .shipment-create-page .shipment-dimension-fields input { padding-inline: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.shipment-create-page #shipment-packageWeightKg { width: 80px; min-width: 0; padding-inline: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.shipment-dimension-times, .shipment-dimension-unit { padding-top: 24px; line-height: 44px; text-align: center; color: var(--ui-muted); }
 .customer-layout--premium .shipment-create-page .form-group { gap: 4px; }
 .customer-layout--premium .shipment-create-page .form-group label { font-size: 15px; line-height: 1.4; margin-bottom: 0; }
 .customer-layout--premium .shipment-create-page .form-group input { min-height: 44px; padding: 10px 12px; border-radius: 8px; line-height: 1.4; }
@@ -167,6 +175,7 @@
   .shipment-create-page .shipment-recipient-fields { gap: 8px; }
 }
 @media (max-width: 768px) {
+  .shipment-measurements { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .shipment-party-grid, .shipment-area-grid { grid-template-columns: minmax(0, 1fr); }
   .shipment-address-dialog { width: calc(100% - 16px); max-height: calc(100dvh - 16px); border-radius: 16px; }
   .shipment-address-dialog > form { max-height: calc(100dvh - 16px); }
@@ -178,6 +187,7 @@
   .customer-api-page .page-header { align-items: flex-start; gap: 16px; flex-direction: column; }
 }
 @media (max-width: 600px) {
+  .shipment-dimension-fields { grid-template-columns: 56px 12px 56px 12px 56px max-content; gap: 4px; }
   .customer-orders-table table { min-width: 0; }
   .customer-orders-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .customer-orders-table :is(tbody, tr, td) { display: block; width: 100%; }

@@ -3,6 +3,7 @@ import { Outlet, useMatch } from 'react-router'
 import { useReducedMotion } from '../features/auth/motion'
 import { CustomerHomeHeader } from '../features/customer/CustomerHomeHeader'
 import { CustomerHomeIcon } from '../features/customer/CustomerHomeIcon'
+import { CustomerBackdrop } from '../features/customer/CustomerBackdrop'
 import { CustomerThemeContext } from '../features/customer/customer-theme'
 import { CustomerNotificationsProvider } from '../features/customer/CustomerNotificationsProvider'
 import { useAuth } from '../features/auth/useAuth'
@@ -21,6 +22,7 @@ export function CustomerLayout() {
     <CustomerNotificationsProvider key={user?.id ?? 'signed-out'} userId={user?.id}>
     <CustomerThemeContext.Provider value="light">
     <div className={'customer-layout customer-layout--premium dashboard-layout pf-dark' + (isOverview ? ' customer-layout--overview' : '') + (isProfile ? ' customer-layout--settings' : '')} data-theme="light" data-background-paused={backgroundPaused || reducedMotion}>
+      {isOverview && <CustomerBackdrop />}
       {isProfile && <div className="profile-backdrop" aria-hidden="true"><svg viewBox="0 0 1440 680" fill="none" preserveAspectRatio="none">
         <path d="M-80 370C80 720 400 390 660 310S1110 0 1520 200M-100 590C260 250 690 700 980 430S1190 70 1510 280" stroke="currentColor" strokeWidth="1" strokeDasharray="5 9" />
         <circle className="profile-background-dot" cx="320" cy="380" r="3" fill="currentColor" /></svg></div>}

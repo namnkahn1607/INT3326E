@@ -34,8 +34,8 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function fill(name: string, value: string) {
   await act(async () => {
-    const input = node.querySelector<HTMLInputElement>('[name="' + name + '"]')!
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    const input = node.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="' + name + '"]')!
+    Object.getOwnPropertyDescriptor(input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')!.set!.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
@@ -59,12 +59,18 @@ async function submit() {
 }
 
 describe('Customer Create journey (mock address dialog/API)', () => {
-  it('starts measurements blank and does not invent a distance before quoting', () => {
+  it('defaults measurements to one with compact dimensions and no invented distance', () => {
     for (const name of ['packageWeightKg', 'packageLengthCm', 'packageWidthCm', 'packageHeightCm']) {
       const input = node.querySelector<HTMLInputElement>(`[name="${name}"]`)!
-      expect(input.value).toBe(''); expect(input.hasAttribute('min')).toBe(false)
+      expect(input.value).toBe('1'); expect(input.hasAttribute('min')).toBe(false)
     }
     expect(node.querySelector('[name=distanceMeters]')).toBeNull(); expect(api.quote).not.toHaveBeenCalled()
+    expect(node.querySelector('.shipment-dimension-fields')?.querySelectorAll('input')).toHaveLength(3)
+    expect(node.querySelectorAll('.shipment-dimension-times')).toHaveLength(2)
+    expect(node.querySelector('#shipment-dimension-unit')?.textContent).toBe('cm')
+    for (const name of ['packageLengthCm', 'packageWidthCm', 'packageHeightCm']) {
+      expect(node.querySelector(`[name="${name}"]`)?.getAttribute('aria-describedby')).toContain('shipment-dimension-unit')
+    }
   })
   it('requires explicit price confirmation and sends only the quote reference to create', async () => {
     api.create.mockResolvedValue(shipmentFixture)
@@ -167,6 +173,7 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     expect(api.create).not.toHaveBeenCalled()
     expect(document.activeElement?.id).toBe('shipment-pickupLocation')
     expect(node.querySelector('#shipment-pickupLocation')?.getAttribute('aria-invalid')).toBe('true')
+    expect(node.querySelector('.shipment-form-main > .customer-error')).toBeNull()
   })
   it('keeps the existing submit action in the same form without unsupported pricing or draft controls', () => {
     const panel = node.querySelector('aside[aria-label="Thao tác tạo đơn"]')!
@@ -174,7 +181,10 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     expect(submitButton.form).toBe(node.querySelector('form'))
     expect(node.querySelectorAll('button[type=submit]')).toHaveLength(1)
     expect(node.querySelector('.shipment-party-card')?.textContent).toContain('Bên nhận')
-    expect(node.querySelector('.shipment-extra-card')?.textContent).toContain('Thông tin bổ sung')
+    expect(node.querySelector('.shipment-extra-card')?.textContent).toContain('Thông tin kiện hàng')
+    expect(node.querySelectorAll('.shipment-contact-card')).toHaveLength(2)
+    expect(node.querySelectorAll('.shipment-extra-card textarea')).toHaveLength(2)
+    expect(node.querySelector('.shipment-receipt-route')?.textContent).toContain('Chưa chọn địa chỉ gửi')
     for (const unsupported of ['Phí dịch vụ', 'Tổng phí', 'Mã khuyến mãi', 'Lưu nháp', 'Bên trả phí']) {
       expect(node.textContent).not.toContain(unsupported)
     }
