@@ -1,5 +1,14 @@
 # Danh sách tính năng và trạng thái
 
+## Chế độ nhận đơn trong Hồ sơ tài xế — 04/12/2026
+
+**Hồ sơ → Chế độ nhận đơn** hiển thị ba nút **Tự động**, **Xác nhận** và
+**Tạm dừng** trên một hàng, có dấu chọn cho chế độ hiện tại và mốc 30 giây
+cho **Xác nhận**. Đã kiểm bố cục ở 320, 375, 390 và 1440 px bằng Edge local
+với Auth/API giả lập. Ca thao tác trên Edge xác nhận đổi đủ ba chế độ và
+gia hạn điều phối sau khi chuyển sang **Lịch sử đơn hàng**.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md).
+
 ## TV6 — Customer: nhập nhanh và giữ địa chỉ, 04/12/2026
 
 Sửa đổi điểm bản đồ không xóa quận/phường; kết quả tra ngược thiếu được giữ
@@ -69,8 +78,8 @@ xuống. Trang có thông tin tài khoản, phiên đăng nhập và ảnh đạ
 thị trong banner riêng.
 **Đơn được gán** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
 ngay dưới tiêu đề (đếm theo mã đơn khác nhau trên toàn bộ trang, cập nhật
-ngay khi tài xế chấp nhận/từ chối), ba chế độ nhận đơn và chấm đỏ kèm tổng số
-đơn chờ phản hồi. Trên desktop, nút chia sẻ GPS nằm ở cuối thanh bên trái. Giao diện
+ngay khi tài xế chấp nhận/từ chối) và chấm đỏ kèm tổng số đơn chờ phản hồi.
+Trên desktop, nút chia sẻ GPS nằm ở cuối thanh bên trái. Giao diện
 Driver dùng bảng màu sáng. Vuốt bắt đầu trong vùng bản đồ Google Maps không
 đổi mục. Đã kiểm local bằng test giả lập thao tác chạm ở chiều rộng 390 px.
 
@@ -620,4 +629,4 @@ toàn repo đạt ngày 18/11 trên `c344f50` đã tích hợp `develop@ef93b55`
 
 ## Nâng cấp điều phối tự động — 04/12/2026
 
-Backend/Admin dùng luồng đề nghị → quyết định → phân công, hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có nút tự gán trên toolbar. Driver chọn chế độ trong **Đơn được gán** và bật GPS từ thanh điều hướng. Đợt Backend/Admin đạt local `npm run check` với 1.593 test, 137 ca môi trường riêng bỏ qua, tích hợp Nest/PGlite 22/22 và kiểm Chrome với fixture ở 390, 768 và 1440 px. Chưa nghiệm thu Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).
+Backend/Admin dùng luồng đề nghị → quyết định → phân công, hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có nút tự gán trên toolbar. Driver chọn chế độ trong **Hồ sơ** và bật GPS từ thanh điều hướng. Đợt Backend/Admin đạt local `npm run check` với 1.593 test, 137 ca môi trường riêng bỏ qua, tích hợp Nest/PGlite 22/22 và kiểm Chrome với fixture ở 390, 768 và 1440 px. Chưa nghiệm thu Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).

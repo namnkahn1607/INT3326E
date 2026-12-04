@@ -8,12 +8,15 @@ logo ParcelFlow và nút chia sẻ GPS), thanh điều hướng ở đáy màn h
 vuốt ngang trong nội dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
 bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn được gán** hiển thị thẻ thống kê
 số đơn **Chờ phản hồi** ngay dưới tiêu đề (cập nhật ngay sau khi tài xế phản
-hồi đề nghị), chấm đỏ kèm tổng số đơn chờ phản hồi và chứa
-[ba chế độ nhận đơn](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
+hồi đề nghị) và chấm đỏ kèm tổng số đơn chờ phản hồi.
 Chấm đỏ tiếp tục hiển thị sau khi tài xế đánh dấu đã xem thông báo và ẩn
 khi hết đơn chờ phản hồi.
 
-**Hồ sơ** chứa thông tin tài khoản, ảnh đại diện và
+Mở **Hồ sơ → Chế độ nhận đơn** để chọn **Tự động**, **Xác nhận** hoặc
+**Tạm dừng**. Khi chọn **Xác nhận**, tài xế có 30 giây để phản hồi đề nghị.
+[Điều kiện tham gia điều phối](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
+
+**Hồ sơ** cũng chứa thông tin tài khoản, ảnh đại diện và
 **Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối
 đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển thị lại sau khi
 đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của Firebase hoặc
