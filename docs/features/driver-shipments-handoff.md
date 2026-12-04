@@ -38,19 +38,22 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
 ## Lời chào Trang chủ
 
-Mở `/driver` để xem dòng “Chào buổi …, tên”. Lời chào theo giờ thiết bị,
-dùng “sáng” từ 05:00, “chiều” từ 12:00 và “tối” từ 18:00. Khi tài khoản
-chưa có tên, lời chào dùng “bạn”. Xem các đơn đang giao và chờ lấy trong
-**Đơn đang xử lý**.
+Mở `/driver` để xem dòng “Chào buổi …, tên” phía trên tiêu đề **Đơn đang xử
+lý**. Lời chào theo giờ thiết bị, dùng “sáng” từ 05:00, “chiều” từ 12:00 và
+“tối” từ 18:00. Khi tài khoản chưa có tên, lời chào dùng “bạn”. Xem các đơn
+đang giao và chờ lấy trong **Đơn đang xử lý**.
 
 ## Tìm đơn được phân công
 
-Trang chủ và Lịch sử đơn hàng tìm theo mã đầy đủ hoặc một phần địa chỉ
-lấy/giao, tên người nhận, có dấu hoặc không dấu. Kết quả chỉ thuộc tài xế,
-khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ khóa, trạng thái
-hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ lọc trạng thái.
-Tab Đơn được gán tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề nghị mới
-mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
+Trang chủ và Lịch sử đơn hàng tự động lọc theo từ khóa khi gõ (debounce
+300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo mã đầy đủ
+hoặc một phần địa chỉ lấy/giao, tên người nhận, có dấu hoặc không dấu. Thanh
+công cụ tìm kiếm, lọc trạng thái và nút icon làm mới nằm trên một hàng ngoài
+khung danh sách đơn. Kết quả chỉ thuộc tài xế, khớp bộ lọc trạng thái và tab
+đang xem, có phân trang. Đổi từ khóa, trạng thái hoặc tab đưa danh sách về
+trang đầu. **Xóa tìm kiếm** giữ bộ lọc trạng thái. Tab Đơn được gán tìm đề nghị
+bằng mã vận đơn đầy đủ; thông báo đề nghị mới mở đúng tab và mã. Lịch sử đề nghị
+phân biệt từ chối, hết hạn và hủy.
 
 ## Đã làm
 

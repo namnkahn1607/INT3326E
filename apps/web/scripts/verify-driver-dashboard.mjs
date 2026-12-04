@@ -270,8 +270,9 @@ try {
       const { page, context } = await reviewPage({ width, shipmentMode, clockStart: new Date(clock),
         timezoneId: 'Asia/Ho_Chi_Minh' })
       try {
-        const heading = page.locator('.driver-overview > h1:first-child')
+        const heading = page.locator('.driver-overview .driver-greeting')
         assert.equal(await heading.textContent(), `Chào buổi ${period}, Tài xế thử`)
+        assert.equal(await page.locator('.driver-overview h1').textContent(), 'Đơn đang xử lý')
         assert.equal(await heading.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)')
         assert.equal(await page.getByText('driver@example.test', { exact: false }).count(), 0)
         await page.getByRole('region', { name: 'Đơn đang xử lý' }).waitFor()
@@ -746,7 +747,6 @@ try {
         await search.press('Enter')
         await contains(page, 'Không tìm thấy đơn khớp với từ khóa')
         await search.fill('Nguoi nhan')
-        await page.getByRole('button', { name: 'Tìm đơn', exact: true }).click()
         await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         assert.deepEqual(shipmentRequests.filter(item => item.path.startsWith('/v1/shipments/search')).at(-1), {
           method: 'POST', path: '/v1/shipments/search?limit=100&driverView=active', body: { search: 'Nguoi nhan' },

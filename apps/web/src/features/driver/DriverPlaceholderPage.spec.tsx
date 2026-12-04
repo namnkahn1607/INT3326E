@@ -73,7 +73,8 @@ describe('Driver dashboard and GPS integration', () => {
   it('greets the driver by name without showing account details or sending GPS on mount', async () => {
     vi.setSystemTime(new Date(2026, 9, 26, 8))
     await render({ ...driver, fullName: 'Nguyễn An' })
-    expect(node.querySelector('.driver-overview > h1')?.textContent).toBe('Chào buổi sáng, Nguyễn An')
+    expect(node.querySelector('.driver-overview .driver-greeting')?.textContent).toBe('Chào buổi sáng, Nguyễn An')
+    expect(node.querySelector('.driver-overview h1')?.textContent).toBe('Đơn đang xử lý')
     expect(node.textContent).not.toContain(driver.email)
     expect(node.textContent).toContain('Chưa có đơn trên trang này')
     expect(node.textContent).not.toContain('demo-driver-1')
@@ -84,7 +85,7 @@ describe('Driver dashboard and GPS integration', () => {
   it('greets the driver without exposing an email used as the display name', async () => {
     vi.setSystemTime(new Date(2026, 9, 26, 14))
     await render({ ...driver, displayName: driver.email })
-    expect(node.querySelector('.driver-overview > h1')?.textContent).toBe('Chào buổi chiều, bạn')
+    expect(node.querySelector('.driver-overview .driver-greeting')?.textContent).toBe('Chào buổi chiều, bạn')
   })
 
   it('sends valid samples at eight-second intervals and shows API acceptance only', async () => {
@@ -181,7 +182,7 @@ describe('Driver dashboard and GPS integration', () => {
     await render({ ...driver, id: 'second-driver', displayName: 'Bình' })
     expect(signal.aborted).toBe(true)
     await act(async () => request.resolve(accepted))
-    expect(node.querySelector('h1')?.textContent).toMatch(/^Chào buổi (sáng|chiều|tối), Bình$/)
+    expect(node.querySelector('.driver-greeting')?.textContent).toMatch(/^Chào buổi (sáng|chiều|tối), Bình$/)
     expect(node.textContent).toContain('Số mẫu được API chấp nhận: 0')
     expect(node.textContent).not.toContain(accepted.eventId)
     await tick(8000)

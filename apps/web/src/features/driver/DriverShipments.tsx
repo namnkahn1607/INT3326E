@@ -13,6 +13,7 @@ import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
 const pageSize = 20
+const searchDebounceMs = 300
 
 export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   const [params] = useSearchParams()
@@ -20,18 +21,16 @@ export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   const trackingNumber = params.get('trackingNumber')
   const initialTrackingNumber = view === 'pending' && isTrackingNumber(trackingNumber) ? trackingNumber : ''
   return <>
-    {welcomeName && view === 'active' && <DriverGreeting name={welcomeName} />}
+    {view === 'active' && <header className="driver-overview-header">
+      {welcomeName && <DriverGreeting name={welcomeName} />}
+      <h1 id="driver-shipments-title" className="driver-page-heading">Đơn đang xử lý</h1>
+    </header>}
     {view === 'history' && <>
       <Link className="driver-back" to="/driver?view=profile"><span aria-hidden="true">←</span> Về hồ sơ</Link>
       <h1 className="driver-page-heading">Lịch sử đơn hàng</h1>
     </>}
-    <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
-    <div className="driver-panel-title">
-      <span className="driver-glyph"><Icon name="box" /></span>
-      <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : view === 'history' ? 'Đơn và lượt gán' : 'Đơn đang xử lý'}</h2>
-    </div>
     <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber} />
-  </section></>
+  </>
 }
 
 function DriverShipmentView({ view, initialTrackingNumber }: {
@@ -60,53 +59,81 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
     setReload(previous => previous + 1)
   }
 
+  useEffect(() => {
+    const keyword = searchDraft.trim()
+    if (characterCount(keyword) > 255) return
+    if (view === 'pending' && !!keyword && !isTrackingNumber(keyword.toUpperCase())) return
+    if (keyword === search) return
+    const delay = keyword === '' ? 0 : searchDebounceMs
+    const timer = window.setTimeout(() => {
+      setSearch(keyword)
+      setCursors([undefined])
+    }, delay)
+    return () => window.clearTimeout(timer)
+  }, [searchDraft, search, view])
+
   return <>
-    <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
-      event.preventDefault()
-      applySearch(searchDraft)
-    }}>
-      <div className="driver-shipment-search-field">
-        <label htmlFor="driver-shipment-search">{view === 'pending' ? 'Mã vận đơn' : 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận'}</label>
-        <input ref={searchInput} id="driver-shipment-search" name="search" role="searchbox" enterKeyHint="search"
-          autoComplete="off" spellCheck={false} value={searchDraft} aria-invalid={searchTooLong || undefined}
-          aria-describedby={searchTooLong ? 'driver-shipment-search-error' : undefined} onChange={event => {
-            setSearchDraft(event.target.value)
-            setSearchTooLong(false)
-          }} />
-      </div>
-      <div className="driver-shipment-search-actions">
-        <button type="submit" className="btn btn-primary">Tìm đơn</button>
-        {(searchDraft || search) && <button type="button" className="btn btn-outline" onClick={() => {
-          applySearch('')
-          searchInput.current?.focus()
-        }}>Xóa tìm kiếm</button>}
-      </div>
+    <div className="driver-shipment-toolbar">
+      <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
+        event.preventDefault()
+        applySearch(searchDraft)
+      }}>
+        <div className="driver-shipment-search-field">
+          <label className="ui-visually-hidden" htmlFor="driver-shipment-search">
+            {view === 'pending' ? 'Mã vận đơn' : 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận'}
+          </label>
+          <span className="driver-search-icon" aria-hidden="true"><Icon name="search" /></span>
+          <input ref={searchInput} id="driver-shipment-search" name="search" role="searchbox" enterKeyHint="search"
+            autoComplete="off" spellCheck={false}
+            placeholder={view === 'pending' ? 'Nhập mã vận đơn…' : 'Mã đơn, địa chỉ hoặc người nhận…'}
+            value={searchDraft} aria-invalid={searchTooLong || undefined}
+            aria-describedby={searchTooLong ? 'driver-shipment-search-error' : undefined} onChange={event => {
+              const nextValue = event.target.value
+              setSearchDraft(nextValue)
+              setSearchTooLong(characterCount(nextValue.trim()) > 255)
+            }} />
+          {(searchDraft || search) && <button type="button" className="driver-search-clear"
+            aria-label="Xóa tìm kiếm" title="Xóa tìm kiếm" onClick={() => {
+              applySearch('')
+              searchInput.current?.focus()
+            }}><Icon name="close" /></button>}
+        </div>
+      </form>
+      {view !== 'pending' && <div className="driver-shipment-controls">
+        <label className="ui-visually-hidden" htmlFor="driver-shipment-status">Trạng thái đơn</label>
+        <select id="driver-shipment-status" value={status} onChange={event => {
+          setStatus(event.target.value as ShipmentStatus | ''); setCursors([undefined])
+        }}>
+          <option value="">Tất cả trạng thái</option>
+          {(view === 'active' ? ['ASSIGNED', 'PICKED_UP'] as const : ['DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
+            <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
+        </select>
+        <button type="button" className="btn btn-outline driver-refresh-btn" aria-label="Làm mới danh sách"
+          title="Làm mới danh sách" onClick={() => setReload(value => value + 1)}>
+          <Icon name="refresh" />
+        </button>
+      </div>}
       {searchTooLong && <p id="driver-shipment-search-error" className="driver-shipment-search-error" role="alert">
         {view === 'pending' ? 'Nhập đầy đủ mã vận đơn để tìm đề nghị được gán.' : 'Từ khóa tìm kiếm tối đa 255 ký tự.'}
       </p>}
-    </form>
-    {view !== 'pending' && <>
-    {view === 'history' && <h3>Đơn đã kết thúc</h3>}
-    <div className="driver-shipment-controls">
-      <label htmlFor="driver-shipment-status">Trạng thái đơn</label>
-      <select id="driver-shipment-status" value={status} onChange={event => {
-        setStatus(event.target.value as ShipmentStatus | ''); setCursors([undefined])
-      }}>
-        <option value="">Tất cả trạng thái</option>
-        {(view === 'active' ? ['ASSIGNED', 'PICKED_UP'] as const : ['DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
-          <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
-      </select>
-      <button type="button" className="btn btn-outline" onClick={() => setReload(value => value + 1)}>Làm mới danh sách</button>
     </div>
-    <DriverShipmentList key={status + ':' + search + ':' + cursor + ':' + reload} status={status || undefined}
-      view={view} search={search || undefined} cursor={cursor}
-      historyPageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
-      onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
-    </>}
-    {view !== 'active' && (!search || isTrackingNumber(search.toUpperCase())) && <>
-      {view === 'history' && <h3>Lượt gán đã kết thúc</h3>}
-      <DriverAssignmentList key={search + ':' + reload} view={view} trackingNumber={search ? search.toUpperCase() : undefined} />
-    </>}
+    <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
+      {view !== 'active' && <div className="driver-panel-title">
+        <span className="driver-glyph"><Icon name="box" /></span>
+        <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : 'Đơn và lượt gán'}</h2>
+      </div>}
+      {view !== 'pending' && <>
+      {view === 'history' && <h3>Đơn đã kết thúc</h3>}
+      <DriverShipmentList key={status + ':' + search + ':' + cursor + ':' + reload} status={status || undefined}
+        view={view} search={search || undefined} cursor={cursor}
+        historyPageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
+        onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
+      </>}
+      {view !== 'active' && (!search || isTrackingNumber(search.toUpperCase())) && <>
+        {view === 'history' && <h3>Lượt gán đã kết thúc</h3>}
+        <DriverAssignmentList key={search + ':' + reload} view={view} trackingNumber={search ? search.toUpperCase() : undefined} />
+      </>}
+    </section>
   </>
 }
 

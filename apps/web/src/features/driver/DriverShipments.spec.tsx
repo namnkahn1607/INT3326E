@@ -62,7 +62,8 @@ async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfil
   </AuthContext.Provider></StrictMode>))
 }
 function button(label: string) {
-  const result = [...node.querySelectorAll<HTMLButtonElement>('button')].find(item => item.textContent === label)
+  const result = [...node.querySelectorAll<HTMLButtonElement>('button')].find(item =>
+    item.textContent === label || item.getAttribute('aria-label') === label)
   if (!result) throw new Error('Missing button: ' + label)
   return result
 }
@@ -131,15 +132,16 @@ describe('Driver assigned shipments (mock API)', () => {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     await mount('/driver')
 
-    const heading = node.querySelector('.driver-overview > h1')!
-    expect(heading.textContent).toBe(`Chào buổi tối, ${driver.displayName}`)
+    const greeting = node.querySelector('.driver-overview .driver-greeting')!
+    expect(greeting.textContent).toBe(`Chào buổi tối, ${driver.displayName}`)
+    expect(node.querySelector('.driver-overview h1')?.textContent).toBe('Đơn đang xử lý')
     expect(node.querySelector('.driver-shipment-list [data-status]')?.getAttribute('data-status')).toBe('ASSIGNED')
 
     hour.mockReturnValue(8)
     vi.mocked(getShipments).mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await act(async () => window.dispatchEvent(new Event('focus')))
 
-    expect(heading.textContent).toBe(`Chào buổi sáng, ${driver.displayName}`)
+    expect(greeting.textContent).toBe(`Chào buổi sáng, ${driver.displayName}`)
     expect(node.querySelector('.driver-shipment-list [data-status]')?.getAttribute('data-status')).toBe('PICKED_UP')
     expect(node.querySelector('.driver-shipment-list a')?.textContent).toBe('Tiếp tục giao')
   })
@@ -174,7 +176,7 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(node.querySelector('.driver-list-count')?.textContent).toBe('1 đơn trên trang 1.')
     expect(button('Trang trước').disabled).toBe(true)
   })
-  it('submits a trimmed search from the first page and clears it while retaining status', async () => {
+  it('filters automatically as the driver types trimmed text and clears it while retaining status', async () => {
     vi.mocked(getShipments).mockResolvedValue({ data: activeShipments, pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await mount('/driver')
     await act(async () => {
@@ -185,7 +187,7 @@ describe('Driver assigned shipments (mock API)', () => {
     const previousListSignal = vi.mocked(getShipments).mock.lastCall![1]!
     vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await enterSearch('  ' + assigned.trackingNumber.toLowerCase() + '  ')
-    await click('Tìm đơn')
+    await act(async () => new Promise(resolve => window.setTimeout(resolve, 350)))
     expect(previousListSignal.aborted).toBe(true)
     expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 100, driverView: 'active',
       search: assigned.trackingNumber.toLowerCase() }, expect.any(AbortSignal))
@@ -199,7 +201,10 @@ describe('Driver assigned shipments (mock API)', () => {
   it('shows an input error for an oversized search without sending a request', async () => {
     await mount('/driver')
     vi.mocked(getShipments).mockClear()
-    await enterSearch('a'.repeat(256)); await click('Tìm đơn')
+    await enterSearch('a'.repeat(256))
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
     expect(getShipments).not.toHaveBeenCalled()
     expect(node.querySelector('#driver-shipment-search')?.getAttribute('aria-invalid')).toBe('true')
     expect(node.querySelector('#driver-shipment-search-error')?.textContent).toContain('tối đa 255 ký tự')

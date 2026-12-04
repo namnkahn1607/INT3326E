@@ -2,13 +2,15 @@
 
 ## Đơn đang xử lý trên cổng Driver — 04/12/2026
 
-Trang chủ gộp **Việc hôm nay** và danh sách đơn vào **Đơn đang xử lý**, với
-tìm kiếm, lọc trạng thái và phân trang. Đơn đang giao đứng trước đơn chờ lấy,
-với hạn giao sớm ở đầu mỗi nhóm. Trang chủ và **Lịch sử đơn hàng** dùng chung
-bố cục thẻ. Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài.
-`npm run check` đạt local với 1.915 test, 137 ca cần môi trường riêng được
-bỏ qua. Kiểm riêng đạt 100/100 test Driver, 26/26 ca tích hợp Nest/PGlite và
-65/65 kịch bản Edge với Auth/API giả lập. Chưa nghiệm thu trên Cloud.
+Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử lý**, gộp
+**Việc hôm nay** và danh sách đơn với thanh tìm kiếm tự lọc khi gõ (debounce
+300 ms, nút xóa nhanh `×`), chọn trạng thái và nút icon làm mới nằm trên
+một hàng ngoài khung thẻ trắng của danh sách đơn. Đơn đang giao đứng trước đơn
+chờ lấy, với hạn giao sớm ở đầu mỗi nhóm. Trang chủ và **Lịch sử đơn hàng** dùng
+chung bố cục thẻ. Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài.
+Kiểm local `@parcelflow/web`: `npm run lint:web`, `npm test --workspace=@parcelflow/web`
+(72/72 file, 873/873 test với Auth/API giả lập) và `npm run build:web` đạt.
+Chưa nghiệm thu trên Cloud.
 [Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
 Trang chủ, Đơn được gán và Lịch sử đơn hàng dùng chung khung thẻ Driver.

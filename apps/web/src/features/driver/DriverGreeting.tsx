@@ -17,5 +17,5 @@ export function DriverGreeting({ name }: { name: string }) {
     return () => { stopWatching(); window.clearInterval(timer) }
   }, [])
 
-  return <h1 className="driver-page-heading">Chào buổi {period}, {name}</h1>
+  return <p className="driver-greeting">Chào buổi {period}, {name}</p>
 }
