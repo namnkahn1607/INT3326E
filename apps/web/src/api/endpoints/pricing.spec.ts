@@ -35,3 +35,8 @@ it('keeps legacy prices unknown and refuses malformed or invalid order identifie
   await expect(getShipmentPrice('invalid')).rejects.toMatchObject({ code: 'INVALID_SHIPMENT_ID' })
   expect(api).toHaveBeenCalledTimes(calls)
 })
+
+it.each(['VIETMAP_MOTORCYCLE', 'GOOGLE_ROUTES_DRIVE', 'GOOGLE_ROUTES_TWO_WHEELER'])('reads new and historical price sources: %s', distanceSource => {
+  const price = { ...samplePrice, distanceSource }
+  expect(parseShipmentPrice(price)).toEqual(price)
+})

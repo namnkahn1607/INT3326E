@@ -1,5 +1,19 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV6 — thay bản đồ trên local, 04/12/2026
+
+Theo yêu cầu Đạt, nhánh local từ develop1@d6a097d dùng OpenFreeMap cho ba cổng,
+VIETMAP v4 cho địa chỉ và tuyến xe máy. Giữ UI Driver của Quang và pipeline GPS.
+Báo giá mới ghi nguồn VIETMAP; vẫn đọc bản giá Google cũ. Chỉ đường kiểm tài xế
+sở hữu đơn, lấy điểm đến từ SQL theo trạng thái và dùng ngân sách route chung.
+
+Gate toàn repo đạt 1.937 test / 137 skipped theo môi trường, tích hợp client/UI →
+Nest → PGlite 27/27 đạt. Đã gọi VIETMAP thật cho địa chỉ/reverse/tuyến mẫu Hà Nội;
+Chrome tải nền thật và vẽ tuyến màu cam ở khung 390 px. Chưa nghiệm thu Cloud,
+chưa push/PR/deploy. Key chỉ trong apps/api/.env gitignored. TV5 cần triển khai
+API và web đồng bộ khi nhóm cho phép. [Bàn giao](../features/vietnam-maps.md).
+
+
 ## TV3/TV5 — lỗi tạo phiên Driver, 04/12
 
 Web local gọi Cloud Run, POST `/v1/auth/driver-session` trả 503. Web hiển thị

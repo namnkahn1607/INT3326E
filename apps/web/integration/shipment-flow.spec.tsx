@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../src/api/client'
 import { assignShipment, createShipment, deliverShipment, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
+import { getShipmentDirections } from '../src/api/endpoints/directions'
 import { getShipmentTracking } from '../src/api/endpoints/tracking'
 import { getNotifications } from '../src/api/endpoints/notifications'
 import { getCustomers } from '../src/api/endpoints/customers'
@@ -333,6 +334,12 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
 
 describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixture)', () => {
   it('finds assigned shipments across pages by code, either address or recipient name', async () => {
+    async function search(value: string) {
+      const completed = () => requests.filter(request => request.method === 'POST' && request.path.includes('/shipments/search') && request.status === 200).length
+      const before = completed()
+      await fill('search', value)
+      await eventually(() => expect(completed()).toBeGreaterThan(before))
+    }
     const target = await create({ pickupAddress: '12 Đường Số 7, Hà Nội', dropoffAddress: '18 Phố Bạch Mai, Hà Nội',
       recipientName: 'Nguyễn Thị Ánh' })
     const newerOrders = []
@@ -344,7 +351,7 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
     expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(target.trackingNumber)
     expect(node.querySelectorAll('.driver-shipment-list')).toHaveLength(1)
-    await fill('search', 'ha noi'); await click('Tìm đơn')
+    await search('ha noi')
     await eventually(() => expect(button('Trang tiếp').disabled).toBe(false))
     await click('Trang tiếp')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
@@ -371,20 +378,19 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
       select.value = 'ASSIGNED'; select.dispatchEvent(new Event('change', { bubbles: true }))
     })
     for (const keyword of ['duong so 7', 'PHỐ BẠCH MAI', 'thi anh', '  ' + target.trackingNumber.toLowerCase() + '  ']) {
-      await fill('search', keyword); await click('Tìm đơn')
+      await search(keyword)
       await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
       expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
     }
-    await fill('search', '%')
-    await click('Tìm đơn')
+    await search('%')
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
-    await fill('search', target.trackingNumber); await click('Tìm đơn')
+    await search(target.trackingNumber)
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     await follow('Xem đơn lấy hàng')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
-    await fill('search', 'thi anh'); await click('Tìm đơn')
+    await search('thi anh')
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
     expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=100&driverView=active', status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()
@@ -547,5 +553,27 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await mount('/customer/shipments/' + order.id)
     await eventually(() => expect(node.querySelector('.customer-tracking-number')).not.toBeNull())
     expect(node.querySelector('.shipment-late-badge')).toBeNull()
+  })
+})
+
+describe('Driver directions → Nest → SQL (mock VIETMAP)', () => {
+  it('uses the authoritative stop, protects ownership and keeps the route separate from GPS writes', async () => {
+    const shipment = await create()
+    session.actor = 'admin'; await assignShipment(shipment.id, userId(3))
+    await server.query(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z', period='', requests=0`)
+    session.actor = 'driver1'
+    const origin = { lat: 21.02, lng: 105.80 }
+    const route = await getShipmentDirections(shipment.id, origin)
+    expect(route.points).toEqual([origin, payload.pickupLocation])
+    expect(route.durationSeconds).toBe(300)
+    session.actor = 'driver2'
+    await expect(getShipmentDirections(shipment.id, origin)).rejects.toMatchObject({ status: 403 })
+    session.actor = 'driver1'
+    await pickupShipment(shipment.id)
+    await server.query(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z'`)
+    expect((await getShipmentDirections(shipment.id, origin)).points).toEqual([origin, payload.dropoffLocation])
+    await deliverShipment(shipment.id, 'Giao tận tay')
+    await expect(getShipmentDirections(shipment.id, origin)).rejects.toMatchObject({ status: 409 })
+    expect((await server.query('SELECT * FROM current_locations')).rows).toHaveLength(0)
   })
 })

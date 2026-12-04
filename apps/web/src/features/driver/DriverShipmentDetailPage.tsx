@@ -159,10 +159,10 @@ function DriverShipmentDetail({ id }: { id: string }) {
           <div><dt>Địa chỉ giao hàng</dt><dd>{shipment.dropoffAddress}</dd></div>
         </dl>
         {shipment.status === 'ASSIGNED' &&
-          <DriverShipmentDirections key="pickup" stop="pickup" destination={shipment.pickupLocation}
+          <DriverShipmentDirections shipmentId={shipment.id} key="pickup" stop="pickup" destination={shipment.pickupLocation}
             getOrigin={() => getDirectionsOrigin?.() ?? null} />}
         {shipment.status === 'PICKED_UP' && getDirectionsOrigin &&
-          <DriverShipmentDirections key="dropoff" stop="dropoff" destination={shipment.dropoffLocation}
+          <DriverShipmentDirections shipmentId={shipment.id} key="dropoff" stop="dropoff" destination={shipment.dropoffLocation}
             getOrigin={() => getDirectionsOrigin(shipment.id)} />}
         <dl className="driver-detail-fields">
           <div><dt>Người nhận</dt><dd>{shipment.recipientName}</dd></div>

@@ -1,5 +1,21 @@
 # Hợp đồng API
 
+## Cập nhật bản đồ local — 04/12/2026
+
+VIETMAP v4 thay Google cho địa chỉ và tuyến xe máy; OpenFreeMap thay Maps JS/Embed.
+Search trả gợi ý có `reference`, có thể chưa có `point`; Place resolve tọa độ sau khi
+chọn. Giữ DTO geocoding và các kiểm tra Hà Nội. Bản giá mới dùng
+`VIETMAP_MOTORCYCLE`; bản giá Google đã lưu vẫn đọc được.
+
+`POST /v1/shipments/:id/directions`, chỉ DRIVER đã liên kết user nghiệp vụ và
+được gán đơn; body đúng `{lat, lng}` là điểm xuất phát. Điểm đến do server lấy từ
+SQL theo ASSIGNED/PICKED_UP. Trả `{distanceMeters,durationSeconds,points:[{lat,lng}]}`.
+Cache-Control: no-store. 400 dữ liệu sai, 401 chưa xác thực, 403 sai quyền/sở hữu,
+404 không có đơn, 409 trạng thái kết thúc, 429 hết lượt/đang giới hạn, 503 provider/DB.
+Dùng ngân sách SQL chung với báo giá; không nhận key/URL/điểm đến từ client.
+[Bàn giao local](../features/vietnam-maps.md). Các ghi chép Google phía dưới là lịch sử.
+
+
 ## Báo giá và Google — nâng cấp 04/12/2026
 
 Customer gọi `POST /v1/shipments/quotes` với dữ liệu đơn, cân thực và kích thước;
