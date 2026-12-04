@@ -1,5 +1,15 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Chuyển chế độ nhận đơn vào Hồ sơ tài xế, 04/12
+
+- Gom ba chế độ thành một thẻ trong **Hồ sơ**. Mục **Đơn được gán** tiếp tục
+  hiển thị số đơn chờ phản hồi và danh sách đề nghị.
+- Đã kiểm Edge local với Auth/API giả lập ở 320, 375, 390 và 1440 px. Đã
+  đổi ba chế độ, kiểm công tắc GPS và gia hạn điều phối khi rời Hồ sơ.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md).
+- Bộ Edge đầy đủ còn vướng fixture chỉ đường có sẵn trên develop1.
+  [Nợ kỹ thuật](../tech-debt.md).
+
 ## TV6 — tích hợp bản đồ và Customer vào develop1 mới nhất, 04/12
 
 Gộp ba commit 1a9c0da, 2db4334, c474f7b với develop1@c3a6e45 (5 commit Driver

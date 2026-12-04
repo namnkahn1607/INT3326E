@@ -16,6 +16,7 @@ const repo = fileURLToPath(new URL('../../../', import.meta.url))
 const web = path.join(repo, 'apps/web')
 const fixture = path.join(web, '.vitest/driver-dashboard-review')
 const output = path.resolve(process.env.DRIVER_REVIEW_OUTPUT || path.join(repo, '.vitest/driver-dashboard-review'))
+const filter = process.env.DRIVER_REVIEW_FILTER
 const origin = 'http://127.0.0.1:5179'
 const errors = []
 const externalRequests = []
@@ -38,7 +39,12 @@ async function eventually(check) {
 async function text(page) { return page.locator('body').innerText() }
 async function contains(page, value) { await eventually(async () => assert.ok((await text(page)).includes(value), value)) }
 async function gpsStatus(page, value) { await eventually(async () => assert.equal(await page.locator('#driver-gps-status').textContent(), value)) }
-async function check(name, run) { await run(); checks.push(name); console.log(`PASS ${name}`) }
+async function check(name, run) {
+  if (filter && !name.includes(filter)) return
+  await run()
+  checks.push(name)
+  console.log(`PASS ${name}`)
+}
 
 function driverTab(page, name) { return page.getByRole('navigation', { name: 'Cổng tài xế' }).getByRole('link', { name, exact: true }) }
 
@@ -330,6 +336,15 @@ try {
         assert.equal(await gps.getAttribute('aria-pressed'), 'false')
         assert.equal(await gps.isDisabled(), false)
         await page.screenshot({ path: path.join(output, `navigation-${width}.png`) })
+        await driverTab(page, 'Hồ sơ').click()
+        const choices = page.locator('.driver-profile-page').getByRole('group', { name: 'Chế độ nhận đơn' })
+        await choices.getByRole('button', { name: 'Tạm dừng', pressed: true }).waitFor()
+        const bounds = await choices.getByRole('button').evaluateAll(buttons =>
+          buttons.map(button => ({ top: Math.round(button.getBoundingClientRect().top), height: button.getBoundingClientRect().height })))
+        assert.equal(new Set(bounds.map(button => button.top)).size, 1)
+        assert.ok(bounds.every(button => button.height >= 44))
+        await noOverflow(page)
+        await page.screenshot({ path: path.join(output, `profile-dispatch-${width}.png`) })
       } finally { await context.close() }
     })
   }
@@ -363,30 +378,34 @@ try {
       assert.equal(await pendingStats.locator('.driver-stat-value').textContent(), '0')
       assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'empty')
       const modes = page.getByRole('group', { name: 'Chế độ nhận đơn' })
+      assert.equal(await modes.count(), 0)
+      await driverTab(page, 'Hồ sơ').click()
+      await modes.waitFor()
       assert.equal(await modes.getByRole('button').count(), 3)
-      await modes.getByRole('button', { name: 'Hỏi trước khi nhận' }).click()
+      const confirm = modes.getByRole('button', { name: 'Xác nhận' })
+      assert.match(await confirm.textContent(), /30 giây/)
+      await confirm.click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'CONFIRM', sharingLocation: false }))
-      await contains(page, 'Bật chia sẻ GPS để tham gia điều phối tự động.')
+      await contains(page, 'Bật GPS để nhận đơn qua điều phối tự động.')
       const gps = page.getByRole('button', { name: 'Chia sẻ GPS' })
       await gps.click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'CONFIRM', sharingLocation: true }))
-      await modes.getByRole('button', { name: 'Tự động nhận' }).click()
+      await modes.getByRole('button', { name: 'Tự động' }).click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'AUTO', sharingLocation: true }))
-      await page.screenshot({ path: path.join(output, 'assigned-modes-390.png') })
+      await driverTab(page, 'Đơn được gán').click()
       await swipeFromHeading('Đơn được gán', 1)
       await page.getByRole('heading', { name: 'Lịch sử đơn hàng' }).waitFor()
       assert.equal(await driverTab(page, 'Lịch sử đơn hàng').getAttribute('aria-current'), 'page')
       assert.equal(await modes.count(), 0)
-      await swipeFromHeading('Lịch sử đơn hàng', -1)
-      await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
-      await driverTab(page, 'Hồ sơ').click()
-      await page.getByRole('heading', { name: 'Hồ sơ' }).waitFor()
       const beforeRenewal = availabilityUpdates.length
       await page.clock.runFor(16000)
       await eventually(() => assert.ok(availabilityUpdates.length > beforeRenewal))
       assert.deepEqual(availabilityUpdates.at(-1), { mode: 'AUTO', sharingLocation: true })
-      await driverTab(page, 'Đơn được gán').click()
-      await modes.getByRole('button', { name: 'Tạm ngừng nhận' }).click()
+      await swipeFromHeading('Lịch sử đơn hàng', -1)
+      await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
+      await driverTab(page, 'Hồ sơ').click()
+      await modes.getByRole('button', { name: 'Tự động', pressed: true }).waitFor()
+      await modes.getByRole('button', { name: 'Tạm dừng' }).click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'PAUSED', sharingLocation: true }))
       assert.equal(await gps.getAttribute('aria-pressed'), 'true')
       await gps.click()
@@ -1113,6 +1132,7 @@ try {
     'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/src/api/endpoints/driver-avatar.ts',
     'apps/web/src/api/endpoints/auto-dispatch.ts', 'apps/web/src/features/driver/DriverDispatchModes.tsx',
+    'apps/web/src/features/driver/useDriverDispatchModes.ts',
     'apps/web/src/features/driver/DriverProfile.tsx',
     'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverOrderCard.tsx',

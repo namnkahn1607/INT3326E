@@ -9,6 +9,7 @@ import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
 import { DriverPendingStats } from '../features/driver/DriverPendingStats'
 import { DriverProfile } from '../features/driver/DriverProfile'
 import { useDriverAssignmentNotices } from '../features/driver/useDriverAssignmentNotices'
+import { useDriverDispatchModes } from '../features/driver/useDriverDispatchModes'
 import wordmark from '../features/driver/parcelflow-light.svg'
 import '../features/driver/driver.css'
 
@@ -29,6 +30,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const gps = useOutletContext<DriverGpsOutlet | null>()
+  const dispatch = useDriverDispatchModes(user?.role === 'DRIVER' ? gps?.gpsEnabled : undefined)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
   const view = new URLSearchParams(search).get('view')
@@ -99,8 +101,10 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
       {user?.role === 'DRIVER' && <DriverAssignmentNotice notices={notices} dismiss={dismiss} />}
       {pending && <h1 className="driver-page-heading driver-assigned-heading">Đơn được gán</h1>}
       {pending && <DriverPendingStats count={pendingStatCount} />}
-      {gps && user?.role === 'DRIVER' && <DriverDispatchModes key={`dispatch:${user.id}`} sharingLocation={gps.gpsEnabled} visible={pending} />}
-      {isOverview && view === 'profile' && user ? <DriverProfile key={user.id} user={user} /> : <Outlet context={gps} />}
+      {isOverview && view === 'profile' && user
+        ? <DriverProfile key={user.id} user={user}
+          dispatchModes={dispatch.sharingLocation !== undefined && <DriverDispatchModes dispatch={dispatch} />} />
+        : <Outlet context={gps} />}
     </main>
   </div>
 }

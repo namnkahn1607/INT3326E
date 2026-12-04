@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { ApiError } from '../../api/client'
 import { getDriverAvatar, replaceDriverAvatar } from '../../api/endpoints/driver-avatar'
 import { Icon } from '../../components/ui/Icon'
@@ -23,7 +23,7 @@ function DriverAvatar({ user, photo }: { user: UserProfile; photo?: string }) {
 
 const avatarTypes = ['image/jpeg', 'image/png', 'image/webp']
 
-export function DriverProfile({ user }: { user: UserProfile }) {
+export function DriverProfile({ user, dispatchModes }: { user: UserProfile; dispatchModes?: ReactNode }) {
   const trust = useDriverTrustConfig()
   const picker = useRef<HTMLInputElement>(null)
   const avatarRequest = useRef<AbortController | null>(null)
@@ -85,10 +85,8 @@ export function DriverProfile({ user }: { user: UserProfile }) {
   }
 
   return <div className="driver-dashboard driver-profile-page">
-    <div className="driver-profile-header">
-      <h1 className="driver-page-heading">Hồ sơ</h1>
-      <p className="driver-profile-subtitle">Quản lý thông tin tài khoản và ảnh đại diện của bạn.</p>
-    </div>
+    <h1 className="driver-page-heading">Hồ sơ</h1>
+    {dispatchModes}
     <section id="driver-profile" className="driver-profile" aria-label="Tài khoản tài xế">
       <div className="driver-panel driver-profile-summary">
         <div className="driver-profile-identity">
