@@ -9,6 +9,9 @@ import { useAuth } from '../auth/useAuth'
 import { DriverDeliveryDirections } from './DriverDeliveryDirections'
 import type { DriverGpsOutlet } from './DriverGpsSession'
 import { driverShipmentError } from './driver-shipment-error'
+import { DriverEvidencePanel } from '../driver-trust/DriverEvidencePanel'
+import { useShipmentEvidence } from '../driver-trust/useDriverTrust'
+import { confirmHandoverReceipt } from '../../api/endpoints/driver-trust'
 import './driver.css'
 
 type Phase = 'loading' | 'ready' | 'review' | 'submitting' | 'reconciling' | 'blocked'
@@ -36,6 +39,11 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const [fieldError, setFieldError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [proofBusy, setProofBusy] = useState(false)
+  const proof = useShipmentEvidence(shipment?.id, shipment?.status)
+  const receiptRequired = proof.data?.receiptRequired === true
+  const proofReady = !proofBusy && (proof.enabled === false || !!proof.data && proof.data.requiredKinds.every(kind =>
+    proof.data!.evidence.some(photo => photo.referenceId === proof.data!.referenceId && photo.kind === kind)))
   const reading = useRef<AbortController | null>(null)
   const writing = useRef<AbortController | null>(null)
   const posting = useRef(false)
@@ -102,6 +110,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   async function submit() {
     if (posting.current || phase !== 'review' || !shipment || !['ASSIGNED', 'PICKED_UP'].includes(shipment.status)) return
     if (failure && shipment.status !== 'PICKED_UP') return
+    if (!failure && !proofReady) return
     posting.current = true
     const controller = new AbortController()
     writing.current = controller
@@ -109,6 +118,14 @@ function DriverShipmentDetail({ id }: { id: string }) {
     setPhase('submitting'); setError(''); setNotice('')
     const attemptedPickup = shipment.status === 'ASSIGNED'
     try {
+      if (receiptRequired && !failure) {
+        await confirmHandoverReceipt(id, controller.signal)
+        if (controller.signal.aborted) return
+        proof.refresh()
+        await readLatest()
+        if (!controller.signal.aborted) setNotice('Đã xác nhận nhận bàn giao. Tiếp tục giao đơn và chụp ảnh khi bàn giao cho người nhận.')
+        return
+      }
       const result = attemptedPickup
         ? await pickupShipment(id, controller.signal) : failure
           ? await failShipment(id, failureReason, controller.signal) : await deliverShipment(id, notes, controller.signal)
@@ -125,7 +142,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const busy = phase === 'loading' || phase === 'submitting' || phase === 'reconciling'
   const pickup = shipment?.status === 'ASSIGNED'
   const actionable = pickup || shipment?.status === 'PICKED_UP'
-  const label = pickup ? 'Xác nhận đã lấy hàng' : failure ? 'Xác nhận giao thất bại' : 'Xác nhận giao thành công'
+  const label = receiptRequired && !failure ? 'Xác nhận nhận bàn giao' : pickup ? 'Xác nhận đã lấy hàng' : failure ? 'Xác nhận giao thất bại' : 'Xác nhận giao thành công'
   return <div className="driver-dashboard driver-detail-layout">
     <Link className="driver-back" to={fromHistory ? '/driver/history' : '/driver'}>
       {fromHistory ? '← Về lịch sử đơn hàng' : '← Về đơn được phân công'}
@@ -174,8 +191,11 @@ function DriverShipmentDetail({ id }: { id: string }) {
       {phase === 'reconciling' && <p role="status">Đang tải lại thông tin đơn…</p>}
       <button ref={refreshButton} type="button" className="btn btn-outline" disabled={busy || phase === 'review'}
         onClick={() => void readLatest()}>Đọc lại thông tin đơn</button>
+      {shipment && actionable && !failure && <DriverEvidencePanel key={shipment.id + ':' + shipment.status} shipmentId={shipment.id}
+        proof={proof} disabled={phase !== 'ready'} onBusy={setProofBusy} />}
       {actionable && phase === 'ready' && <form className="driver-shipment-form" noValidate onSubmit={event => {
         event.preventDefault()
+        if (!failure && !proofReady) return
         if (failure && !failureChoice) {
           setFieldError('Chọn lý do giao thất bại.'); firstFailureChoice.current?.focus()
           return
@@ -203,7 +223,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
               onChange={event => { setCustomReason(event.target.value); setFieldError('') }} />
           </>}
           {fieldError && <p id="driver-failure-error" role="alert">{fieldError}</p>}
-        </> : !pickup && <>
+        </> : !pickup && !receiptRequired && <>
           <label htmlFor="driver-delivery-notes">Ghi chú giao hàng (không bắt buộc)</label>
           <textarea ref={notesInput} id="driver-delivery-notes" rows={3} value={notes} aria-invalid={!!fieldError}
             aria-describedby={fieldError ? 'driver-delivery-notes-error' : 'driver-delivery-notes-help'}
@@ -211,7 +231,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
           <p id="driver-delivery-notes-help">Tối đa 255 ký tự.</p>
           {fieldError && <p id="driver-delivery-notes-error" role="alert">{fieldError}</p>}
         </>}
-        <button ref={reviewButton} type="submit" className="btn btn-primary">{pickup ? 'Đã lấy hàng' : failure ? 'Xem lại báo cáo' : 'Giao thành công'}</button>
+        <button ref={reviewButton} type="submit" className="btn btn-primary" disabled={!failure && !proofReady}>{receiptRequired && !failure ? 'Đã nhận bàn giao' : pickup ? 'Đã lấy hàng' : failure ? 'Xem lại báo cáo' : 'Giao thành công'}</button>
         {failure && <button type="button" className="btn btn-outline" onClick={() => {
           setFailure(false); setFailureChoice(''); setCustomReason(''); setFieldError('')
         }}>Hủy báo cáo</button>}
@@ -222,7 +242,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
         tabIndex={-1} aria-labelledby="driver-confirm-title">
         <h2 id="driver-confirm-title">{label}</h2>
         <p>Đơn: <strong>{shipment?.trackingNumber}</strong></p>
-        {!failure && <p>{pickup ? 'Chỉ xác nhận khi bạn đã nhận kiện hàng.' : 'Chỉ xác nhận sau khi hàng đã được giao cho người nhận.'}</p>}
+        {!failure && <p>{pickup || receiptRequired ? 'Chỉ xác nhận khi bạn đã nhận kiện hàng và chụp đủ ảnh minh chứng.' : 'Chỉ xác nhận sau khi hàng đã được giao cho người nhận.'}</p>}
         {pickup && <p>App sẽ chia sẻ vị trí của bạn trong lúc giao hàng.</p>}
         {failure ? <p>Lý do: {failureReason}</p> : notes && <p>Ghi chú: {notes}</p>}
         <div className="driver-shipment-actions">

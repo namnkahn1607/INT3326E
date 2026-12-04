@@ -4,6 +4,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { getDriverAssignments, respondToAssignment, type DriverAssignment } from '../../api/endpoints/driver-assignments'
+import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
 import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail, ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
@@ -16,6 +17,7 @@ import { DriverHistoryPage } from './DriverShipments'
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn() }))
 vi.mock('../../api/endpoints/driver-assignments', () => ({ getDriverAssignments: vi.fn(), respondToAssignment: vi.fn() }))
+vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 const driver: UserProfile = { id: 'firebase-uid', displayName: 'An', email: 'an@example.test', role: 'DRIVER' }
 const assigned: ShipmentDetail = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED', statusHistory: [] }
 const firstOffer: DriverAssignment = { offerId: 'c4de9ba8-7112-403c-aaa7-3e573d9b6740',
@@ -30,6 +32,7 @@ const failed: ShipmentDetail = { ...picked, status: 'DELIVERY_FAILED', failureRe
 let root: Root, node: HTMLDivElement
 beforeEach(() => {
   vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.mocked(getDriverTrustConfig).mockResolvedValue({ enabled: false })
   vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } })
   vi.mocked(getShipmentById).mockResolvedValue(assigned)
   vi.mocked(getDriverAssignments).mockResolvedValue(offerPage())

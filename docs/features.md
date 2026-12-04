@@ -6,12 +6,34 @@ Menu ảnh đại diện mở **Lịch sử đơn hàng** tại `/driver/history
 kết thúc và lượt gán đã đóng. Tổng quan có hai tab **Đơn đang xử lý** và
 **Đơn chờ xử lý**. Đường dẫn cũ `/driver?view=history` chuyển sang trang mới.
 
-`npm run check` local trên nhánh PR vào `develop1` đạt 1.815 test, bỏ qua 137 ca
+`npm run check` local trên base `develop1@2473b08` đạt 1.815 test, bỏ qua 137 ca
 cần môi trường riêng.
 Kiểm Edge với Auth/API giả lập ở 320, 390 và 1440 px. Cả ba ca mở lịch sử bằng
 bàn phím, vào chi tiết và quay lại đều đạt. Ca bố cục thanh đầu trang ở 320 px
 của bộ kiểm tra trình duyệt cũng thất bại trên bản gốc. Chưa kiểm Cloud.
 [Hướng dẫn Driver](features/driver-shipments-handoff.md#lịch-sử-đơn-hàng).
+
+## Duyệt ảnh và minh chứng tài xế — 04/12/2026
+
+Đã triển khai local FE/API/SQL: avatar chờ Admin duyệt, selfie + kiện hàng khi
+lấy, ảnh kiện hàng khi giao thành công, Customer báo cáo đúng lần phân công,
+Admin xác minh/khóa/mở và bàn giao đơn đang giữ. Giữ ảnh đã duyệt theo từng
+lần phân công; lỗi đồng bộ Firebase vẫn chặn Driver. Mặc định tắt bằng
+`DRIVER_TRUST_ENABLED`; chưa deploy Cloud, chạy migration hoặc sửa IAM.
+Đã gỡ toàn bộ phần chọn chế độ nhận đơn/standby GPS do chat này thêm trước đó
+theo yêu cầu mới nhất; thành viên khác phụ trách phần đó.
+
+Kiểm local: `npm run check` đạt (201 Worker/shared/load, 2 health, 795 API,
+809 web; 137 ca cần môi trường riêng bỏ qua). Kiểm bổ sung API minh chứng
+24/24 (17 minh chứng cùng khóa phiên + 7 phiên Driver), UI/adapter/camera mới
+23/23 và tích hợp UI/Nest/PGlite 26/26 đạt khi chạy từng suite riêng.
+Còn cảnh báo bundle >500 kB; chưa nghiệm thu Cloud/camera vật lý/PostgreSQL
+native đồng thời. Sau ca chặn đầu vào mảng/object đã chạy lại lint, typecheck
+API và 16 test nghiệp vụ. Không chụp ảnh. Bản tích hợp `tuan` giữ các sửa
+Customer/phiên Driver của `develop1`; kết quả kiểm bản ghép ghi ở tuần 11.
+[Quy trình và triển khai](features/driver-trust.md) ·
+[Hợp đồng bổ sung](contracts/driver-trust.openapi.json) ·
+[Ranh giới hai chat](coordination/driver-trust-session-handoff-20261204.md).
 
 ## Customer và khóa phiên Driver — nhánh riêng 04/12/2026
 

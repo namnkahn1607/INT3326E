@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, Outlet, useLocation, useOutletContext } from 'react-router'
 import { ApiError } from '../api/client'
 import { getDriverAvatar, replaceDriverAvatar } from '../api/endpoints/driver-avatar'
@@ -10,6 +10,8 @@ import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotic
 import darkWordmark from '../features/driver/parcelflow-dark.svg'
 import lightWordmark from '../features/driver/parcelflow-light.svg'
 import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
+import { DriverAvatarReviewSettings } from '../features/driver-trust/DriverAvatarReviewSettings'
+import { useDriverTrustConfig } from '../features/driver-trust/useDriverTrust'
 import '../features/driver/driver.css'
 
 const themeChoices = {
@@ -46,6 +48,7 @@ function DriverAvatar({ user, photo }: { user: UserProfile; photo?: string }) {
 const avatarTypes = ['image/jpeg', 'image/png', 'image/webp']
 
 function DriverAccount({ user, theme, changeTheme }: { user: UserProfile; theme: DriverTheme; changeTheme: (value: DriverTheme) => void }) {
+  const trust = useDriverTrustConfig()
   const menu = useRef<HTMLDivElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const avatarRequest = useRef<AbortController | null>(null)
@@ -55,6 +58,11 @@ function DriverAccount({ user, theme, changeTheme }: { user: UserProfile; theme:
   const [upload, setUpload] = useState<{ kind: 'uploading' | 'error' | 'success'; message: string } | null>(null)
   const accountName = user.fullName || user.email
   const photo = avatarUrl ?? (user.photoURL && /^https:\/\//i.test(user.photoURL) ? user.photoURL : undefined)
+  const approvedPhoto = useCallback((blob: Blob) => {
+    const url = URL.createObjectURL(blob)
+    if (savedPhoto.current) URL.revokeObjectURL(savedPhoto.current)
+    savedPhoto.current = url; setAvatarUrl(url)
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -114,12 +122,14 @@ function DriverAccount({ user, theme, changeTheme }: { user: UserProfile; theme:
         onClick={() => setProfileOpen(open => !open)}><Icon name="user" /> Profile</button>
       <div id="driver-profile" className="driver-profile" hidden={!profileOpen}>
         <div className="driver-profile-photo"><DriverAvatar key={photo} user={user} photo={photo} /></div>
-        <input ref={picker} type="file" accept={avatarTypes.join(',')} hidden onChange={event => void uploadPhoto(event)} />
-        <button type="button" disabled={upload?.kind === 'uploading'} onClick={() => picker.current?.click()}>
+        <input ref={picker} type="file" accept={avatarTypes.join(',')} hidden disabled={trust.enabled !== false} onChange={event => void uploadPhoto(event)} />
+        {trust.enabled === false && <><button type="button" disabled={upload?.kind === 'uploading'} onClick={() => picker.current?.click()}>
           <Icon name="camera" /> Đổi ảnh đại diện
         </button>
         <p>JPG, PNG hoặc WebP · tối đa 2 MB</p>
-        {upload && <p role={upload.kind === 'error' ? 'alert' : 'status'}>{upload.message}</p>}
+        {upload && <p role={upload.kind === 'error' ? 'alert' : 'status'}>{upload.message}</p>}</>}
+        {trust.enabled === true && profileOpen && <DriverAvatarReviewSettings onApproved={approvedPhoto} />}
+        {trust.enabled === null && <p role="status">{trust.error || 'Đang kiểm tra quy trình duyệt ảnh…'}</p>}
       </div>
       <Link className="driver-history-link" to="/driver/history" onClick={() => menu.current?.hidePopover?.()}>
         <Icon name="clock" /> Lịch sử đơn hàng

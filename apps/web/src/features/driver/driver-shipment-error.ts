@@ -2,6 +2,9 @@ import { ApiError } from '../../api/client'
 
 export function driverShipmentError(cause: unknown): string {
   if (cause instanceof ApiError) {
+    if (cause.code === 'DRIVER_SUSPENDED') return 'Tài khoản tài xế đang bị khóa. Vui lòng liên hệ quản trị viên.'
+    if (cause.code === 'SHIPMENT_EVIDENCE_REQUIRED') return 'Cần chụp và tải đủ ảnh minh chứng trước khi xác nhận.'
+    if (cause.code === 'HANDOVER_RECEIPT_REQUIRED') return 'Cần xác nhận nhận bàn giao trước khi giao hàng.'
     if (cause.status === 401) return 'Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.'
     if (cause.status === 403) return 'Bạn không còn quyền thao tác với đơn này. Đơn có thể đã được phân công lại.'
     if (cause.code === 'USER_NOT_PROVISIONED') return 'Tài khoản chưa được liên kết với tài xế. Liên hệ quản trị viên.'

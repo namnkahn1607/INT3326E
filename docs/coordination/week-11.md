@@ -5,7 +5,7 @@
 - Tổng quan chỉ còn **Đơn đang xử lý** và **Đơn chờ xử lý**. Lịch sử mở tại
   `/driver/history` từ menu ảnh đại diện, giữ tìm kiếm, lọc, phân trang và
   danh sách lượt gán đã kết thúc. URL cũ tự chuyển sang trang mới.
-- `npm run check` local trên nhánh PR vào `develop1` đạt 1.815 test, bỏ qua 137
+- `npm run check` local trên base `develop1@2473b08` đạt 1.815 test, bỏ qua 137
   ca cần môi trường riêng.
 - Ba ca Edge với Auth/API giả lập ở 320, 390 và 1440 px đạt. Bộ kiểm tra trình
   duyệt dừng ở ca bố cục thanh đầu trang 320 px, tái hiện trên bản trước khi
@@ -469,3 +469,54 @@ khác nhau, cùng cần chạy một lần sau các phụ thuộc hiện có. Gi
 giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS/Cloud thật.
 
 [Báo cáo tích hợp](features/driver-auth-integration-20261204.md).
+
+## Duyệt ảnh, minh chứng và khóa Driver — 04/12/2026
+
+Theo yêu cầu người dùng, làm local trên `tuan-frontend`, chưa commit/push/merge.
+Đã triển khai avatar chờ duyệt, ảnh camera theo bước lấy/giao, Customer báo cáo,
+Admin xác minh/khóa/mở và bàn giao giữ nguyên trạng thái đơn đã lấy. Flag
+`DRIVER_TRUST_ENABLED=false` mặc định; migration `008-driver-trust.sql` chưa
+áp dụng Cloud. Không cần bật Cloud SQL để phát triển/test PGlite.
+
+Phần chọn chế độ nhận đơn và các sửa đổi standby GPS trước đó đã gỡ theo
+yêu cầu người dùng vì thành viên khác phụ trách. Không xóa backend điều phối
+đã có; chỉ thêm kiểm tra Driver có avatar được duyệt và không bị khóa.
+Giữ nguyên thay đổi sẵn có của người dùng ở env, tài liệu và load scripts.
+Kênh nhắn chat kia trả `already has an active writer`; đã ghi
+[ranh giới local](driver-trust-session-handoff-20261204.md), không coi là đã
+gửi thành công hoặc tự nhận phần auth/session của chat kia.
+
+`npm run check` đạt local: 201 Worker/shared/load + 2 health + 795 API +
+809 web, 137 ca môi trường riêng bỏ qua; lint/typecheck/build đều đạt, còn
+cảnh báo bundle web >500 kB và các cảnh báo lint có sẵn. Sau đó thêm kiểm
+chặn đầu vào mảng/object, chạy lại lint/typecheck API và 16/16 test minh chứng.
+UI/adapter/camera mới 23/23; tích hợp UI/Nest/PGlite 23/23 đạt.
+
+Máy 8 GB gặp OOM khi WebAssembly biên dịch nhiều luồng: giới hạn một API
+worker, một luồng biên dịch WASM và một web worker; không xóa/nới assertion
+hoặc tăng timeout. Có một lượt tích hợp tìm kiếm Driver timeout ở giới hạn
+15 giây; ca chạy riêng đạt, toàn bộ 23 ca chạy lại đạt. Ca 500 poller từng
+timeout khi chạy nhiều worker cũng đạt sau khi giảm worker. Giữ các timeout
+và tải kiểm thử ban đầu; không sửa test tìm kiếm hoặc giảm số đơn chuẩn bị.
+Không chụp ảnh minh chứng theo yêu cầu, chưa kiểm camera vật lý/Cloud IAM hay
+khóa đồng thời trên PostgreSQL native. [Bàn giao](../features/driver-trust.md).
+
+
+## Push tuan và tích hợp develop1 — 04/12/2026
+
+Theo yêu cầu mới, chuẩn bị/push từ worktree riêng `tuan`, ghép nền
+`develop1@2473b08`; giữ nguyên Customer fixes và cơ chế một phiên Driver.
+Không đưa chỉnh sửa env/tài liệu/load scripts sẵn có ở workspace gốc vào commit.
+Không thêm phần chọn chế độ nhận đơn Driver do thành viên khác phụ trách.
+
+Điểm giao được sửa trong module driver-trust: khóa/mở cũng thu hồi phiên
+ứng dụng khi một phiên Driver đang bật, tránh lease cũ chặn đăng nhập sau
+mở khóa. 17 ca minh chứng chạy cùng khóa phiên và 7 ca phiên hiện có đạt.
+`npm run check` bản ghép đạt: 201 Worker/shared/load, 2 health, 806 API,
+846 web (1.855 đạt), 137 ca môi trường riêng bỏ qua; lint/typecheck/build đạt.
+Tích hợp đủ 26/26 ca đạt bằng năm tiến trình riêng tuần tự, heap 1 GB.
+Lệnh chạy chung từng timeout hook khởi tạo PGlite 30 giây trên máy 8 GB;
+không nới timeout hoặc giảm assertion/số ca. Giữ cảnh báo bundle >500 kB.
+OpenAPI giữ đủ 38 path cũ, thêm 19 path và xác minh 193 tham chiếu mở rộng.
+Chưa deploy, áp dụng SQL Cloud hoặc đổi IAM; DRIVER_TRUST_ENABLED vẫn tắt
+mặc định, cần migration/quyền trước khi bật.

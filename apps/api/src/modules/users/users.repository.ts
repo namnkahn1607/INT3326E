@@ -3,6 +3,7 @@ import type { Pool, QueryResultRow } from 'pg';
 import { logDependencyFailure, type DependencyStage } from '../../common/dependency-diagnostics';
 import type { BusinessUser } from './entities/user.entity';
 import { USER_DATABASE } from './user-database.provider';
+import { driverTrustEnabled } from '../driver-trust/driver-trust.rules';
 
 @Injectable()
 export class UsersRepository implements OnModuleDestroy {
@@ -16,7 +17,9 @@ export class UsersRepository implements OnModuleDestroy {
 
   async findDriverAvatar(driverId: string): Promise<Buffer | null> {
     const [row] = await this.query<{ avatarData: Buffer }>('driver.avatar.read',
-      'SELECT "avatarData" FROM driver_avatars WHERE "driverId" = $1', [driverId]);
+      driverTrustEnabled()
+        ? `SELECT a."avatarData" FROM driver_avatars d JOIN driver_avatar_submissions a ON a.id=d."approvedSubmissionId" WHERE d."driverId"=$1 AND a.status='APPROVED'`
+        : 'SELECT "avatarData" FROM driver_avatars WHERE "driverId" = $1', [driverId]);
     return row ? Buffer.from(row.avatarData) : null;
   }
 

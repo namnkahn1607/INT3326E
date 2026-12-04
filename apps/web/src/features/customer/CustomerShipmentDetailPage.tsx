@@ -10,6 +10,7 @@ import { useTrackingDetailSync } from '../../hooks/useTrackingDetailSync'
 import { formatDateTime, formatNumber } from '../../utils'
 import type { ShipmentDetail } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
+import { ShipmentEvidenceGallery } from '../driver-trust/ShipmentEvidenceGallery'
 import { shipmentErrorMessage } from './shipment-form'
 import './customer-api.css'
 
@@ -58,6 +59,7 @@ function DetailData({ id, onRetry }: { id: string; onRetry: () => void }) {
     <StatusBadge status={shipment.status} /> <ShipmentLateBadge isLate={shipment.isLate} /><h2 className="customer-tracking-number">{shipment.trackingNumber}</h2>
     <dl className="customer-detail-grid">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <ShipmentLifecycleDetails shipment={shipment} showAccountIds={false} />
+    <ShipmentEvidenceGallery shipmentId={shipment.id} status={shipment.status} />
     </>}
     <ShipmentTracking id={shipment.id} status={shipment.status} onStateChange={onStateChange}
       pickupLocation={shipment.pickupLocation} dropoffLocation={shipment.dropoffLocation} />

@@ -9,6 +9,8 @@ export default defineConfig({
     include: ['integration/**/*.spec.tsx'],
     clearMocks: true,
     restoreMocks: true,
+    maxWorkers: 1,
+    execArgv: ['--wasm-num-compilation-tasks=1'],
     testTimeout: 15_000,
     hookTimeout: 30_000,
   },
