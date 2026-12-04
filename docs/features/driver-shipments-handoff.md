@@ -1,22 +1,22 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
 Cổng Driver dùng giao diện sáng. Bốn mục theo thứ tự là
-**Lịch sử đơn hàng**, **Đơn được gán**, **Trang chủ** và **Hồ sơ**. Lịch sử nằm
+**Lịch sử**, **Đơn mới**, **Trang chủ** và **Cài đặt**. Lịch sử nằm
 trên cùng của thanh bên trái trên desktop và ngoài cùng bên trái của thanh
 điều hướng điện thoại. Điện thoại có thanh đầu trang phía trên cùng (chứa
 logo ParcelFlow và nút chia sẻ GPS), thanh điều hướng ở đáy màn hình và hỗ trợ
 vuốt ngang trong nội dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
-bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn được gán** hiển thị thẻ thống kê
+bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn mới** hiển thị thẻ thống kê
 số đơn **Chờ phản hồi** ngay dưới tiêu đề (cập nhật ngay sau khi tài xế phản
 hồi đề nghị) và chấm đỏ kèm tổng số đơn chờ phản hồi.
 Chấm đỏ tiếp tục hiển thị sau khi tài xế đánh dấu đã xem thông báo và ẩn
 khi hết đơn chờ phản hồi.
 
-Mở **Hồ sơ → Chế độ nhận đơn** để chọn **Tự động**, **Xác nhận** hoặc
+Mở **Cài đặt → Chế độ nhận đơn** để chọn **Tự động**, **Xác nhận** hoặc
 **Tạm dừng**. Khi chọn **Xác nhận**, tài xế có 30 giây để phản hồi đề nghị.
 [Điều kiện tham gia điều phối](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
 
-**Hồ sơ** cũng chứa thông tin tài khoản, ảnh đại diện và
+**Cài đặt** cũng chứa thông tin tài khoản, ảnh đại diện và
 **Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối
 đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển thị lại sau khi
 đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của Firebase hoặc
@@ -46,7 +46,7 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 
 ## Bảo mật tài khoản
 
-Mở **Hồ sơ → Bảo mật tài khoản** với tài khoản tài xế dùng email và mật khẩu.
+Mở **Cài đặt → Bảo mật tài khoản** với tài khoản tài xế dùng email và mật khẩu.
 
 - **Đổi email**. Nhập mật khẩu hiện tại và địa chỉ mới, rồi chọn **Gửi xác nhận**.
   Mở liên kết Firebase gửi đến địa chỉ mới để hoàn tất. Sau đó đăng nhập lại
@@ -68,15 +68,15 @@ xử lý**.
 
 ## Tìm đơn được phân công
 
-Trang chủ và Lịch sử đơn hàng tự động lọc theo từ khóa khi gõ (debounce
+Trang chủ và Lịch sử tự động lọc theo từ khóa khi gõ (debounce
 300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo mã đầy đủ
 hoặc một phần địa chỉ lấy/giao, tên người nhận, có dấu hoặc không dấu. Thanh
 công cụ trên Trang chủ gồm ô tìm kiếm và nút icon làm mới (bỏ ô chọn trạng thái
-dư thừa vì đã lọc qua hai thẻ thống kê); Lịch sử đơn hàng giữ bộ lọc trạng thái
+dư thừa vì đã lọc qua hai thẻ thống kê); Lịch sử giữ bộ lọc trạng thái
 kết thúc và nút làm mới nằm trên một hàng ngoài khung danh sách đơn. Kết quả chỉ
 thuộc tài xế, khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ
 khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
-lọc trạng thái. Tab Đơn được gán tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề
+lọc trạng thái. Tab Đơn mới tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề
 nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
 
 ## Đã làm
@@ -112,14 +112,14 @@ nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ
 
 ## Phản hồi đề nghị phân công
 
-- **Đơn được gán** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
+- **Đơn mới** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
   máy chủ. **Chấp nhận** đưa đơn vào danh sách tại **Trang chủ** và mở quyền lấy hàng.
   **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
   giây, kể cả khi Driver đóng trang.
-- **Trang chủ** gồm đơn chờ lấy và đang giao. Tab **Lịch sử đơn hàng**
+- **Trang chủ** gồm đơn chờ lấy và đang giao. Tab **Lịch sử**
   liệt kê đơn đã kết thúc và các lượt gán đã từ chối, hết thời gian hoặc bị hủy.
 - Thông báo đề nghị mới xuất hiện trên các trang Driver. Liên kết mở đúng mã
-  vận đơn trong **Đơn được gán**. Trang đang mở kiểm tra đề nghị mới mỗi 3
+  vận đơn trong **Đơn mới**. Trang đang mở kiểm tra đề nghị mới mỗi 3
   giây và đọc lại khi quay lại trình duyệt hoặc kết nối phục hồi.
 
 ## Chọn lý do giao thất bại
@@ -141,14 +141,14 @@ và nội dung đã nhập.
 - Đơn đang giao đứng trước đơn chờ lấy. Trong từng trạng thái, hạn giao sớm
   đứng trước, đơn thiếu hạn giao xếp cuối. Nhãn **Quá hạn** theo cờ `isLate`
   từ API. Bấm **Tiếp tục giao** hoặc **Xem đơn lấy hàng** để mở chi tiết.
-- **Trang chủ**, **Đơn được gán** và **Lịch sử đơn hàng** dùng chung
+- **Trang chủ**, **Đơn mới** và **Lịch sử** dùng chung
   `DriverOrderCard`. Thẻ chiếm toàn chiều rộng danh sách và xếp nội dung dọc
   ở màn hình từ 640 px trở xuống.
   - **Trang chủ** hiển thị dải tiêu đề hồng nhạt, hành trình lấy/giao,
     **Người nhận** và nút **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
-  - **Đơn được gán** hiển thị hành trình, cước thu gọn, đồng hồ đếm ngược
+  - **Đơn mới** hiển thị hành trình, cước thu gọn, đồng hồ đếm ngược
     và hai nút **Chấp nhận** / **Từ chối**.
-  - **Lịch sử đơn hàng** hiển thị người nhận, hạn giao và nút **Xem đơn**.
+  - **Lịch sử** hiển thị người nhận, hạn giao và nút **Xem đơn**.
     Lượt gán đã kết thúc hiển thị mã đơn, trạng thái và thời điểm xử lý.
 - Thẻ hiển thị `...` cho giá trị trống. Địa chỉ và tên dài được rút gọn trên
   thẻ, có thể đọc đầy đủ trong chi tiết đơn.

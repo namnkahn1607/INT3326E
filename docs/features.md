@@ -1,12 +1,12 @@
 # Danh sách tính năng và trạng thái
 
-## Chế độ nhận đơn trong Hồ sơ tài xế — 04/12/2026
+## Chế độ nhận đơn trong Cài đặt tài xế — 04/12/2026
 
-**Hồ sơ → Chế độ nhận đơn** hiển thị ba nút **Tự động**, **Xác nhận** và
+**Cài đặt → Chế độ nhận đơn** hiển thị ba nút **Tự động**, **Xác nhận** và
 **Tạm dừng** trên một hàng, có dấu chọn cho chế độ hiện tại và mốc 30 giây
 cho **Xác nhận**. Đã kiểm bố cục ở 320, 375, 390 và 1440 px bằng Edge local
 với Auth/API giả lập. Ca thao tác trên Edge xác nhận đổi đủ ba chế độ và
-gia hạn điều phối sau khi chuyển sang **Lịch sử đơn hàng**.
+gia hạn điều phối sau khi chuyển sang **Lịch sử**.
 [Hướng dẫn tài xế](features/driver-shipments-handoff.md).
 
 ## TV6 — Customer: nhập nhanh và giữ địa chỉ, 04/12/2026
@@ -35,7 +35,7 @@ API và web đồng bộ khi nhóm cho phép. [Bàn giao](features/vietnam-maps.
 
 ## Bảo mật hồ sơ tài xế — 04/12/2026
 
-**Hồ sơ → Bảo mật tài khoản** có **Đổi email** và **Đổi mật khẩu** cho tài
+**Cài đặt → Bảo mật tài khoản** có **Đổi email** và **Đổi mật khẩu** cho tài
 khoản tài xế dùng email và mật khẩu. Hai thao tác yêu cầu mật khẩu hiện tại.
 Firebase cập nhật email sau khi tài xế mở liên kết gửi đến địa chỉ mới.
 Đạt 5/5 test Hồ sơ với Firebase giả lập. Hai hộp thoại đã được kiểm trên
@@ -50,12 +50,12 @@ Trang chủ đặt dòng lời chào phía trên tiêu đề **Đơn đang xử 
 hai thẻ thống kê số đơn **Đang giao** và **Chờ lấy hàng** (bấm trực tiếp vào
 từng thẻ để lọc hoặc bỏ lọc danh sách), rồi đến thanh tìm kiếm tự lọc khi gõ
 (debounce 300 ms, nút xóa nhanh `×`) và nút icon làm mới nằm trên một hàng
-phía trên danh sách đơn. **Lịch sử đơn hàng** có bộ lọc trạng thái kết thúc.
+phía trên danh sách đơn. **Lịch sử** có bộ lọc trạng thái kết thúc.
 Đơn đang giao đứng trước đơn chờ lấy, với hạn giao sớm ở đầu mỗi nhóm.
 
 Cả ba màn dùng chung `DriverOrderCard`. Trang chủ hiển thị hành trình, người
-nhận và nút mở chi tiết. **Đơn được gán** hiển thị cước thu gọn, đồng hồ đếm
-ngược và nút **Chấp nhận** / **Từ chối**. **Lịch sử đơn hàng** hiển thị hạn
+nhận và nút mở chi tiết. **Đơn mới** hiển thị cước thu gọn, đồng hồ đếm
+ngược và nút **Chấp nhận** / **Từ chối**. **Lịch sử** hiển thị hạn
 giao và nút **Xem đơn**, với kiểu thẻ gọn hơn cho lượt gán đã kết thúc. Các thẻ
 dùng toàn chiều rộng danh sách và xếp dọc nội dung trên màn hình hẹp.
 
@@ -69,14 +69,20 @@ còn chờ nghiệm thu. [Hướng dẫn sử dụng](features/driver-shipments-
 
 Driver dùng thanh bên trái trên desktop. Trên điện thoại có thanh đầu trang
 (logo ParcelFlow bên trái và nút chia sẻ GPS bên phải) cùng thanh điều hướng
-ở đáy màn hình. **Lịch sử đơn hàng** đứng trên cùng ở thanh bên desktop và
-ngoài cùng bên trái ở thanh điều hướng điện thoại, theo sau là **Đơn được gán**,
-**Trang chủ** và **Hồ sơ**. Có thể chạm hoặc vuốt ngang để đổi mục. Trang chủ
-mở mặc định. Hồ sơ dùng hai cột trên desktop, gộp thành một cột ở 960 px trở
+ở đáy màn hình. **Lịch sử** đứng trên cùng ở thanh bên desktop và
+ngoài cùng bên trái ở thanh điều hướng điện thoại, theo sau là **Đơn mới**,
+**Trang chủ** và **Cài đặt**. Có thể chạm hoặc vuốt ngang để đổi mục. Trang chủ
+mở mặc định. Cài đặt dùng hai cột trên desktop, gộp thành một cột ở 960 px trở
 xuống. Trang có thông tin tài khoản, phiên đăng nhập và ảnh đại diện. Khi bật
 `DRIVER_TRUST_ENABLED=true` thì hiện **Duyệt ảnh đại diện**. Cảnh báo GPS hiển
 thị trong banner riêng.
-**Đơn được gán** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
+
+Tab **Đơn mới** dùng tiêu đề trang để đặt tên cho danh sách chờ phản hồi.
+Đã kiểm các nhãn, bố cục, thao tác vuốt và thông báo đơn mới qua 6 kịch bản
+Edge local với Auth/API giả lập ở 320–1440 px. Đạt 48 test local cho danh sách
+đơn và cài đặt. `npm run check` đạt 1.969 test, bỏ qua 137 ca cần môi trường riêng.
+
+**Đơn mới** hiển thị thẻ thống kê số đơn **Chờ phản hồi**
 ngay dưới tiêu đề (đếm theo mã đơn khác nhau trên toàn bộ trang, cập nhật
 ngay khi tài xế chấp nhận/từ chối) và chấm đỏ kèm tổng số đơn chờ phản hồi.
 Trên desktop, nút chia sẻ GPS nằm ở cuối thanh bên trái. Giao diện
@@ -93,7 +99,7 @@ API giả lập. Đã kiểm điều hướng ở 320–1440 px, vuốt ở 390 
 ở 320 px khi có đơn mới, sau khi xem thông báo và khi hết đơn chờ phản hồi.
 `npm run check` đạt local với 1.915 test, bỏ qua 137 ca cần môi trường riêng.
 
-Đợt tách tab **Lịch sử đơn hàng** đạt 66/66 kịch bản Edge local với Auth/API
+Đợt tách tab **Lịch sử** đạt 66/66 kịch bản Edge local với Auth/API
 giả lập ở 320–1860 px. Bộ tích hợp luồng đơn đạt 17/17 với Nest HTTP, PGlite và
 Firebase giả lập. `npm run check` đạt local với 1.922 test, bỏ qua 137 ca cần
 môi trường riêng. Chưa nghiệm thu trên Cloud hoặc điện thoại thật.
@@ -196,8 +202,8 @@ giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS
 
 ## Driver phản hồi đề nghị phân công — 04/12/2026
 
-Cổng Driver có đề nghị ở **Đơn được gán**, đơn đang xử lý ở **Trang chủ** và
-đơn đã kết thúc ở **Lịch sử đơn hàng**. Cổng Admin gửi đề nghị thủ công cùng
+Cổng Driver có đề nghị ở **Đơn mới**, đơn đang xử lý ở **Trang chủ** và
+đơn đã kết thúc ở **Lịch sử**. Cổng Admin gửi đề nghị thủ công cùng
 luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
 Driver có 30 giây theo giờ máy chủ để nhận hoặc từ chối. Lịch sử phân biệt
 **Đã từ chối** và **Hết thời gian phản hồi**.
@@ -209,7 +215,7 @@ Chưa áp dụng migration 005 hoặc nghiệm thu trên Cloud.
 
 ## Ảnh đại diện Driver — 04/12/2026
 
-Mở **Hồ sơ** → **Đổi ảnh đại diện** để chọn ảnh JPG, PNG
+Mở **Cài đặt** → **Đổi ảnh đại diện** để chọn ảnh JPG, PNG
 hoặc WebP tối đa 2 MiB. Ảnh lưu riêng theo tài xế, hiển thị ngay sau khi lưu
 và sau khi tải lại. Khi chưa tải ảnh lên, ứng dụng dùng ảnh hồ sơ Firebase hoặc
 chữ cái theo tài khoản. Đạt local `npm run check`, 3 ca API ảnh qua Nest/PGlite
@@ -629,4 +635,4 @@ toàn repo đạt ngày 18/11 trên `c344f50` đã tích hợp `develop@ef93b55`
 
 ## Nâng cấp điều phối tự động — 04/12/2026
 
-Backend/Admin dùng luồng đề nghị → quyết định → phân công, hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có nút tự gán trên toolbar. Driver chọn chế độ trong **Hồ sơ** và bật GPS từ thanh điều hướng. Đợt Backend/Admin đạt local `npm run check` với 1.593 test, 137 ca môi trường riêng bỏ qua, tích hợp Nest/PGlite 22/22 và kiểm Chrome với fixture ở 390, 768 và 1440 px. Chưa nghiệm thu Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).
+Backend/Admin dùng luồng đề nghị → quyết định → phân công, hỗ trợ AUTO, CONFIRM, PAUSED và chia sẻ vị trí độc lập. Admin có nút tự gán trên toolbar. Driver chọn chế độ trong **Cài đặt** và bật GPS từ thanh điều hướng. Đợt Backend/Admin đạt local `npm run check` với 1.593 test, 137 ca môi trường riêng bỏ qua, tích hợp Nest/PGlite 22/22 và kiểm Chrome với fixture ở 390, 768 và 1440 px. Chưa nghiệm thu Cloud. [Hợp đồng và bàn giao](features/auto-dispatch.md) · [ảnh nghiệm thu](evidence/auto-dispatch/README.md).

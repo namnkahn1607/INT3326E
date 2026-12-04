@@ -1,5 +1,13 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Rút gọn điều hướng tài xế, 04/12
+
+- Đổi nhãn và tiêu đề thành **Lịch sử**, **Đơn mới** và **Cài đặt**. Bỏ tiêu
+  đề phụ **Đề nghị phân công** trên danh sách đơn chờ phản hồi.
+- Đã kiểm 6 kịch bản Edge local với Auth/API giả lập ở 320–1440 px, gồm
+  điều hướng, vuốt và thông báo đơn mới. Đạt 48 test Driver và
+  `npm run check` local (1.969 đạt, 137 bỏ qua theo môi trường).
+
 ## Chuyển chế độ nhận đơn vào Hồ sơ tài xế, 04/12
 
 - Gom ba chế độ thành một thẻ trong **Hồ sơ**. Mục **Đơn được gán** tiếp tục

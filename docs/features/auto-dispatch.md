@@ -88,7 +88,7 @@ POST  /v1/driver/dispatch-availability/offers/:offerId/response
   chỉ ngừng phát rồi chờ 30 giây. Nếu mất mạng, server chỉ biết qua lease/GPS
   hết hạn; không cam kết loại ngay trước khi server nhận thông tin.
 - Driver chọn **Tự động**, **Xác nhận** hoặc **Tạm dừng** trong
-  **Hồ sơ → Chế độ nhận đơn**. Nút chia sẻ GPS dùng được cả khi chưa có đơn. Cổng
+  **Cài đặt → Chế độ nhận đơn**. Nút chia sẻ GPS dùng được cả khi chưa có đơn. Cổng
   duy trì lease khi tài xế chuyển mục nếu đang bật GPS và tham gia điều phối.
 - CONFIRM cần đọc đề nghị, hiển thị expiresAt từ server, gọi response theo lựa
   chọn. 409 thì đọc lại; không tự nhận/đổi tài xế. Driver khác đoán ID nhận 404.

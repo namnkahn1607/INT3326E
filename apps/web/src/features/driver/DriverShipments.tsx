@@ -25,7 +25,7 @@ export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
       {welcomeName && <DriverGreeting name={welcomeName} />}
       <h1 id="driver-shipments-title" className="driver-page-heading">Đơn đang xử lý</h1>
     </header>}
-    {view === 'history' && <h1 className="driver-page-heading">Lịch sử đơn hàng</h1>}
+    {view === 'history' && <h1 className="driver-page-heading">Lịch sử</h1>}
     <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber} />
   </>
 }
@@ -150,9 +150,9 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
       </p>}
     </div>
     <section className="driver-orders driver-orders--home" aria-labelledby="driver-shipments-title">
-      {view !== 'active' && <div className="driver-panel-title driver-orders-title">
+      {view === 'history' && <div className="driver-panel-title driver-orders-title">
         <span className="driver-glyph"><Icon name="box" /></span>
-        <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : 'Đơn và lượt gán'}</h2>
+        <h2 id="driver-shipments-title">Đơn và lượt gán</h2>
       </div>}
       {view !== 'pending' && <>
       {view === 'history' && <h3>Đơn đã kết thúc</h3>}

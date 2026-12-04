@@ -86,7 +86,7 @@ export function DriverProfile({ user, dispatchModes }: { user: UserProfile; disp
   }
 
   return <div className="driver-dashboard driver-profile-page">
-    <h1 className="driver-page-heading">Hồ sơ</h1>
+    <h1 className="driver-page-heading">Cài đặt</h1>
     {dispatchModes}
     <section id="driver-profile" className="driver-profile" aria-label="Tài khoản tài xế">
       <div className="driver-panel driver-profile-summary">

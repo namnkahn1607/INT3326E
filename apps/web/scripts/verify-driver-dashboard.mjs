@@ -49,7 +49,7 @@ async function check(name, run) {
 function driverTab(page, name) { return page.getByRole('navigation', { name: 'Cổng tài xế' }).getByRole('link', { name, exact: true }) }
 
 async function clickAction(page, action) {
-  if (action === 'Đăng xuất') await driverTab(page, 'Hồ sơ').click()
+  if (action === 'Đăng xuất') await driverTab(page, 'Cài đặt').click()
   await page.getByRole(action === 'Rời trang thử' ? 'link' : 'button', { name: action, exact: true }).click()
 }
 
@@ -300,7 +300,7 @@ try {
         await page.getByRole('region', { name: 'Đơn đang xử lý' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         const nav = page.getByRole('navigation', { name: 'Cổng tài xế' })
         const links = nav.getByRole('link')
-        assert.deepEqual(await links.allTextContents(), ['Lịch sử đơn hàng', 'Đơn được gán', 'Trang chủ', 'Hồ sơ'])
+        assert.deepEqual(await links.allTextContents(), ['Lịch sử', 'Đơn mới', 'Trang chủ', 'Cài đặt'])
         assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
         await noOverflow(page)
         const gps = page.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
@@ -336,7 +336,7 @@ try {
         assert.equal(await gps.getAttribute('aria-pressed'), 'false')
         assert.equal(await gps.isDisabled(), false)
         await page.screenshot({ path: path.join(output, `navigation-${width}.png`) })
-        await driverTab(page, 'Hồ sơ').click()
+        await driverTab(page, 'Cài đặt').click()
         const choices = page.locator('.driver-profile-page').getByRole('group', { name: 'Chế độ nhận đơn' })
         await choices.getByRole('button', { name: 'Tạm dừng', pressed: true }).waitFor()
         const bounds = await choices.getByRole('button').evaluateAll(buttons =>
@@ -371,15 +371,18 @@ try {
       }
       await page.waitForLoadState('networkidle')
       await swipeFromHeading('Đơn đang xử lý', -1)
-      await swipeFromHeading('Hồ sơ', 1)
+      await swipeFromHeading('Cài đặt', 1)
       await swipeFromHeading('Đơn đang xử lý', 1)
-      await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
+      await page.getByRole('heading', { name: 'Đơn mới', exact: true }).waitFor()
+      const newOrders = page.getByRole('region', { name: 'Đơn mới', exact: true })
+      await newOrders.waitFor()
+      assert.equal(await newOrders.getByRole('heading', { name: 'Đề nghị phân công' }).count(), 0)
       const pendingStats = page.getByRole('region', { name: 'Thống kê đơn chờ phản hồi' })
       assert.equal(await pendingStats.locator('.driver-stat-value').textContent(), '0')
       assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'empty')
       const modes = page.getByRole('group', { name: 'Chế độ nhận đơn' })
       assert.equal(await modes.count(), 0)
-      await driverTab(page, 'Hồ sơ').click()
+      await driverTab(page, 'Cài đặt').click()
       await modes.waitFor()
       assert.equal(await modes.getByRole('button').count(), 3)
       const confirm = modes.getByRole('button', { name: 'Xác nhận' })
@@ -392,18 +395,18 @@ try {
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'CONFIRM', sharingLocation: true }))
       await modes.getByRole('button', { name: 'Tự động' }).click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'AUTO', sharingLocation: true }))
-      await driverTab(page, 'Đơn được gán').click()
-      await swipeFromHeading('Đơn được gán', 1)
-      await page.getByRole('heading', { name: 'Lịch sử đơn hàng' }).waitFor()
-      assert.equal(await driverTab(page, 'Lịch sử đơn hàng').getAttribute('aria-current'), 'page')
+      await driverTab(page, 'Đơn mới').click()
+      await swipeFromHeading('Đơn mới', 1)
+      await page.getByRole('heading', { name: 'Lịch sử' }).waitFor()
+      assert.equal(await driverTab(page, 'Lịch sử').getAttribute('aria-current'), 'page')
       assert.equal(await modes.count(), 0)
       const beforeRenewal = availabilityUpdates.length
       await page.clock.runFor(16000)
       await eventually(() => assert.ok(availabilityUpdates.length > beforeRenewal))
       assert.deepEqual(availabilityUpdates.at(-1), { mode: 'AUTO', sharingLocation: true })
-      await swipeFromHeading('Lịch sử đơn hàng', -1)
-      await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
-      await driverTab(page, 'Hồ sơ').click()
+      await swipeFromHeading('Lịch sử', -1)
+      await page.getByRole('heading', { name: 'Đơn mới', exact: true }).waitFor()
+      await driverTab(page, 'Cài đặt').click()
       await modes.getByRole('button', { name: 'Tự động', pressed: true }).waitFor()
       await modes.getByRole('button', { name: 'Tạm dừng' }).click()
       await eventually(() => assert.deepEqual(availabilityUpdates.at(-1), { mode: 'PAUSED', sharingLocation: true }))
@@ -421,7 +424,7 @@ try {
   await check('driver avatar follows the account and falls back when the photo is unavailable', async () => {
     const { page, context } = await reviewPage({ query: '?photo=valid' })
     try {
-      await driverTab(page, 'Hồ sơ').click()
+      await driverTab(page, 'Cài đặt').click()
       const profile = page.locator('#driver-profile')
       const photo = profile.locator('.driver-profile-photo')
       await eventually(async () => assert.equal(await photo.locator('img').evaluate(img => img.naturalWidth), 1))
@@ -432,14 +435,14 @@ try {
       await page.getByRole('button', { name: 'Đăng xuất', exact: true }).click()
       await contains(page, 'Đăng nhập thử')
       await page.goto(`${origin}/.vitest/driver-dashboard-review/index.html?photo=missing`)
-      await driverTab(page, 'Hồ sơ').click()
+      await driverTab(page, 'Cài đặt').click()
       await eventually(async () => assert.equal(await photo.innerText(), 'DR'))
     } finally { await context.close() }
   })
   await check('Profile replaces the Driver avatar and displays the stored photo after reload at 320px', async () => {
     const { page, context } = await reviewPage({ width: 320, height: 640 })
     try {
-      await driverTab(page, 'Hồ sơ').press('Enter')
+      await driverTab(page, 'Cài đặt').press('Enter')
       const profile = page.locator('#driver-profile')
       const change = profile.getByRole('button', { name: 'Đổi ảnh đại diện' })
       const choose = async (file) => {
@@ -455,7 +458,7 @@ try {
       await noOverflow(page)
       await page.screenshot({ path: path.join(output, 'driver-profile-320.png') })
       await page.reload()
-      await driverTab(page, 'Hồ sơ').click()
+      await driverTab(page, 'Cài đặt').click()
       await displayed()
     } finally { await context.close() }
   })
@@ -464,7 +467,7 @@ try {
     await check(`Profile security dialogs fit the viewport and restore focus at ${width}px`, async () => {
       const { page, context } = await reviewPage({ width, height: width === 320 ? 640 : 900 })
       try {
-        await driverTab(page, 'Hồ sơ').click()
+        await driverTab(page, 'Cài đặt').click()
         const security = page.getByRole('region', { name: 'Bảo mật tài khoản' })
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `driver-profile-security-${width}.png`) })
@@ -503,7 +506,7 @@ try {
         trackingNumber: shipmentFixture.trackingNumber, pickupAddress: shipmentFixture.pickupAddress, dropoffAddress: shipmentFixture.dropoffAddress,
         status: 'PENDING', resolvedAt: null, serverNow: new Date().toISOString(), expiresAt: new Date(Date.now() + 30_000).toISOString() }
       const notice = page.getByRole('list', { name: 'Đơn mới được phân công' })
-      const assignedTab = driverTab(page, 'Đơn được gán')
+      const assignedTab = driverTab(page, 'Đơn mới')
       const badge = assignedTab.locator('.driver-navigation-badge')
       await page.waitForLoadState('networkidle')
       assert.equal(await notice.count(), 0)
@@ -849,7 +852,7 @@ try {
         await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `shipments-${width}.png`), fullPage: true })
-        const historyTab = driverTab(page, 'Lịch sử đơn hàng')
+        const historyTab = driverTab(page, 'Lịch sử')
         await historyTab.click()
         assert.equal(await historyTab.getAttribute('aria-current'), 'page')
         const completedCard = card.filter({ has: page.getByRole('heading', { name: completed.trackingNumber }) })

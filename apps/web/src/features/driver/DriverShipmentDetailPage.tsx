@@ -155,7 +155,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   return <div className="driver-dashboard driver-detail-layout">
     <div className="driver-detail-topbar">
       <Link className="driver-back" to={fromHistory ? '/driver?view=history' : '/driver'}>
-        <span aria-hidden="true">←</span> {fromHistory ? 'Về lịch sử đơn hàng' : 'Về trang chủ'}
+        <span aria-hidden="true">←</span> {fromHistory ? 'Về lịch sử' : 'Về trang chủ'}
       </Link>
       <button ref={refreshButton} type="button" className="btn btn-outline driver-detail-refresh" disabled={busy || phase === 'review'}
         aria-label="Đọc lại thông tin đơn" title="Đọc lại thông tin đơn" onClick={() => void readLatest()}>

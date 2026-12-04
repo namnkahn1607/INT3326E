@@ -120,12 +120,13 @@ describe('Driver assigned shipments (mock API)', () => {
     })
 
     expect([...node.querySelectorAll('.driver-navigation a')].map(link => link.textContent))
-      .toEqual(['Lịch sử đơn hàng', 'Đơn được gán', 'Trang chủ', 'Hồ sơ'])
+      .toEqual(['Lịch sử', 'Đơn mới', 'Trang chủ', 'Cài đặt'])
     expect(currentTab()).toBe('/driver')
     await swipeLeft(map)
     expect(currentTab()).toBe('/driver')
     await swipeLeft(content)
     expect(currentTab()).toBe('/driver?view=profile')
+    expect(node.querySelector('main h1')?.textContent).toBe('Cài đặt')
   })
 
   it('updates the greeting and active shipments when the driver returns', async () => {
@@ -356,9 +357,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(historyCard.textContent).toContain('Hạn giao...')
     vi.mocked(getShipmentById).mockResolvedValue(delivered)
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-shipment-list a')!.click())
-    expect(node.querySelector('.driver-back')?.textContent).toContain('Về lịch sử đơn hàng')
+    expect(node.querySelector('.driver-back')?.textContent).toContain('Về lịch sử')
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
-    expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử đơn hàng')
+    expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử')
     expect(node.querySelector('.driver-navigation [aria-current="page"]')?.getAttribute('href')).toBe('/driver?view=history')
   })
   it('retries the whole active result when a later API page fails', async () => {
@@ -419,6 +420,12 @@ describe('Driver assigned shipments (mock API)', () => {
     const pending = deferred<{ data: DriverAssignment[]; nextCursor: string | null }>()
     read.mockReturnValue(pending.promise)
     await mount('/driver?view=pending', driver, true)
+
+    const heading = node.querySelector('main h1')
+    const orders = node.querySelector('.driver-orders')
+    expect(heading?.textContent).toBe('Đơn mới')
+    expect(orders?.getAttribute('aria-labelledby')).toBe(heading?.id)
+    expect(orders?.querySelector('h2')).toBeNull()
 
     const stats = () => node.querySelector<HTMLElement>('.driver-pending-stats .driver-pending-card')
     expect(stats()?.getAttribute('data-state')).toBe('loading')

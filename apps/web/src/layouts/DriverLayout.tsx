@@ -15,10 +15,10 @@ import '../features/driver/driver.css'
 
 const homeTab = { view: 'active', label: 'Trang chủ', icon: 'home', to: '/driver' } as const
 const tabs = [
-  { view: 'history', label: 'Lịch sử đơn hàng', icon: 'clock', to: '/driver?view=history' },
-  { view: 'pending', label: 'Đơn được gán', icon: 'box', to: '/driver?view=pending' },
+  { view: 'history', label: 'Lịch sử', icon: 'clock', to: '/driver?view=history' },
+  { view: 'pending', label: 'Đơn mới', icon: 'box', to: '/driver?view=pending' },
   homeTab,
-  { view: 'profile', label: 'Hồ sơ', icon: 'user', to: '/driver?view=profile' },
+  { view: 'profile', label: 'Cài đặt', icon: 'user', to: '/driver?view=profile' },
 ] as const
 
 export function DriverLayout() {
@@ -99,7 +99,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
       onTouchStart={startSwipe} onTouchEnd={endSwipe} onTouchCancel={() => { touch.current = null }}>
       {gps?.gpsFeedback}
       {user?.role === 'DRIVER' && <DriverAssignmentNotice notices={notices} dismiss={dismiss} />}
-      {pending && <h1 className="driver-page-heading driver-assigned-heading">Đơn được gán</h1>}
+      {pending && <h1 id="driver-shipments-title" className="driver-page-heading driver-assigned-heading">{tab.label}</h1>}
       {pending && <DriverPendingStats count={pendingStatCount} />}
       {isOverview && view === 'profile' && user
         ? <DriverProfile key={user.id} user={user}
