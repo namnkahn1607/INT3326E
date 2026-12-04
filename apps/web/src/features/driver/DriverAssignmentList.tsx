@@ -59,6 +59,7 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
           <div><dt>Lấy hàng</dt><dd>{assignment.pickupAddress}</dd></div>
           <div><dt>Giao hàng</dt><dd>{assignment.dropoffAddress}</dd></div>
         </dl>
+        <ShipmentPriceDetails key={assignment.offerId} shipmentId={assignment.shipmentId} />
         <DriverAssignmentActions assignment={assignment} onResolved={decision => {
           setPage(current => current && { ...current, data: current.data.filter(item => item.offerId !== assignment.offerId) })
           setNotice(decision === 'ACCEPTED' ? 'Đã chấp nhận đơn. Xem trong Đơn đang xử lý.'
@@ -76,3 +77,4 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
     </nav>}
   </>
 }
+import { ShipmentPriceDetails } from '../../components/shipment/ShipmentPriceDetails'

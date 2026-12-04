@@ -92,7 +92,7 @@ export async function getShipmentById(id: string, signal?: AbortSignal): Promise
   return { ...parsed, statusHistory: value.statusHistory.map(event => history(event, id)) }
 }
 
-export async function createShipment(payload: CreateShipmentPayload, idempotencyKey: string, signal?: AbortSignal): Promise<ShipmentResponse> {
+export async function createShipment(payload: CreateShipmentPayload | { quoteId: string }, idempotencyKey: string, signal?: AbortSignal): Promise<ShipmentResponse> {
   const value = await apiClient<unknown>('/shipments', { method: 'POST', body: JSON.stringify(payload),
     headers: { 'Idempotency-Key': idempotencyKey }, signal, expectedStatus: 201 })
   const result = shipment(value)

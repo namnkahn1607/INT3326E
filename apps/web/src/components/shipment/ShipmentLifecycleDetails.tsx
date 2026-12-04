@@ -2,6 +2,7 @@ import type { ShipmentDetail, ShipmentResponse, StatusEventResponse } from '../.
 import { SHIPMENT_STATUS_MAP } from '../../types/shipment'
 import { formatDateTime } from '../../utils'
 import './shipment-lifecycle.css'
+import { ShipmentPriceDetails } from './ShipmentPriceDetails'
 
 const roles = { CUSTOMER: 'Khách hàng', DRIVER: 'Tài xế', ADMIN: 'Quản trị viên' }
 const actions: Record<StatusEventResponse['action'], string> = {
@@ -11,6 +12,7 @@ const actions: Record<StatusEventResponse['action'], string> = {
 
 export function ShipmentLifecycleDetails({ shipment, showAccountIds = true }: { shipment: ShipmentResponse | ShipmentDetail; showAccountIds?: boolean }) {
   return <section className="shipment-lifecycle" aria-label="Diễn biến đơn hàng">
+    <ShipmentPriceDetails key={shipment.id} shipmentId={shipment.id} />
     {shipment.status === 'DELIVERY_FAILED' && <dl className="shipment-outcome">
       <div><dt>Lý do giao thất bại</dt><dd>{shipment.failureReason}</dd></div>
       <div><dt>Người ghi nhận</dt><dd>{shipment.failedByRole && roles[shipment.failedByRole]}{showAccountIds && <> · {shipment.failedByUserId}</>}</dd></div>
