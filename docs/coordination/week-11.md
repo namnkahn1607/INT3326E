@@ -9,6 +9,9 @@
   `npm run check` local (1.969 đạt, 137 bỏ qua theo môi trường).
 - Đổi biểu tượng tab **Cài đặt** thành bánh răng. Đạt 4 kịch bản điều hướng
   Edge local với Auth/API giả lập ở 320, 375, 390 và 1440 px.
+- Đưa ô tìm kiếm **Đơn mới** về cùng khoảng cách 20 px với **Trang chủ** và
+  bỏ tiêu đề phụ **Đơn và lượt gán** trong **Lịch sử**. Đã kiểm cả hai thay
+  đổi ở bốn kích thước trên bằng Edge local với Auth/API giả lập.
 
 ## Chuyển chế độ nhận đơn vào Hồ sơ tài xế, 04/12
 

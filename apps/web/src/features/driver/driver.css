@@ -15,6 +15,7 @@
   --driver-danger-bg: #fff1f2;
   --driver-shadow: #18132708;
   --driver-gutter: clamp(16px, 3vw, 40px);
+  --driver-dashboard-gap: 20px;
   --ui-muted: var(--driver-muted);
   --ui-line: var(--driver-line);
   min-height: 100svh;
@@ -453,7 +454,7 @@
 .driver-assignment-notice p { margin: 0; font-weight: 650; }
 .driver-assignment-notice ul { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 4px 0 8px; padding: 0; }
 .driver-assignment-notice a { display: inline-block; padding-block: 10px; color: var(--driver-accent); font-weight: 650; text-decoration: underline; }
-.driver-dashboard { display: grid; gap: 20px; padding: var(--driver-gutter); }
+.driver-dashboard { display: grid; gap: var(--driver-dashboard-gap); padding: var(--driver-gutter); }
 .driver-overview { align-items: start; }
 .driver-overview-header { display: grid; gap: 4px; }
 .driver-greeting { margin: 0; color: var(--driver-muted); font-size: .95rem; font-weight: 550; overflow-wrap: anywhere; }
@@ -512,8 +513,9 @@ button.driver-stat-card:hover {
   box-shadow: 0 0 0 1px var(--stat-color), 0 8px 24px #1813270d;
 }
 .driver-pending-stats {
-  margin: 0 var(--driver-gutter) 20px;
+  margin: 0 var(--driver-gutter);
 }
+.driver-pending-stats + .driver-overview { padding-block-start: var(--driver-dashboard-gap); }
 .driver-pending-card {
   grid-template-areas:
     'icon label metric'
@@ -690,7 +692,7 @@ button.driver-stat-card:hover {
 .driver-panel-title h2 { font-size: 1.25rem; line-height: 1.3; letter-spacing: -.025em; }
 .driver-panel p { line-height: 1.55; }
 .driver-panel h3 { font-size: 1rem; }
-.driver-orders > h3 { margin-block: 14px 8px; }
+.driver-orders > h2 { margin-block: 14px 8px; font-size: 1.17em; }
 .driver-note { margin-top: 10px; color: var(--driver-muted); font-size: .875rem; }
 .driver-emitter { margin-top: 18px; }
 .driver-gps-source { display: grid; gap: 7px; margin: 16px 0 8px; }
@@ -858,7 +860,6 @@ button.driver-stat-card:hover {
 }
 
 .driver-orders--home { min-width: 0; }
-.driver-orders-title { margin-bottom: 10px; }
 .driver-orders--home .driver-list-message {
   border-radius: 14px;
   background: var(--driver-surface);

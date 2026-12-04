@@ -75,11 +75,14 @@ ngoài cùng bên trái ở thanh điều hướng điện thoại, theo sau là
 mở mặc định. Tab **Cài đặt** dùng biểu tượng bánh răng, đã kiểm trên Edge local
 với Auth/API giả lập ở 320, 375, 390 và 1440 px. Trang Cài đặt dùng hai cột trên
 desktop, gộp thành một cột ở 960 px trở xuống. Trang có thông tin tài khoản,
-phiên đăng nhập và ảnh đại diện. Khi bật
-`DRIVER_TRUST_ENABLED=true` thì hiện **Duyệt ảnh đại diện**. Cảnh báo GPS hiển
-thị trong banner riêng.
+phiên đăng nhập và ảnh đại diện. Khi bật `DRIVER_TRUST_ENABLED=true` thì hiện
+**Duyệt ảnh đại diện**. Cảnh báo GPS hiển thị trong banner riêng.
 
 Tab **Đơn mới** dùng tiêu đề trang để đặt tên cho danh sách chờ phản hồi.
+Ô tìm kiếm cách thẻ **Chờ phản hồi** 20 px như ở **Trang chủ**. Tab **Lịch sử**
+hiển thị hai nhóm **Đơn đã kết thúc** và **Lượt gán đã kết thúc** dưới bộ lọc.
+Đã kiểm bố cục này trên Edge local với Auth/API giả lập ở 320–1440 px.
+
 Đã kiểm các nhãn, bố cục, thao tác vuốt và thông báo đơn mới qua 6 kịch bản
 Edge local với Auth/API giả lập ở 320–1440 px. Đạt 48 test local cho danh sách
 đơn và cài đặt. `npm run check` đạt 1.969 test, bỏ qua 137 ca cần môi trường riêng.

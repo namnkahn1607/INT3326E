@@ -349,8 +349,12 @@ describe('Driver assigned shipments (mock API)', () => {
     })
     expect(getShipments).toHaveBeenCalledWith({ status: 'DELIVERED', cursor: undefined, limit: 20, driverView: 'history' }, expect.any(AbortSignal))
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
-    expect(node.querySelector('.driver-orders')?.classList.contains('driver-panel')).toBe(false)
-    const historyCard = node.querySelector('.driver-shipment-list > li')!
+    const historyOrders = node.querySelector('.driver-orders')!
+    expect(historyOrders.classList.contains('driver-panel')).toBe(false)
+    expect(historyOrders.getAttribute('aria-labelledby')).toBe(node.querySelector('main h1')?.id)
+    expect([...historyOrders.querySelectorAll('h2')].map(heading => heading.textContent))
+      .toEqual(['Đơn đã kết thúc', 'Lượt gán đã kết thúc'])
+    const historyCard = historyOrders.querySelector('.driver-shipment-list > li')!
     expect(historyCard.getAttribute('data-tone')).toBe('history')
     expect(historyCard.textContent).toContain(delivered.trackingNumber)
     expect([...historyCard.children].map(child => child.className)).toEqual(['driver-home-card-head', 'driver-home-card-body'])
