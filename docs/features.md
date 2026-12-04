@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Đơn đang xử lý trên cổng Driver — 04/12/2026
+
+Trang chủ gộp **Việc hôm nay** và danh sách đơn vào **Đơn đang xử lý**, với
+tìm kiếm, lọc trạng thái và phân trang. Đơn đang giao đứng trước đơn chờ lấy,
+với hạn giao sớm ở đầu mỗi nhóm. Trang chủ và **Lịch sử đơn hàng** dùng chung
+bố cục thẻ. Thẻ hiển thị `...` cho giá trị trống và rút gọn địa chỉ dài.
+`npm run check` đạt local với 1.915 test, 137 ca cần môi trường riêng được
+bỏ qua. Kiểm riêng đạt 100/100 test Driver, 26/26 ca tích hợp Nest/PGlite và
+65/65 kịch bản Edge với Auth/API giả lập. Chưa nghiệm thu trên Cloud.
+[Hướng dẫn sử dụng](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
+
 ## Điều hướng cổng Driver — 04/12/2026
 
 Driver dùng thanh bên trái trên desktop và thanh đáy trên điện thoại. Có thể
@@ -445,7 +456,7 @@ quá hạn từ API. Đạt local với `npm run check` (1.357 test đạt, 137 
 bỏ qua), 17/17 ca tích hợp Nest/PGlite với Firebase giả lập và 53/53 kịch
 bản Edge với Auth/API giả lập ở 320/390/1440 px.
 Còn kiểm trên Firebase Hosting và điện thoại thật.
-[Hành vi](features/driver-shipments-handoff.md#việc-hôm-nay).
+[Hành vi hiện tại](features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
 UI02 ngày 03/12/2026: thanh đầu trang Driver dùng biểu tượng cho Đơn hàng,
 GPS, đổi giao diện và đăng xuất. Bộ chọn đánh dấu chế độ hiện tại và lưu

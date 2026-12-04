@@ -1,25 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
+import { getShipments, isTrackingNumber, type ShipmentQuery } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
-import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
-import { characterCount } from '../../utils'
+import type { ShipmentResponse } from '../../types/shipment-api'
+import { characterCount, formatDateTime } from '../../utils'
 import { DriverGreeting } from './DriverGreeting'
-import { useDriverToday, type DriverTodayState } from './useDriverToday'
 import { DriverAssignmentList } from './DriverAssignmentList'
-import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
+
+const pageSize = 20
 
 export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   const [params] = useSearchParams()
   const view = params.get('view') === 'pending' ? 'pending' : params.get('view') === 'history' ? 'history' : 'active'
   const trackingNumber = params.get('trackingNumber')
   const initialTrackingNumber = view === 'pending' && isTrackingNumber(trackingNumber) ? trackingNumber : ''
-  const [todayRevision, setTodayRevision] = useState(0)
-  const today = useDriverToday(todayRevision, view === 'active')
   return <>
     {welcomeName && view === 'active' && <DriverGreeting name={welcomeName} />}
     {view === 'history' && <>
@@ -29,15 +27,14 @@ export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
     <section className="driver-panel driver-orders" aria-labelledby="driver-shipments-title">
     <div className="driver-panel-title">
       <span className="driver-glyph"><Icon name="box" /></span>
-      <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : view === 'history' ? 'Đơn và lượt gán' : 'Đơn hàng'}</h2>
+      <h2 id="driver-shipments-title">{view === 'pending' ? 'Đề nghị phân công' : view === 'history' ? 'Đơn và lượt gán' : 'Đơn đang xử lý'}</h2>
     </div>
-    <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber}
-      today={today} refreshToday={() => setTodayRevision(value => value + 1)} />
+    <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber} />
   </section></>
 }
 
-function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }: {
-  view: 'active' | 'pending' | 'history'; initialTrackingNumber: string; today: DriverTodayState; refreshToday: () => void
+function DriverShipmentView({ view, initialTrackingNumber }: {
+  view: 'active' | 'pending' | 'history'; initialTrackingNumber: string
 }) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
   const [searchDraft, setSearchDraft] = useState(initialTrackingNumber)
@@ -60,11 +57,9 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
     setSearchTooLong(false)
     setCursors([undefined])
     setReload(previous => previous + 1)
-    refreshToday()
   }
 
   return <>
-    {view === 'active' && <DriverToday {...today} />}
     <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
       event.preventDefault()
       applySearch(searchDraft)
@@ -100,11 +95,11 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
         {(view === 'active' ? ['ASSIGNED', 'PICKED_UP'] as const : ['DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
           <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
       </select>
-      <button type="button" className="btn btn-outline" onClick={() => { setReload(value => value + 1); refreshToday() }}>Làm mới danh sách</button>
+      <button type="button" className="btn btn-outline" onClick={() => setReload(value => value + 1)}>Làm mới danh sách</button>
     </div>
     <DriverShipmentList key={status + ':' + search + ':' + cursor + ':' + reload} status={status || undefined}
       view={view} search={search || undefined} cursor={cursor}
-      pageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
+      historyPageNumber={cursors.length} onPrevious={() => setCursors(values => values.slice(0, -1))}
       onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
     </>}
     {view !== 'active' && (!search || isTrackingNumber(search.toUpperCase())) && <>
@@ -114,20 +109,61 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
   </>
 }
 
-function ShipmentStops({ shipment }: { shipment: ShipmentResponse }) {
-  return <dl className="driver-stops">
-    <div><dt>Lấy hàng</dt><dd>{shipment.pickupAddress}</dd></div>
-    <div><dt>Giao hàng</dt><dd>{shipment.dropoffAddress}</dd></div>
-  </dl>
+function shipmentDeadline(shipment: ShipmentResponse) {
+  return shipment.expectedDeliveryAt ? Date.parse(shipment.expectedDeliveryAt) : Number.MAX_SAFE_INTEGER
 }
 
-function DriverShipmentList({ view, status, search, cursor, pageNumber, onPrevious, onNext, onRetry }: {
+async function readActiveShipments(query: ShipmentQuery, signal: AbortSignal) {
+  const shipments = new Map<string, ShipmentResponse>()
+  let cursor: string | undefined
+  do {
+    const page = await getShipments({ ...query, cursor, limit: 100 }, signal)
+    signal.throwIfAborted()
+    for (const shipment of page.data) {
+      if (shipment.status === 'ASSIGNED' || shipment.status === 'PICKED_UP') shipments.set(shipment.id, shipment)
+    }
+    cursor = page.pagination.nextCursor ?? undefined
+  } while (cursor)
+  // The API paginates by creation time, so deadline priority requires all matching active pages.
+  return [...shipments.values()].sort((a, b) => Number(b.status === 'PICKED_UP') - Number(a.status === 'PICKED_UP') ||
+    shipmentDeadline(a) - shipmentDeadline(b))
+}
+
+function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {
+  const pickupAddress = shipment.pickupAddress?.trim() || '...'
+  const dropoffAddress = shipment.dropoffAddress?.trim() || '...'
+  const recipientName = shipment.recipientName?.trim() || '...'
+  const action = fromHistory ? 'Xem đơn' : shipment.status === 'PICKED_UP' ? 'Tiếp tục giao' : 'Xem đơn lấy hàng'
+  return <li>
+    <div className="driver-card-heading">
+      <h3 translate="no">{shipment.trackingNumber}</h3><StatusBadge status={shipment.status} />
+    </div>
+    <dl className="driver-stops">
+      <div><dt>Lấy hàng</dt><dd className="driver-card-address" title={pickupAddress}>{pickupAddress}</dd></div>
+      <div><dt>Giao hàng</dt><dd className="driver-card-address" title={dropoffAddress}>{dropoffAddress}</dd></div>
+    </dl>
+    <div className="driver-card-foot">
+      <div className="driver-card-details">
+        <p className="driver-card-recipient" title={recipientName}><strong>Người nhận:</strong> {recipientName}</p>
+        <p><strong>Hạn giao:</strong> {shipment.expectedDeliveryAt
+          ? <time dateTime={shipment.expectedDeliveryAt}>{formatDateTime(shipment.expectedDeliveryAt)}</time>
+          : '...'}{shipment.isLate && <span className="driver-card-late">Quá hạn</span>}</p>
+      </div>
+      <Link className="btn btn-outline" to={'/driver/shipments/' + shipment.id} state={{ fromHistory }}
+        aria-label={action + ' ' + shipment.trackingNumber}>{action}</Link>
+    </div>
+  </li>
+}
+
+function DriverShipmentList({ view, status, search, cursor, historyPageNumber, onPrevious, onNext, onRetry }: {
   view: 'active' | 'history'
-  status?: ShipmentStatus; search?: string; cursor?: string; pageNumber: number
+  status?: ShipmentStatus; search?: string; cursor?: string; historyPageNumber: number
   onPrevious: () => void; onNext: (cursor: string) => void; onRetry: () => void
 }) {
-  const [page, setPage] = useState<ShipmentPage | null>(null)
+  const [result, setResult] = useState<{ data: ShipmentResponse[]; nextCursor: string | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [activePageNumber, setActivePageNumber] = useState(1)
+  const active = view === 'active'
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
@@ -136,11 +172,18 @@ function DriverShipmentList({ view, status, search, cursor, pageNumber, onPrevio
       if (reading) return
       reading = true
       try {
-        const value = await getShipments({ status, cursor, limit: 20, driverView: view, ...(search ? { search } : {}) }, signal)
-        if (!signal.aborted) {
-          setPage(value)
-          setError(null)
+        const query = { status, driverView: view, ...(search ? { search } : {}) }
+        if (view === 'active') {
+          const data = await readActiveShipments(query, signal)
+          if (signal.aborted) return
+          setResult({ data, nextCursor: null })
+          setActivePageNumber(current => Math.min(current, Math.max(1, Math.ceil(data.length / pageSize))))
+        } else {
+          const page = await getShipments({ ...query, cursor, limit: pageSize }, signal)
+          if (signal.aborted) return
+          setResult({ data: page.data, nextCursor: page.pagination.nextCursor })
         }
+        setError(null)
       } catch (cause) {
         if (!signal.aborted) setError(driverShipmentError(cause))
       } finally {
@@ -154,28 +197,27 @@ function DriverShipmentList({ view, status, search, cursor, pageNumber, onPrevio
 
   if (error) return <div className="driver-list-message" role="alert"><p>{error}</p>
     <button type="button" className="btn btn-outline" onClick={onRetry}>Thử tải lại danh sách</button></div>
-  if (!page) return <p className="driver-list-message" role="status">Đang tải đơn được phân công…</p>
+  if (!result) return <p className="driver-list-message" role="status">Đang tải đơn được phân công…</p>
+  const pageNumber = active ? activePageNumber : historyPageNumber
+  const end = pageNumber * pageSize
+  const shipments = active ? result.data.slice(end - pageSize, end) : result.data
+  const hasNext = active ? end < result.data.length : result.nextCursor !== null
   const emptyMessage = search ? 'Không tìm thấy đơn khớp với từ khóa' + (status ? ' và trạng thái đã chọn.' : '.')
     : status ? 'Không có đơn phù hợp trạng thái đã chọn.' : 'Chưa có đơn trên trang này.'
   return <>
-    {(!search || page.data.length > 0) && <p className="driver-list-count" role="status">{page.data.length} đơn trên trang {pageNumber}.</p>}
-    {page.data.length === 0 ? <p className="driver-list-message" role={search ? 'status' : undefined}>{emptyMessage}</p> :
-      <ul className="driver-shipment-list">{page.data.map(item => <li key={item.id}>
-        <div className="driver-card-heading">
-          <h3 translate="no">{item.trackingNumber}</h3><StatusBadge status={item.status} />
-        </div>
-        <ShipmentStops shipment={item} />
-        <div className="driver-card-foot">
-          <p><strong>Người nhận:</strong> {item.recipientName}</p>
-          <Link className="btn btn-outline" to={'/driver/shipments/' + item.id} state={{ fromHistory: view === 'history' }}
-            aria-label={'Xem đơn ' + item.trackingNumber}>Xem đơn</Link>
-        </div>
-      </li>)}</ul>}
-    {(!search || pageNumber > 1 || page.pagination.hasMore) && <nav className="driver-shipment-actions" aria-label="Phân trang đơn tài xế">
-      <button type="button" className="btn btn-outline" disabled={pageNumber === 1} onClick={onPrevious}>Trang trước</button>
+    {(!search || shipments.length > 0) && <p className="driver-list-count" role="status">{shipments.length} đơn trên trang {pageNumber}.</p>}
+    {shipments.length === 0 ? <p className="driver-list-message" role={search ? 'status' : undefined}>{emptyMessage}</p> :
+      <ul className="driver-shipment-list">{shipments.map(shipment => <DriverShipmentCard key={shipment.id}
+        shipment={shipment} fromHistory={!active} />)}</ul>}
+    {(!search || pageNumber > 1 || hasNext) && <nav className="driver-shipment-actions" aria-label="Phân trang đơn tài xế">
+      <button type="button" className="btn btn-outline" disabled={pageNumber === 1}
+        onClick={active ? () => setActivePageNumber(value => value - 1) : onPrevious}>Trang trước</button>
       <span>Trang {pageNumber}</span>
-      <button type="button" className="btn btn-outline" disabled={!page.pagination.hasMore}
-        onClick={() => { if (page.pagination.nextCursor) onNext(page.pagination.nextCursor) }}>Trang tiếp</button>
+      <button type="button" className="btn btn-outline" disabled={!hasNext}
+        onClick={() => {
+          if (active) setActivePageNumber(value => value + 1)
+          else if (result.nextCursor) onNext(result.nextCursor)
+        }}>Trang tiếp</button>
     </nav>}
   </>
 }

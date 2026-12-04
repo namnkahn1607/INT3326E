@@ -355,45 +355,6 @@
 .driver-list-message, .driver-list-count { color: var(--driver-muted); font-size: .875rem; }
 .driver-list-message { padding: 16px; border: 1px dashed var(--driver-control-line); border-radius: 10px; }
 .driver-list-message .btn { margin-top: 8px; }
-.driver-today {
-  display: grid;
-  gap: 14px;
-  padding: clamp(14px, 2vw, 22px);
-  border: 1px solid var(--driver-line);
-  border-radius: 13px;
-  background: var(--driver-tint);
-  margin-top: 16px;
-}
-
-.driver-today h3 { font-size: 1.125rem; }
-.driver-today h4 { font-size: .9375rem; margin-bottom: 6px; }
-.driver-today-meta { font-size: .875rem; color: var(--driver-muted); }
-.driver-today-list { list-style: none; display: grid; gap: 8px; margin: 0; padding: 0; }
-.driver-today-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  padding: 10px 12px;
-  border: 1px solid var(--driver-line);
-  border-radius: 10px;
-  background: var(--driver-surface);
-}
-
-.driver-today-stop { min-width: 0; overflow-wrap: anywhere; }
-.driver-today-stop p { margin-top: 3px; }
-.driver-today-late {
-  display: inline-block;
-  margin-inline-start: 8px;
-  padding: 2px 7px;
-  border-radius: 8px;
-  background: var(--driver-danger-bg);
-  color: var(--driver-danger);
-  font-size: .8125rem;
-  font-weight: 650;
-}
-
 .driver-card-heading, .driver-card-foot, .driver-detail-identity {
   display: flex;
   align-items: center;
@@ -440,6 +401,26 @@
 .driver-shipment-list .driver-stops { padding-block: 15px; }
 .driver-card-foot { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--driver-line); }
 .driver-card-foot p { color: var(--driver-muted); font-size: .875rem; }
+.driver-card-details { min-width: 0; }
+.driver-card-address, .driver-card-recipient {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.driver-card-late {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  background: var(--driver-danger-bg);
+  color: var(--driver-danger);
+  font-size: .8125rem;
+  font-weight: 650;
+}
+
 .driver-shipment-actions { justify-content: space-between; font-size: .875rem; }
 
 .driver-detail-layout { max-width: 920px; margin-inline: auto; gap: 8px; }

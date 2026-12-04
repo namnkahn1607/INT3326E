@@ -169,20 +169,24 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
     if (url.pathname.startsWith('/v1/shipments')) {
       assert.equal(request.headers().authorization, 'Bearer local-review-token')
       shipmentRequests.push({ method: request.method(), path: url.pathname + url.search, body: request.postDataJSON() })
+      const limit = Number(url.searchParams.get('limit') || 20)
+      const statusFilter = url.searchParams.get('status')
+      const view = url.searchParams.get('driverView')
+      const allowed = view === 'active' ? ['ASSIGNED', 'PICKED_UP'] : view === 'history' ? ['DELIVERED', 'DELIVERY_FAILED'] : null
+      const shipments = (extraAssignment ? [extraAssignment, currentShipment] : [currentShipment])
+        .filter(item => (!statusFilter || item.status === statusFilter) && (!allowed || allowed.includes(item.status)))
       let status = 200
       let body
       if (request.method() === 'POST' && url.pathname === '/v1/shipments/search') {
         const { search } = request.postDataJSON()
-        const fields = [currentShipment.trackingNumber, currentShipment.pickupAddress, currentShipment.dropoffAddress, currentShipment.recipientName]
-        body = { data: fields.some(value => value.toLowerCase().includes(search.toLowerCase())) ? [currentShipment] : [],
-          pagination: { limit: 20, hasMore: false, nextCursor: null } }
+        const data = shipments.filter(item => [item.trackingNumber, item.pickupAddress, item.dropoffAddress, item.recipientName]
+          .some(value => value.toLowerCase().includes(search.toLowerCase())))
+        body = { data, pagination: { limit, hasMore: false, nextCursor: null } }
       } else if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
         else if (url.pathname === '/v1/shipments') {
-          const statusFilter = url.searchParams.get('status')
-          const shipments = extraAssignment ? [extraAssignment, currentShipment] : [currentShipment]
-          body = { data: shipmentMode === 'empty' ? [] : shipments.filter(item => !statusFilter || item.status === statusFilter),
-            pagination: { limit: Number(url.searchParams.get('limit') || 20), hasMore: false, nextCursor: null } }
+          body = { data: shipmentMode === 'empty' ? [] : shipments,
+            pagination: { limit, hasMore: false, nextCursor: null } }
         }
         else {
           const shipment = extraAssignment && url.pathname.endsWith('/' + extraAssignment.id) ? extraAssignment : currentShipment
@@ -270,7 +274,7 @@ try {
         assert.equal(await heading.textContent(), `Chào buổi ${period}, Tài xế thử`)
         assert.equal(await heading.evaluate(element => getComputedStyle(element).backgroundColor), 'rgba(0, 0, 0, 0)')
         assert.equal(await page.getByText('driver@example.test', { exact: false }).count(), 0)
-        await page.getByRole('region', { name: 'Việc hôm nay' }).waitFor()
+        await page.getByRole('region', { name: 'Đơn đang xử lý' }).waitFor()
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `greeting-${width}.png`) })
       } finally { await context.close() }
@@ -281,7 +285,7 @@ try {
     await check(`five Driver sections and GPS placement at ${width}px`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: width < 390 ? '?long=1&automatic=1' : '?automatic=1' })
       try {
-        await page.getByRole('region', { name: 'Việc hôm nay' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
+        await page.getByRole('region', { name: 'Đơn đang xử lý' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         const nav = page.getByRole('navigation', { name: 'Cổng tài xế' })
         assert.deepEqual(await nav.getByRole('link').allTextContents(), ['Mục 1', 'Đơn được gán', 'Trang chủ', 'Mục 4', 'Hồ sơ'])
         assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
@@ -323,14 +327,20 @@ try {
         }
         await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
       }
+      async function swipeFromHeading(name, direction) {
+        const heading = page.getByRole('heading', { name, exact: true })
+        await heading.waitFor()
+        const { x, y, width, height } = await heading.boundingBox()
+        const startX = Math.round(x + width / 2)
+        const startY = Math.round(y + height / 2)
+        await swipe(startX, startY, startX + direction * 120, startY)
+      }
       await swipe(190, 250, 195, 120)
       assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
       await page.evaluate(() => window.scrollTo(0, 0))
-      await swipe(280, 110, 115, 111)
-      await page.getByRole('heading', { name: 'Mục 4' }).waitFor()
-      await swipe(110, 95, 285, 96)
-      await page.getByRole('heading', { name: 'Đơn hàng', exact: true }).waitFor()
-      await swipe(110, 110, 285, 111)
+      await swipeFromHeading('Đơn đang xử lý', -1)
+      await swipeFromHeading('Mục 4', 1)
+      await swipeFromHeading('Đơn đang xử lý', 1)
       await page.getByRole('heading', { name: 'Đơn được gán', exact: true }).waitFor()
       const modes = page.getByRole('group', { name: 'Chế độ nhận đơn' })
       assert.equal(await modes.getByRole('button').count(), 3)
@@ -694,12 +704,19 @@ try {
     })
   }
   for (const width of [320, 390, 1440]) {
-    await check(`assigned shipment list and detail layout ${width}px`, async () => {
-      const { page, context, shipmentRequests } = await reviewPage({ width })
+    await check(`shared active and history card layout and shipment detail ${width}px`, async () => {
+      const completed = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261018ABC235',
+        driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'DELIVERED', pickupAddress: '', recipientName: '',
+        dropoffAddress: 'Địa chỉ giao cần đọc đầy đủ trong chi tiết đơn. '.repeat(15).trim() }
+      const { page, context, shipmentRequests } = await reviewPage({ width, extraShipment: completed })
       try {
         await contains(page, shipmentFixture.trackingNumber)
         const search = page.getByRole('searchbox', { name: 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận' })
         const list = page.locator('.driver-shipment-list')
+        const card = list.locator(':scope > li')
+        assert.equal(await card.count(), 1)
+        assert.equal(await page.getByRole('heading', { name: 'Việc hôm nay' }).count(), 0)
+        const activeWidth = (await card.boundingBox()).width
         await search.fill('không có đơn khớp')
         await search.press('Enter')
         await contains(page, 'Không tìm thấy đơn khớp với từ khóa')
@@ -707,7 +724,7 @@ try {
         await page.getByRole('button', { name: 'Tìm đơn', exact: true }).click()
         await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         assert.deepEqual(shipmentRequests.filter(item => item.path.startsWith('/v1/shipments/search')).at(-1), {
-          method: 'POST', path: '/v1/shipments/search?limit=20&driverView=active', body: { search: 'Nguoi nhan' },
+          method: 'POST', path: '/v1/shipments/search?limit=100&driverView=active', body: { search: 'Nguoi nhan' },
         })
         await noOverflow(page)
         await page.getByRole('button', { name: 'Xóa tìm kiếm' }).click()
@@ -715,7 +732,18 @@ try {
         await list.getByRole('heading', { name: shipmentFixture.trackingNumber }).waitFor()
         await noOverflow(page)
         await page.screenshot({ path: path.join(output, `shipments-${width}.png`), fullPage: true })
-        await page.getByRole('link', { name: 'Xem đơn ' + shipmentFixture.trackingNumber, exact: true }).click()
+        await driverTab(page, 'Hồ sơ').click()
+        await page.getByRole('link', { name: 'Lịch sử đơn hàng' }).click()
+        await card.getByRole('heading', { name: completed.trackingNumber }).waitFor()
+        assert.equal((await card.boundingBox()).width, activeWidth)
+        assert.equal(await card.locator('dd').first().textContent(), '...')
+        assert.equal(await card.locator('.driver-card-recipient').textContent(), 'Người nhận: ...')
+        const longAddress = card.locator('dd').last()
+        assert.equal(await longAddress.getAttribute('title'), completed.dropoffAddress)
+        assert.ok(await longAddress.evaluate(element => element.scrollHeight > element.clientHeight))
+        await noOverflow(page)
+        await driverTab(page, 'Trang chủ').click()
+        await page.getByRole('link', { name: 'Xem đơn lấy hàng ' + shipmentFixture.trackingNumber, exact: true }).click()
         await page.getByRole('button', { name: 'Đã lấy hàng', exact: true }).waitFor()
         await contains(page, shipmentFixture.recipientPhone)
         await noOverflow(page)
@@ -979,7 +1007,7 @@ try {
     'apps/web/src/features/driver/DriverProfile.tsx',
     'apps/web/scripts/verify-driver-dashboard.mjs',
     'apps/web/src/features/driver/DriverShipments.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
-    'apps/web/src/features/driver/DriverToday.tsx', 'apps/web/src/features/driver/DriverShipmentDirections.tsx',
+    'apps/web/src/features/driver/DriverShipmentDirections.tsx',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
     [file, createHash('sha256').update(await readFile(path.join(repo, file))).digest('hex')])))

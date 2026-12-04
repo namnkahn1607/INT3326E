@@ -24,6 +24,7 @@ vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await origin
 vi.mock('../../api/endpoints/pricing', () => ({ getShipmentPrice: async () => null }))
 const driver: UserProfile = { id: 'firebase-uid', displayName: 'An', email: 'an@example.test', role: 'DRIVER' }
 const assigned: ShipmentDetail = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED', statusHistory: [] }
+const activeShipments = [assigned, ...Array.from({ length: 20 }, (_, index) => ({ ...assigned, id: 'assigned-' + index }))]
 const firstOffer: DriverAssignment = { offerId: 'c4de9ba8-7112-403c-aaa7-3e573d9b6740',
   shipmentId: assigned.id, trackingNumber: 'PF20261203ABC734', status: 'PENDING',
   pickupAddress: assigned.pickupAddress, dropoffAddress: assigned.dropoffAddress, resolvedAt: null,
@@ -123,49 +124,56 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(currentTab()).toBe('/driver?view=reserved-fourth')
   })
 
-  it('updates the greeting and today’s shipments when the driver returns', async () => {
+  it('updates the greeting and active shipments when the driver returns', async () => {
     const hour = vi.spyOn(Date.prototype, 'getHours').mockReturnValue(21)
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     await mount('/driver')
 
     const heading = node.querySelector('.driver-overview > h1')!
-    const today = node.querySelector('.driver-today')!
     expect(heading.textContent).toBe(`Chào buổi tối, ${driver.displayName}`)
-    expect(today.querySelector('[aria-labelledby="driver-today-ASSIGNED"]')?.textContent).toContain(assigned.trackingNumber)
+    expect(node.querySelector('.driver-shipment-list [data-status]')?.getAttribute('data-status')).toBe('ASSIGNED')
 
     hour.mockReturnValue(8)
     vi.mocked(getShipments).mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await act(async () => window.dispatchEvent(new Event('focus')))
 
     expect(heading.textContent).toBe(`Chào buổi sáng, ${driver.displayName}`)
-    expect(today.querySelector('[aria-labelledby="driver-today-PICKED_UP"]')?.textContent).toContain(picked.trackingNumber)
-    expect(today.textContent).toContain('Không có đơn chờ lấy hàng.')
+    expect(node.querySelector('.driver-shipment-list [data-status]')?.getAttribute('data-status')).toBe('PICKED_UP')
+    expect(node.querySelector('.driver-shipment-list a')?.textContent).toBe('Tiếp tục giao')
   })
 
   it('uses server scope without Firebase UID filters and links real shipment IDs', async () => {
     await mount('/driver')
-    expect(getShipments).toHaveBeenCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'active' }, expect.any(AbortSignal))
+    expect(getShipments).toHaveBeenCalledWith({ status: undefined, cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
     expect(node.textContent).toContain(assigned.trackingNumber)
     expect(node.querySelector('a[href="/driver/shipments/' + assigned.id + '"]')).not.toBeNull()
     expect(node.textContent).not.toContain('Danh sách đơn chưa được kết nối')
   })
-  it('paginates with opaque cursors and resets paging when status changes', async () => {
-    vi.mocked(getShipments).mockImplementation(async ({ limit } = {}) => ({
-      data: [assigned], pagination: { limit: limit ?? 20, hasMore: limit === 20, nextCursor: limit === 20 ? 'opaque+/=' : null },
-    }))
-    await mount('/driver'); await click('Trang tiếp')
-    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: 'opaque+/=', limit: 20, driverView: 'active' }, expect.any(AbortSignal))
+  it('follows opaque API cursors and resets the displayed page when status changes', async () => {
+    const read = vi.mocked(getShipments)
+    read.mockImplementation(async ({ status, cursor } = {}) => {
+      const nextCursor = status || cursor ? null : 'opaque+/='
+      const data = status === 'PICKED_UP' ? [picked] : cursor ? activeShipments.slice(20) : activeShipments.slice(0, 20)
+      return { data, pagination: { limit: 100, hasMore: nextCursor !== null, nextCursor } }
+    })
+    await mount('/driver')
+    expect(read).toHaveBeenLastCalledWith({ status: undefined, cursor: 'opaque+/=', limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(node.querySelectorAll('.driver-shipment-list > li')).toHaveLength(20)
+    read.mockClear()
+    await click('Trang tiếp')
+    expect(read).not.toHaveBeenCalled()
+    expect(node.querySelector('.driver-list-count')?.textContent).toBe('1 đơn trên trang 2.')
+    expect(node.querySelector('.driver-shipment-list a')?.getAttribute('href')).toBe('/driver/shipments/assigned-19')
     await act(async () => {
       const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
       select.value = 'PICKED_UP'; select.dispatchEvent(new Event('change', { bubbles: true }))
     })
-    expect(getShipments).toHaveBeenLastCalledWith({ status: 'PICKED_UP', cursor: undefined, limit: 20, driverView: 'active' }, expect.any(AbortSignal))
+    expect(read).toHaveBeenLastCalledWith({ status: 'PICKED_UP', cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(node.querySelector('.driver-list-count')?.textContent).toBe('1 đơn trên trang 1.')
     expect(button('Trang trước').disabled).toBe(true)
   })
   it('submits a trimmed search from the first page and clears it while retaining status', async () => {
-    vi.mocked(getShipments).mockImplementation(async ({ limit = 20 } = {}) => ({
-      data: [assigned], pagination: { limit, hasMore: limit === 20, nextCursor: limit === 20 ? 'next-page' : null },
-    }))
+    vi.mocked(getShipments).mockResolvedValue({ data: activeShipments, pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await mount('/driver')
     await act(async () => {
       const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
@@ -173,16 +181,16 @@ describe('Driver assigned shipments (mock API)', () => {
     })
     await click('Trang tiếp')
     const previousListSignal = vi.mocked(getShipments).mock.lastCall![1]!
-    vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } })
+    vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await enterSearch('  ' + assigned.trackingNumber.toLowerCase() + '  ')
     await click('Tìm đơn')
     expect(previousListSignal.aborted).toBe(true)
-    expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 20, driverView: 'active',
+    expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 100, driverView: 'active',
       search: assigned.trackingNumber.toLowerCase() }, expect.any(AbortSignal))
     expect(node.textContent).toContain('1 đơn trên trang 1.')
     expect(node.querySelector('.driver-shipment-list a')?.getAttribute('href')).toBe('/driver/shipments/' + assigned.id)
     await click('Xóa tìm kiếm')
-    expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 20, driverView: 'active' }, expect.any(AbortSignal))
+    expect(getShipments).toHaveBeenLastCalledWith({ status: 'ASSIGNED', cursor: undefined, limit: 100, driverView: 'active' }, expect.any(AbortSignal))
     expect(node.querySelector<HTMLInputElement>('#driver-shipment-search')?.value).toBe('')
     expect(button('Trang trước').disabled).toBe(true)
   })
@@ -278,29 +286,36 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(node.textContent).toContain('Đã từ chối')
     expect(node.textContent).toContain('Hết thời gian phản hồi')
   })
-  it('loads every active page and orders the two groups by deadline independently of the history filter', async () => {
-    const pickup = { ...assigned, id: 'pickup', trackingNumber: 'PF20261203ABC234' }
+  it('ranks all matching active shipments in one list and uses the same card structure in history', async () => {
+    const pickup = { ...assigned, id: 'pickup', trackingNumber: 'PF20261203ABC234',
+      expectedDeliveryAt: '2026-12-01T10:00:00.000Z', isLate: true }
     const later = { ...picked, id: 'later', trackingNumber: 'PF20261203ABC235',
       expectedDeliveryAt: '2026-12-03T10:00:00.000Z', isLate: false }
     const overdue = { ...picked, id: 'overdue', trackingNumber: 'PF20261203ABC236',
       expectedDeliveryAt: '2026-12-02T10:00:00.000Z', isLate: true }
-    const undated = { ...picked, id: 'undated', trackingNumber: 'PF20261203ABC237' }
-    vi.mocked(getShipments).mockImplementation(async ({ status, limit = 20, cursor } = {}) => {
-      const nextCursor = limit === 100 && status === 'PICKED_UP' && !cursor ? 'older-active' : null
-      const data = limit === 20 ? [delivered] : status === 'ASSIGNED' ? [pickup]
-        : cursor ? [overdue] : [undated, later]
+    const undated = { ...picked, id: 'undated', trackingNumber: 'PF20261203ABC237', pickupAddress: '', recipientName: '  ' }
+    vi.mocked(getShipments).mockImplementation(async ({ driverView, limit = 20, cursor } = {}) => {
+      const nextCursor = driverView === 'active' && !cursor ? 'older-active' : null
+      const data = driverView === 'history' ? [delivered] : cursor ? [overdue] : [pickup, undated, later]
       return { data, pagination: { limit, hasMore: nextCursor !== null, nextCursor } }
     })
     await mount('/driver', driver, true)
-    expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: 'older-active', driverView: 'active' }, expect.any(AbortSignal))
-    const today = node.querySelector('.driver-today')!
-    expect([...today.querySelectorAll('h4')].map(heading => heading.textContent)).toEqual(['Đang giao', 'Chờ lấy hàng'])
-    expect([...today.querySelectorAll('a')].map(link => link.getAttribute('href')))
+    expect(getShipments).toHaveBeenCalledWith({ status: undefined, limit: 100, cursor: 'older-active', driverView: 'active' }, expect.any(AbortSignal))
+    expect(node.querySelectorAll('.driver-shipment-list')).toHaveLength(1)
+    expect(node.querySelector('#driver-shipments-title')?.textContent).toBe('Đơn đang xử lý')
+    expect(node.textContent).not.toContain('Việc hôm nay')
+    const list = node.querySelector('.driver-shipment-list')!
+    expect([...list.querySelectorAll('a')].map(link => link.getAttribute('href')))
       .toEqual(['/driver/shipments/overdue', '/driver/shipments/later', '/driver/shipments/undated', '/driver/shipments/pickup'])
-    expect(today.querySelector('.driver-today-late')?.closest('li')?.textContent).toContain(overdue.trackingNumber)
-    expect(today.querySelector('time')?.dateTime).toBe(overdue.expectedDeliveryAt)
-    expect(today.textContent).toContain('Chưa có hạn giao')
-    expect(today.textContent).not.toContain(delivered.trackingNumber)
+    expect(list.querySelector('.driver-card-late')?.closest('li')?.textContent).toContain(overdue.trackingNumber)
+    expect(list.querySelector('time')?.dateTime).toBe(overdue.expectedDeliveryAt)
+    expect(list.querySelector('a')?.textContent).toBe('Tiếp tục giao')
+    const card = list.children[2]!
+    expect(card.querySelector('.driver-card-address')?.textContent).toBe('...')
+    expect(card.textContent).toContain('Người nhận: ...')
+    expect(card.textContent).toContain('Hạn giao: ...')
+    const cardStructure = [...card.children].map(child => child.className)
+    expect(list.textContent).not.toContain(delivered.trackingNumber)
     vi.mocked(getShipments).mockClear()
     await openOrderHistory()
     await act(async () => {
@@ -309,27 +324,29 @@ describe('Driver assigned shipments (mock API)', () => {
     })
     expect(getShipments).toHaveBeenCalledWith({ status: 'DELIVERED', cursor: undefined, limit: 20, driverView: 'history' }, expect.any(AbortSignal))
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
-    expect(node.querySelector('.driver-today')).toBeNull()
-    expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(delivered.trackingNumber)
+    const historyCard = node.querySelector('.driver-shipment-list > li')!
+    expect(historyCard.textContent).toContain(delivered.trackingNumber)
+    expect([...historyCard.children].map(child => child.className)).toEqual(cardStructure)
+    expect(historyCard.textContent).toContain('Hạn giao: ...')
     vi.mocked(getShipmentById).mockResolvedValue(delivered)
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-shipment-list a')!.click())
     expect(node.querySelector('.driver-back')?.textContent).toContain('Về lịch sử đơn hàng')
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
     expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử đơn hàng')
   })
-  it('keeps history available when an active group fails and reloads both with the existing refresh', async () => {
+  it('retries the whole active result when a later API page fails', async () => {
     const read = vi.mocked(getShipments)
-    read.mockImplementation(async ({ status, limit = 20 } = {}) => {
-      if (status === 'PICKED_UP') throw new ApiError(503, 'SERVICE_UNAVAILABLE')
-      return { data: [assigned], pagination: { limit, hasMore: false, nextCursor: null } }
+    read.mockImplementation(async ({ cursor } = {}) => {
+      if (cursor) throw new ApiError(503, 'SERVICE_UNAVAILABLE')
+      return { data: [assigned], pagination: { limit: 100, hasMore: true, nextCursor: 'later' } }
     })
     await mount('/driver')
-    expect(node.querySelector('.driver-today [role="alert"]')?.textContent).toContain('Chưa tải được việc hôm nay')
-    expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(assigned.trackingNumber)
-    read.mockResolvedValue({ data: [], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    expect(node.querySelector('[role="alert"]')?.textContent).toContain('Chưa kết nối được máy chủ')
+    expect(node.querySelector('.driver-shipment-list')).toBeNull()
+    read.mockResolvedValue({ data: [assigned], pagination: { limit: 100, hasMore: false, nextCursor: null } })
     await click('Làm mới danh sách')
-    expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn đang giao.')
-    expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.')
+    expect(read.mock.lastCall?.[0]?.cursor).toBeUndefined()
+    expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(assigned.trackingNumber)
   })
 })
 

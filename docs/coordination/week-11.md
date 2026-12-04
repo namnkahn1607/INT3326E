@@ -331,7 +331,7 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   kịch bản với Auth/API giả lập, gồm mở chi tiết từ mục mới và mở tuyến Google
   Maps giả lập ở 320 px trong khi GPS gửi tiếp.
 - Còn kiểm trên Firebase Hosting và điện thoại thật.
-  [Bàn giao](../features/driver-shipments-handoff.md#việc-hôm-nay).
+  [Bàn giao hiện tại](../features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
 ## Thanh công cụ bằng biểu tượng trên cổng Driver ngày 03/12/2026
 
@@ -569,3 +569,17 @@ mặc định, cần migration/quyền trước khi bật.
   vẫn đổi mục. Đạt 70 test Driver và adapter bản đồ với API/SDK giả lập.
   `npm run check` đạt local với 1.914 test, 137 ca cần môi trường riêng được
   bỏ qua. Bản sửa gộp trực tiếp vào `develop1` theo yêu cầu.
+
+## Thống nhất thẻ đơn Driver ngày 04/12/2026
+
+- Trang chủ dùng một danh sách **Đơn đang xử lý**. Bộ lọc và tìm kiếm dùng
+  API02. Giao diện sắp xếp toàn bộ kết quả theo trạng thái và hạn giao rồi
+  hiển thị 20 đơn mỗi trang. Lịch sử tiếp tục phân trang bằng cursor từ API.
+- Đơn đang xử lý và đơn đã kết thúc dùng chung mẫu thẻ. Trường trống dùng
+  `...`, địa chỉ dài được rút gọn và xem đầy đủ khi mở chi tiết đơn.
+- Kiểm local đạt 100 test Driver, 26 ca tích hợp Nest/PGlite với Firebase
+  giả lập và 65 kịch bản Edge với Auth/API giả lập. Đã so chiều rộng thẻ
+  Trang chủ và Lịch sử, kiểm trường trống và địa chỉ dài ở 320, 390 và
+  1440 px. Chưa nghiệm thu Cloud hoặc trên thiết bị thật.
+- `npm run check` đạt local với 1.915 test và 137 ca cần môi trường riêng
+  được bỏ qua. Đích tích hợp trực tiếp là `develop1` theo yêu cầu.

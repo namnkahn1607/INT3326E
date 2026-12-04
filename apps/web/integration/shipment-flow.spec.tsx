@@ -199,8 +199,8 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
     await eventually(() => expect(button('Chấp nhận').disabled).toBe(false))
     await click('Chấp nhận')
     await eventually(() => expect(node.textContent).toContain('Đã chấp nhận đơn'))
-    await click('Đơn đang xử lý')
-    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain(shipment.trackingNumber))
+    await mount('/driver', 'driver1')
+    await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(shipment.trackingNumber))
     await assignment(shipment.id, 'driver1', false)
     expect(assignmentPosts()).toHaveLength(1)
     await click('Hủy'); await click('driver2'); await click('Xác nhận lựa chọn')
@@ -343,14 +343,17 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await mount('/driver', 'driver1')
     await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(20))
     expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(target.trackingNumber)
-    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain(target.trackingNumber))
+    expect(node.querySelectorAll('.driver-shipment-list')).toHaveLength(1)
     await fill('search', 'ha noi'); await click('Tìm đơn')
     await eventually(() => expect(button('Trang tiếp').disabled).toBe(false))
     await click('Trang tiếp')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
     expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
-    const nextPage = requests.find(({ path }) => path.startsWith('/v1/shipments/search?limit=20&cursor='))!
-    const cursor = new URL(nextPage.path, server.base).searchParams.get('cursor')!
+    const firstApiPage = await getShipments({ search: 'ha noi', driverView: 'active', limit: 20 })
+    const cursor = firstApiPage.pagination.nextCursor!
+    expect(cursor).toBeTruthy()
+    const nextApiPage = await getShipments({ search: 'ha noi', driverView: 'active', limit: 20, cursor })
+    expect(nextApiPage.data.map(shipment => shipment.id)).toEqual([target.id])
     await expect(getShipments({ search: 'thi anh', driverView: 'active', cursor })).rejects.toMatchObject({ status: 400 })
     await expect(getShipments({ search: 'ha noi', driverView: 'history', cursor })).rejects.toMatchObject({ status: 400 })
     await expect(getShipments({ cursor })).rejects.toMatchObject({ status: 400 })
@@ -377,15 +380,14 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
     await fill('search', target.trackingNumber); await click('Tìm đơn')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
-    await follow('Xem đơn')
+    await follow('Xem đơn lấy hàng')
     await eventually(() => expect(node.querySelector('.driver-detail-identity')?.textContent).toContain(target.trackingNumber))
 
     await mount('/driver', 'driver2')
     await fill('search', 'thi anh'); await click('Tìm đơn')
     await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa'))
-    expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=20&driverView=active', status: 200 })
+    expect(requests).toContainEqual({ method: 'POST', path: '/v1/shipments/search?limit=100&driverView=active', status: 200 })
     expect(node.querySelector('.driver-shipment-list')).toBeNull()
-    await eventually(() => expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.'))
     expect(node.textContent).not.toContain(target.trackingNumber)
     session.actor = 'customer'
     await expect(getShipments({ search: 'thi anh' })).rejects.toMatchObject({ status: 403 })
@@ -429,12 +431,10 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     session.actor = 'admin'
     await assignShipment(own.id, userId(3)); await assignShipment(other.id, userId(4))
     await mount('/driver', 'driver1')
-    await eventually(() => {
-      expect(node.querySelector('.driver-today')?.textContent).toContain(own.trackingNumber)
-      expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber)
-    })
+    await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber))
+    expect(node.querySelectorAll('.driver-shipment-list > li')).toHaveLength(1)
     expect(node.textContent).not.toContain(other.trackingNumber)
-    await follow('Xem đơn lấy hàng ' + own.trackingNumber)
+    await follow('Xem đơn lấy hàng')
     await eventually(() => expect(node.textContent).toContain('Lịch sử trạng thái'))
     await click('Đã lấy hàng'); await click('Xác nhận đã lấy hàng')
     await eventually(() => expect(node.textContent).toContain('Máy chủ đã xác nhận lấy hàng.'))
@@ -457,12 +457,9 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
       status: 'DELIVERED',
       proofOfDeliveryNotes: 'Giao tận tay',
     })
-    await follow('← Về đơn được phân công')
-    await eventually(() => {
-      expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn đang giao.')
-      expect(node.querySelector('.driver-today')?.textContent).toContain('Không có đơn chờ lấy hàng.')
-    })
-    await click('Lịch sử')
+    await follow('← Về trang chủ')
+    await eventually(() => expect(node.querySelector('.driver-list-message')?.textContent).toBe('Chưa có đơn trên trang này.'))
+    await mount('/driver?view=history', 'driver1')
     await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(own.trackingNumber))
   })
   it('removes the old Driver access after a real reassignment', async () => {

@@ -39,22 +39,20 @@ và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
 Mở `/driver` để xem dòng “Chào buổi …, tên”. Lời chào theo giờ thiết bị,
 dùng “sáng” từ 05:00, “chiều” từ 12:00 và “tối” từ 18:00. Khi tài khoản
 chưa có tên, lời chào dùng “bạn”. Xem các đơn đang giao và chờ lấy trong
-**Việc hôm nay**.
+**Đơn đang xử lý**.
 
 ## Tìm đơn được phân công
 
 Trang chủ và Lịch sử đơn hàng tìm theo mã đầy đủ hoặc một phần địa chỉ
 lấy/giao, tên người nhận, có dấu hoặc không dấu. Kết quả chỉ thuộc tài xế,
-khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ khóa/tab phải
-đặt lại cursor. Dùng Trang tiếp hoặc Xóa tìm kiếm để quay về trang đầu.
+khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ khóa, trạng thái
+hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ lọc trạng thái.
 Tab Đơn được gán tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề nghị mới
 mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
-Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc đủ các trang
-khi mở Trang chủ.
 
 ## Đã làm
 
-- `/driver`: danh sách đơn từ API hiện có, lọc trạng thái và phân trang cursor,
+- `/driver`: danh sách đơn từ API hiện có, lọc trạng thái và phân trang,
   loading/rỗng/lỗi/thử đọc lại. Scope do backend lấy từ phiên Driver; Firebase UID
   không bị dùng làm business driverId trong query hoặc để tự lọc kết quả.
 - `/driver/shipments/:id`: trạng thái, địa chỉ lấy/giao, thông tin người nhận,
@@ -105,16 +103,18 @@ Trong chi tiết đơn **Đang giao**, bấm **Báo giao thất bại** rồi ch
 **Hủy xác nhận** quay lại form với lý do đã chọn. **Hủy báo cáo** bỏ lựa chọn
 và nội dung đã nhập.
 
-## Việc hôm nay
+## Đơn đang xử lý
 
-- Mở `/driver` để xem **Đang giao** và **Chờ lấy hàng** ở đầu phần đơn được
-  phân công. Mục này lấy tất cả trang của hai trạng thái từ API02 theo phiên
-  Driver, kể cả đơn còn mở từ ngày trước.
-- Trong mỗi nhóm, đơn có hạn giao sớm hơn nằm trên. Đơn chưa có hạn xếp cuối.
-  Nhãn **Quá hạn** phản ánh cờ `isLate` từ lần đọc API. Mỗi dòng hiển thị địa
-  chỉ của điểm tiếp theo và mở chi tiết qua **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
-- **Làm mới danh sách** tải lại cả hai phần. Bộ lọc trạng thái và phân trang
-  áp dụng cho danh sách phía dưới, nơi tài xế cũng xem được đơn đã kết thúc.
+- Trang chủ có một danh sách gồm đơn đang giao và chờ lấy, kể cả đơn còn mở
+  từ ngày trước. Tìm kiếm và lọc trạng thái áp dụng ngay trên danh sách này.
+  Giao diện đọc hết các trang khớp từ API02 trước khi sắp xếp và hiển thị
+  tối đa 20 đơn mỗi trang.
+- Đơn đang giao đứng trước đơn chờ lấy. Trong từng trạng thái, hạn giao sớm
+  đứng trước, đơn thiếu hạn giao xếp cuối. Nhãn **Quá hạn** theo cờ `isLate`
+  từ API. Bấm **Tiếp tục giao** hoặc **Xem đơn lấy hàng** để mở chi tiết.
+- Trang chủ và Lịch sử đơn hàng dùng chung mẫu thẻ với mã, trạng thái, điểm
+  lấy, điểm giao, người nhận và hạn giao. Giá trị trống hiển thị `...`. Địa
+  chỉ và tên quá dài được rút gọn trên thẻ và xem đầy đủ trong chi tiết đơn.
 
 ## Xem đường đến điểm giao
 
