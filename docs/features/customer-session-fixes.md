@@ -48,3 +48,32 @@ Badge đọc `/notifications/unread-count`; mở trang gửi các ID đang hiể
 và cho thử lại. Polling đồng bộ thay đổi từ thiết bị khác, không lấy localStorage
 làm nguồn dữ liệu. Giữ các kịch bản phân trang cũ và bổ sung kiểm tra ACK lỗi.
 Local: 23 test thông báo và hợp đồng biên nhận đạt.
+
+## Một phiên Driver
+
+Khóa phía API theo Driver bằng một hàng SQL và credential ngẫu nhiên 256 bit;
+chỉ lưu SHA-256. Phiên đầu thắng, phiên thứ hai nhận 409 `DRIVER_SESSION_ACTIVE`.
+Guard toàn cục kiểm sau Firebase/Roles, áp dụng cả GPS và các API Driver hiện có;
+`auth/me` và ba thao tác quản lý phiên được miễn kiểm khóa nhưng vẫn xác thực.
+Không sửa xử lý GPS, avatar hay minh chứng của agent khác.
+
+Web chỉ mở UI Driver sau khi claim thành công, thêm `X-Driver-Session` theo đúng
+token/tài khoản. Heartbeat 30 giây, TTL máy chủ 120 giây; đăng xuất giải phóng có
+điều kiện, trình duyệt bị đóng/mất mạng chờ hết hạn. Không tự đẩy phiên đầu ra.
+Web Locks ngăn tab nhân bản dùng lại sessionStorage. Trình duyệt không hỗ trợ
+Web Locks dùng credential mới mỗi lần tải trang, cần chờ TTL khi reload.
+Đây là khóa phiên ứng dụng, không thay cơ chế thu hồi/disabled của Firebase.
+
+### Triển khai (chưa thực hiện trên Cloud)
+
+1. Chạy `packages/database/sql/006-driver-auth-sessions.sql` sau 001 bằng schema owner.
+2. Cấp SELECT/INSERT/UPDATE/DELETE bảng `driver_auth_sessions` cho role SQL của API.
+3. Deploy API mới và web mới; API khai báo `DRIVER_SINGLE_SESSION_ENABLED=true`
+   sau khi migration/quyền đã sẵn sàng. Mặc định false để rollout có kiểm soát;
+   khi false, endpoint trả `enforced:false`, chưa khóa đăng nhập đồng thời.
+4. Kiểm hai trình duyệt đăng nhập cùng Driver, logout, reload và chờ hết hạn.
+
+API: POST/PATCH `/v1/auth/driver-session` không body/query, header credential,
+HTTP 200 `{enforced:true,expiresAt}`; DELETE cùng đường dẫn/header trả 204.
+Header thiếu/sai/phiên hết hạn: 401; phiên khác đang giữ: 409; DB lỗi: 503.
+Customer/Admin không bị giới hạn phiên và không được gọi các endpoint này.

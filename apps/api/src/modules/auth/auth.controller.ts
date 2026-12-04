@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Header, HttpCode, Inject, Post, Query, Req } from '@nestjs/common';
 import { CustomerRegistration } from './decorators/customer-registration.decorator';
+import { DriverSessionExempt } from '../driver-sessions/driver-session.decorator';
 import { Roles } from './decorators/roles.decorator';
 import { UserRole } from './enums/user-role.enum';
 import { CustomerRegistrationService } from './customer-registration.service';
@@ -20,6 +21,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @DriverSessionExempt()
   @Header('Cache-Control', 'no-store')
   me(@Req() request: AuthenticatedRequest) {
     return request.user;

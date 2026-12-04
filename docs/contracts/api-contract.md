@@ -1,5 +1,10 @@
 # Hợp đồng API
 
+Khóa phiên Driver bổ sung POST/PATCH/DELETE `/v1/auth/driver-session` và header
+`X-Driver-Session` trên API Driver khi bật `DRIVER_SINGLE_SESSION_ENABLED`.
+Hợp đồng máy đọc tại OpenAPI; migration 006 và kế hoạch rollout được ghi trong
+[bàn giao Customer/phiên](../features/customer-session-fixes.md). Chưa triển khai Cloud.
+
 ## Ảnh đại diện Driver — bổ sung 04/12/2026
 
 Hai endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
