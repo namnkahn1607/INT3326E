@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Nhận diện tab trình duyệt — 05/12/2026
+
+Đổi tên tab từ `frontend` thành `ParcelFlow`; favicon SVG dùng biểu tượng
+kiện hàng của app, nét trắng trên nền cam. Đổi phiên bản URL favicon để
+trình duyệt lấy icon mới. Chỉ sửa HTML và SVG, không đổi nghiệp vụ.
+Đã kiểm `npm run check`: 1.984 test đạt / 137 skipped, lint/typecheck/build
+đạt. Đã phát hành Hosting version `86d8c9af55800d1c`, chỉ thay `/index.html`
+và `/favicon.svg`; đối chiếu web public trả title/icon mới đúng nguồn (200).
+Backend/Worker và các file bundle nghiệp vụ giữ nguyên.
+
+
 ## Chế độ nhận đơn trong Cài đặt tài xế — 04/12/2026
 
 **Cài đặt → Chế độ nhận đơn** hiển thị ba nút **Tự động**, **Xác nhận** và
