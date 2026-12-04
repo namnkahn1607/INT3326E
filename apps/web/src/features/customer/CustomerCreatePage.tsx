@@ -12,6 +12,8 @@ import { getCustomerDefaultAddress } from '../../api/endpoints/customer-account'
 import type { AdministrativeSelection } from './administrative-areas'
 import { canRetryIntent, classifyCreateFailure, emptyShipmentDraft, shipmentErrorMessage, validateShipmentDraft,
   type CreateIntent, type CreateRequestIssue, type FieldErrors, type ShipmentDraft } from './shipment-form'
+import { PartyQuickFill } from './PartyQuickFill'
+import type { QuickPartyInfo } from './quick-party-info'
 import './customer-api.css'
 
 const labels: Record<keyof ShipmentDraft, string> = {
@@ -223,6 +225,20 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
     </div>
   }
 
+  function applyQuickInfo(kind: 'pickup' | 'dropoff', info: QuickPartyInfo) {
+    if (locked || busy) return
+    if (kind === 'pickup') pickupTouched.current = true
+    const party = kind === 'pickup' ? 'sender' : 'recipient'
+    const addressChanged = draft[`${kind}Address`].trim() !== info.address
+    setDraft(previous => ({ ...previous, [`${party}Name`]: info.name, [`${party}Phone`]: info.phone,
+      [`${kind}Address`]: info.address, ...(info.details ? { [`${kind}Details`]: info.details } : {}),
+      // Địa chỉ khác phải chọn lại vị trí; không gắn tọa độ cũ vào địa chỉ mới.
+      ...(addressChanged ? { [`${kind}Lat`]: '', [`${kind}Lng`]: '', [`${kind}Area`]: '' } : {}) }))
+    if (addressChanged) setDivisions(previous => ({ ...previous, [kind]: null }))
+    setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([field]) => !field.startsWith(kind) && !field.startsWith(party))))
+    setEditing(kind)
+  }
+
   function saveAddress(value: ShipmentAddressValue) {
     if (!editing || !value.point) return
     const kind = editing
@@ -273,11 +289,11 @@ function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId
         {requestIssue === 'auth' && <Link to="/login">Kiểm tra phiên đăng nhập</Link>}
       </div>}
       <p className="customer-form-intro">Các mục có dấu <span className="shipment-required">*</span> là bắt buộc. Bấm vào địa chỉ để chọn vị trí giao nhận.</p>
-      <fieldset className="form-section shipment-party-section"><legend>Bên gửi</legend><div className="shipment-party-grid">
+      <fieldset className="form-section shipment-party-section"><legend>Bên gửi</legend><PartyQuickFill kind="pickup" disabled={locked || busy} onApply={info => applyQuickInfo('pickup', info)} /><div className="shipment-party-grid">
         <div className="shipment-recipient-fields">{field('senderPhone', true)}{field('senderName', true)}</div>
         {addressField('pickup')}
       </div><p className="customer-helper" id="shipment-sender-notice">Tên và số điện thoại bên gửi chỉ được giữ trong bản nháp trên trang này.</p></fieldset>
-      <fieldset className="form-section shipment-party-section"><legend>Bên nhận</legend><div className="shipment-party-grid">
+      <fieldset className="form-section shipment-party-section"><legend>Bên nhận</legend><PartyQuickFill kind="dropoff" disabled={locked || busy} onApply={info => applyQuickInfo('dropoff', info)} /><div className="shipment-party-grid">
         <div className="shipment-recipient-fields">{field('recipientPhone', true)}{field('recipientName', true)}</div>
         {addressField('dropoff')}
       </div></fieldset>

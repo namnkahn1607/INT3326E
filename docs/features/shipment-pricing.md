@@ -1,4 +1,4 @@
-# Báo giá giao hàng và chuyển sang Google Maps
+# Báo giá giao hàng và bản đồ Việt Nam
 
 Yêu cầu nâng cấp của Tuấn ngày 04/12/2026, ngoài phạm vi MVP gốc. Nhánh
 `tuan-shipment-pricing` được tách từ `develop1@2473b08`; không sửa workspace
@@ -83,57 +83,46 @@ Lỗi cần xử lý: `QUOTE_EXPIRED`, `QUOTE_ALREADY_CONFIRMED` (409),
 `ROUTING_NOT_CONFIGURED`/`ROUTE_UNAVAILABLE` (503), `QUOTE_RATE_LIMITED` (429).
 Lỗi tuyến không dùng khoảng cách đường chim bay thay thế và không tạo đơn.
 
-## Google và kiểm soát số lần gọi
+## Bản đồ và kiểm soát số lần gọi — cập nhật local 04/12/2026
 
-- Bản đồ chọn địa chỉ, tracking Customer/Admin và bản đồ đội xe dùng Maps JavaScript.
-  Cập nhật marker trên map đã khởi tạo; GPS mới không tạo map instance mới.
-- Tìm địa chỉ/đảo tọa độ/tra place ID qua API Nest dùng Google Geocoding; key server
-  không vào frontend. Chỉ gửi địa chỉ công khai hoặc tọa độ, không gửi ghi chú,
-  liên hệ người nhận, token Firebase hay dữ liệu đơn tới Google.
-- Google Routes chỉ nhận điểm lấy/giao để lấy `routes.distanceMeters`.
-  Mặc định `DRIVE` (tuyến đường bộ ô tô); có thể cấu hình `TWO_WHEELER` nếu nhóm
-  chọn tuyến xe máy và chấp nhận SKU cao hơn. Bản giá ghi rõ mode đã dùng.
-- Driver vẫn dùng Google Maps Embed để chỉ đường. GPS vẫn qua API → Pub/Sub →
-  Worker → SQL; không gửi HTTP trực tiếp cho Worker.
-- Không gọi VietMap/CARTO/OSRM ở các luồng bản đồ đang dùng. Một số module và test
-  tile cũ còn trong repo nhưng không còn được import bởi trang đang hoạt động.
+- Customer chọn điểm/theo dõi, Admin xem đội xe và Driver xem tuyến dùng chung
+  Leaflet + MapLibre với nền OpenFreeMap (dữ liệu OpenStreetMap). Không cần key
+  trình duyệt. Marker cập nhật trên map hiện có; thao tác bản đồ không đổi tab Driver.
+- Tìm địa chỉ/đảo tọa độ/chọn gợi ý qua VIETMAP v4 phía Nest. Gợi ý chưa có tọa độ;
+  chỉ gọi Place sau khi người dùng chọn. Giữ địa chỉ Hà Nội ba cấp để khớp danh mục
+  quận/phường của form hiện tại. Chỉ gửi địa chỉ/tọa độ, không gửi thông tin người nhận.
+- Tính cước bằng khoảng cách đường bộ VIETMAP Route v4, profile `motorcycle`.
+  Bản giá mới ghi `VIETMAP_MOTORCYCLE`; vẫn đọc được bản giá Google đã lưu.
+  Provider lỗi thì không tự tính khoảng cách đường chim bay hoặc tạo giá giả.
+- Driver bấm mở chỉ đường mới gọi API. Server kiểm tài xế sở hữu đơn và lấy
+  điểm đến từ SQL: ASSIGNED đến điểm lấy, PICKED_UP đến điểm giao. Đơn kết thúc
+  không mở tuyến mới. Lấy vị trí một lần để đến điểm lấy không bật chia sẻ GPS.
+- GPS vẫn qua API → Pub/Sub → Worker → SQL. Mẫu GPS mới không tự tính lại tuyến.
 
-Tuyến được giới hạn bằng singleton SQL giữa các API instance: tối đa 1 lần/giây,
-8.000 lần/tháng UTC với DRIVE, 800 với TWO_WHEELER. Có thể đổi bằng
-`GOOGLE_ROUTES_MONTHLY_LIMIT` (0 để khóa tuyến). Đếm lần thử, kể cả provider lỗi;
-không phải tổng usage của billing account Google. Geocoding giữ cache RAM 5 phút,
-giới hạn 30 lookup/tài khoản/phút, 300/instance/phút và 4 upstream đồng thời.
-Frontend cũng cache RAM, chống gọi chồng và chỉ tìm khi người dùng yêu cầu.
+Giữ cache RAM 5 phút và tối đa 200 tuyến trên mỗi API instance. Báo giá/chỉ đường
+cùng dùng ngân sách SQL: tối đa 1 lần/giây, mặc định 1.000 lần thử/tháng UTC.
+`VIETMAP_ROUTES_MONTHLY_LIMIT=0` khóa request tuyến mới. Cache đã có có thể vẫn
+được đọc. Giới hạn này không thay quota/ngân sách của tài khoản VIETMAP và không
+đếm geocoding. Giữ giới hạn geocoding 30 lượt/tài khoản/phút, 300/instance/phút,
+4 request đồng thời, cache 5 phút; frontend debounce/cache và hủy request cũ.
 
-Maps JavaScript tính phí theo tải bản đồ; các giới hạn Routes trên không giới hạn
-map load hoặc Geocoding. TV5 cần đặt quota riêng trong Google Cloud, theo dõi usage
-và budget; budget alert không tự ngắt chi phí. Giá/free allowance cần kiểm lại ở
-[bảng giá chính thức](https://developers.google.com/maps/billing-and-pricing/pricing).
+## Triển khai (TV5) — chưa thực hiện trong bản local này
 
-## Triển khai (TV5)
+1. Giữ yêu cầu migration SQL 009 và các migration nghiệp vụ hiện có. API cần
+   SELECT/INSERT/UPDATE trên shipment_quotes, SELECT/INSERT trên shipment_pricing,
+   SELECT/UPDATE trên shipment_routing_budget. Không chạy lại SQL 001.
+2. Đặt `VIETMAP_API_KEY` (Services key có quyền Autocomplete/Place/Reverse/Route v4)
+   trong secrets backend. Không đặt vào `VITE_*`, HTML, URL frontend hay log.
+3. Có thể đặt `VIETMAP_ROUTES_MONTHLY_LIMIT` theo ngân sách nhóm. Kiểm quota và
+   số dư trên console VIETMAP; mức thử không phải miễn phí vĩnh viễn.
+4. Build/deploy API và web cùng phiên bản: web mới dùng
+   `POST /v1/shipments/:id/directions`. Bản web local đang trỏ API Cloud cũ thì
+   nền bản đồ mới vẫn hoạt động, nhưng tra địa chỉ/báo giá vẫn chạy backend cũ.
+5. Bỏ cấu hình browser Google Maps/Embed ở bản web mới. Không thu hồi key cũ khi
+   Cloud còn revision dùng Google. OpenFreeMap cần mạng và WebGL; không có SLA.
+   Nếu có CSP riêng, cho phép tài nguyên bản đồ OpenFreeMap và worker build cùng web.
 
-1. Chạy `packages/database/sql/009-shipment-pricing.sql` bằng schema owner sau 001;
-   môi trường hiện có cũng phải đủ migration phân công. Cấp API role
-   SELECT/INSERT/UPDATE trên `shipment_quotes`, SELECT/INSERT trên
-   `shipment_pricing`, SELECT/UPDATE trên `shipment_routing_budget`.
-   Không chạy lại 001, không dùng migration của agent khác thay cho 009.
-2. Cấu hình `GOOGLE_MAPS_SERVER_API_KEY` riêng ở backend, chỉ cho Geocoding API
-   và Routes API. Key không đặt dưới tên `VITE_*`. Chọn application restriction
-   phù hợp hạ tầng Cloud Run/egress; không dùng HTTP referrer restriction cho server.
-3. Key trình duyệt `VITE_GOOGLE_MAPS_API_KEY` chỉ cho Maps JavaScript API và giới
-   hạn referrer đúng Hosting/localhost cần dùng. `VITE_GOOGLE_MAPS_MAP_ID` là Map ID
-   của nhóm; bỏ trống dùng `DEMO_MAP_ID` cho phát triển. Giữ key Embed hiện có với
-   giới hạn phù hợp. Bật APIs/billing/quota do TV5 phụ trách, code không tự bật.
-4. Deploy API/web đồng bộ sau migration và key. Web mới không dùng
-   `VITE_CARTO_API_KEY`/`VITE_VIETMAP_API_KEY`; key cũ chỉ thu hồi sau khi các bản
-   đang phục vụ đã chuyển hết. Không công khai key server trong log hay bundle.
-5. Kiểm Cloud: tìm địa chỉ, chọn/đổi điểm, xem giá, xác nhận, xem giá của ba role,
-   nhận đề nghị phân công, marker GPS di chuyển, đơn cũ không giả giá; kiểm
-   quota/key lỗi cho thông báo rõ và không tạo đơn. Chưa có bằng chứng Cloud.
-
-Tài liệu tham khảo: [Routes REST](https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes),
-[Maps loader](https://developers.google.com/maps/documentation/javascript/load-maps-js-api),
-[marker truy cập bàn phím](https://developers.google.com/maps/documentation/javascript/advanced-markers/accessible-markers).
+Chi tiết nguồn, cấu hình và nghiệm thu: [bản đồ local](vietnam-maps.md).
 
 ## Kiểm tra local
 

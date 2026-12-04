@@ -82,7 +82,8 @@ export async function startServer(autoDispatch = false) {
         setCustomUserClaims: async (uid, value) => { if (uid !== registrationUid) throw new Error('Unexpected registration identity'); registrationClaims = value },
       }).overrideProvider(USER_DATABASE).useValue(adapter)
       .overrideProvider(PRICING_REQUIRED).useValue(false)
-      .overrideProvider(RoadDistanceService).useValue({ distance: async () => 2500, source: 'GOOGLE_ROUTES_DRIVE', monthlyLimit: 8000 })
+      .overrideProvider(RoadDistanceService).useValue({ distance: async () => 2500, source: 'GOOGLE_ROUTES_DRIVE', monthlyLimit: 8000,
+        route: async (origin, destination) => ({ distanceMeters: 2500, durationSeconds: 300, points: [origin, destination] }) })
       .overrideProvider(AUTO_DISPATCH_RUNTIME).useValue(autoDispatch)
       .overrideProvider(DRIVER_SINGLE_SESSION_ENABLED).useValue(false).compile()
     app = module.createNestApplication({ logger: false })

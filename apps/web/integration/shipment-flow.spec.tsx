@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../src/api/client'
 import { assignShipment, createShipment, deliverShipment, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
+import { getShipmentDirections } from '../src/api/endpoints/directions'
 import { getShipmentTracking } from '../src/api/endpoints/tracking'
 import { getNotifications } from '../src/api/endpoints/notifications'
 import { getCustomers } from '../src/api/endpoints/customers'
@@ -551,5 +552,27 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await mount('/customer/shipments/' + order.id)
     await eventually(() => expect(node.querySelector('.customer-tracking-number')).not.toBeNull())
     expect(node.querySelector('.shipment-late-badge')).toBeNull()
+  })
+})
+
+describe('Driver directions → Nest → SQL (mock VIETMAP)', () => {
+  it('uses the authoritative stop, protects ownership and keeps the route separate from GPS writes', async () => {
+    const shipment = await create()
+    session.actor = 'admin'; await assignShipment(shipment.id, userId(3))
+    await server.query(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z', period='', requests=0`)
+    session.actor = 'driver1'
+    const origin = { lat: 21.02, lng: 105.80 }
+    const route = await getShipmentDirections(shipment.id, origin)
+    expect(route.points).toEqual([origin, payload.pickupLocation])
+    expect(route.durationSeconds).toBe(300)
+    session.actor = 'driver2'
+    await expect(getShipmentDirections(shipment.id, origin)).rejects.toMatchObject({ status: 403 })
+    session.actor = 'driver1'
+    await pickupShipment(shipment.id)
+    await server.query(`UPDATE shipment_routing_budget SET "nextAllowedAt"='1970-01-01T00:00:00Z'`)
+    expect((await getShipmentDirections(shipment.id, origin)).points).toEqual([origin, payload.dropoffLocation])
+    await deliverShipment(shipment.id, 'Giao tận tay')
+    await expect(getShipmentDirections(shipment.id, origin)).rejects.toMatchObject({ status: 409 })
+    expect((await server.query('SELECT * FROM current_locations')).rows).toHaveLength(0)
   })
 })

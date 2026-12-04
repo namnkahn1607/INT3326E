@@ -1,49 +1,56 @@
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { divIcon, type Map as LeafletMap, type Marker as LeafletMarker } from 'leaflet'
+import { useMap } from 'react-leaflet'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { MapContainer, Marker } from './google-map'
+import { MapContainer, Marker, Popup } from './google-map'
 
-const mocks = vi.hoisted(() => ({ load: vi.fn(), Map: vi.fn(), Marker: vi.fn(), clear: vi.fn(), move: vi.fn(), selected: vi.fn() }))
-vi.mock('./google-sdk', () => ({ loadGoogleMaps: mocks.load, onGoogleMapFailure: () => () => {} }))
-let node: HTMLDivElement, root: Root
-let marker: { position: unknown; map: unknown; addListener: ReturnType<typeof vi.fn> }
-const icon = { options: { html: '<span class="fleet-vehicle-pin">vehicle</span>' } }
+const mocks = vi.hoisted(() => ({ create: vi.fn(), add: vi.fn(), remove: vi.fn(), selected: vi.fn(), events: new Map<string, () => void>() }))
+vi.mock('./openfreemap-layer', () => ({ attribution: 'OpenFreeMap © OpenMapTiles © OpenStreetMap', createBaseLayer: mocks.create }))
+let node: HTMLDivElement, root: Root, map: LeafletMap, marker: LeafletMarker | null
+const icon = divIcon({ html: '<span>vehicle</span>' })
+function Capture() { const current = useMap(); useEffect(() => { map = current }, [current]); return null }
 beforeEach(() => {
-  vi.clearAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.clearAllMocks(); mocks.events.clear(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
-  const map = { moveCamera: mocks.move, addListener: vi.fn(() => ({ remove: vi.fn() })) }
-  marker = { position: null, map, addListener: vi.fn(() => ({ remove: vi.fn() })) }
-  mocks.Map.mockImplementation(function () { return map })
-  mocks.Marker.mockImplementation(function () { return marker })
-  mocks.load.mockResolvedValue({ Map: mocks.Map, marker: { AdvancedMarkerElement: mocks.Marker },
-    InfoWindow: class { open() {} close() {} }, ControlPosition: { RIGHT_BOTTOM: 1 }, event: { clearInstanceListeners: mocks.clear } })
+  mocks.create.mockImplementation(() => ({ addTo: mocks.add, remove: mocks.remove,
+    getMaplibreMap: () => ({ on: (event: string, handler: () => void) => mocks.events.set(event, handler) }) }))
 })
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })
+afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function render(lat = 21) {
   await act(async () => root.render(<MapContainer center={[lat, 105]} zoom={13}>
-    <Marker position={[lat, 105]} icon={icon} title="Driver" eventHandlers={{ click: mocks.selected }} />
+    <Capture /><Marker ref={value => { marker = value }} position={[lat, 105]} icon={icon} title="Driver" eventHandlers={{ click: mocks.selected }}><Popup>Driver</Popup></Marker>
   </MapContainer>))
 }
-it('updates GPS on the existing map/marker without a new billable map load or camera reset', async () => {
-  await render(); await render(21.01)
-  expect(mocks.Map).toHaveBeenCalledTimes(1)
-  expect(mocks.Marker).toHaveBeenCalledTimes(1)
-  expect(marker.position).toEqual({ lat: 21.01, lng: 105 })
-  expect(mocks.move).not.toHaveBeenCalled()
-  expect(mocks.Marker.mock.calls[0][0]).toMatchObject({ title: 'Driver', gmpClickable: true })
-  marker.addListener.mock.calls[0][1]()
-  expect(mocks.selected).toHaveBeenCalledTimes(1)
+it('updates GPS on the existing map and marker without resetting the camera or loading Google', async () => {
+  await render(); const firstMap = map, firstMarker = marker
+  const camera = vi.spyOn(map, 'setView')
+  await render(21.01)
+  expect(map).toBe(firstMap); expect(marker).toBe(firstMarker)
+  expect(marker!.getLatLng()).toMatchObject({ lat: 21.01, lng: 105 })
+  expect(mocks.create).toHaveBeenCalledTimes(1); expect(camera).not.toHaveBeenCalled()
+  marker!.fire('click'); expect(mocks.selected).toHaveBeenCalledTimes(1)
+  expect(document.querySelector('script[src*="maps.googleapis.com"]')).toBeNull()
+  expect(node.textContent).toContain('OpenStreetMap')
 })
-it('cleans up marker/listeners on unmount', async () => {
-  await render()
+it('removes the renderer and its map on unmount', async () => {
+  await render(); const remove = vi.spyOn(map, 'remove')
   await act(async () => root.render(null))
-  expect(marker.map).toBeNull()
-  expect(mocks.clear).toHaveBeenCalledTimes(1)
+  expect(mocks.remove).toHaveBeenCalledTimes(1); expect(remove).toHaveBeenCalledTimes(1)
 })
-it('shows a retryable map error without losing the page', async () => {
-  mocks.load.mockRejectedValue(new Error('not configured'))
+it('keeps markers available and retries a failed basemap', async () => {
   await render()
-  expect(node.querySelector('[role=status]')).not.toBeNull()
-  expect(node.querySelector('button')).not.toBeNull()
-  expect(mocks.Map).not.toHaveBeenCalled()
+  await act(async () => mocks.events.get('error')!())
+  expect(node.textContent).toContain('Chưa tải được bản đồ')
+  expect(node.querySelector('.leaflet-marker-icon')).not.toBeNull()
+  await act(async () => node.querySelector<HTMLButtonElement>('.interactive-map-status button')!.click())
+  expect(mocks.remove).toHaveBeenCalledTimes(1); expect(mocks.create).toHaveBeenCalledTimes(2)
+  await act(async () => mocks.events.get('load')!())
+  expect(node.querySelector('.interactive-map-status')).toBeNull()
+})
+it('shows retry when the provider module cannot initialize', async () => {
+  mocks.create.mockImplementation(() => { throw new Error('WebGL unavailable') })
+  await render()
+  expect(node.querySelector('.interactive-map-status button')).not.toBeNull()
+  expect(node.querySelector('[data-map-gestures]')).not.toBeNull()
 })

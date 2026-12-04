@@ -287,3 +287,41 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     expect(api.create).toHaveBeenCalledTimes(1); expect(node.textContent).toContain('quá 24 giờ')
   })
 })
+
+describe('Quick party paste', () => {
+  async function paste(kind: 'pickup' | 'dropoff', text: string) {
+    await act(async () => {
+      const input = node.querySelector<HTMLTextAreaElement>(`textarea[name="${kind}QuickInfo"]`)!
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, text)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const label = kind === 'pickup' ? 'Tách và điền bên gửi' : 'Tách và điền bên nhận'
+    await act(async () => [...node.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === label)!.click())
+  }
+  it('fills recipient contact/address, clears a previous pin and opens address review without creating an order', async () => {
+    await save('dropoff')
+    await fill('senderName', 'Người gửi đang có')
+    await paste('dropoff', 'Nguyễn Văn An 0912345678 Đại học UET Kiều Mai')
+    expect(node.querySelector<HTMLInputElement>('[name="recipientName"]')!.value).toBe('Nguyễn Văn An')
+    expect(node.querySelector<HTMLInputElement>('[name="recipientPhone"]')!.value).toBe('0912345678')
+    expect(node.querySelector<HTMLInputElement>('[name="senderName"]')!.value).toBe('Người gửi đang có')
+    expect(api.value).toMatchObject({ street: 'Đại học UET Kiều Mai', point: null, divisions: null })
+    expect(api.create).not.toHaveBeenCalled()
+    expect(api.quote).not.toHaveBeenCalled()
+  })
+  it('supports sender paste and retains the pin when the street has not changed', async () => {
+    await save('pickup')
+    await paste('pickup', 'Tên: Shop An; SĐT: +84 912 345 678; Địa chỉ: 144 Xuan Thuy; Ghi chú: Cổng sau')
+    expect(node.querySelector<HTMLInputElement>('[name="senderName"]')!.value).toBe('Shop An')
+    expect(node.querySelector<HTMLInputElement>('[name="senderPhone"]')!.value).toBe('0912345678')
+    expect(api.value).toMatchObject({ street: '144 Xuan Thuy', point: { lat: 0, lng: 0 }, details: 'Cổng sau' })
+  })
+  it('does not overwrite existing data when two phone numbers make the input ambiguous', async () => {
+    await fill('recipientName', 'Tên đã nhập')
+    await paste('dropoff', 'Nguyễn Văn An 0912345678 0987654321 Đại học UET Kiều Mai')
+    expect(node.querySelector<HTMLInputElement>('[name="recipientName"]')!.value).toBe('Tên đã nhập')
+    expect(node.textContent).toContain('Có nhiều số điện thoại')
+    expect(node.querySelector('[data-testid="address-modal"]')).toBeNull()
+    expect(api.create).not.toHaveBeenCalled()
+  })
+})
