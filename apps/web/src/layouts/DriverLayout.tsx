@@ -131,6 +131,9 @@ function DriverAccount({ user, theme, changeTheme }: { user: UserProfile; theme:
         {trust.enabled === true && profileOpen && <DriverAvatarReviewSettings onApproved={approvedPhoto} />}
         {trust.enabled === null && <p role="status">{trust.error || 'Đang kiểm tra quy trình duyệt ảnh…'}</p>}
       </div>
+      <Link className="driver-history-link" to="/driver/history" onClick={() => menu.current?.hidePopover?.()}>
+        <Icon name="clock" /> Lịch sử đơn hàng
+      </Link>
       <div className="driver-theme-options" role="group" aria-label="Chế độ giao diện">
         <span>Giao diện</span>
         {themes.map(value => {

@@ -58,6 +58,7 @@ import { DriverPlaceholderPage } from '../../src/features/driver/DriverPlacehold
 import { DriverGpsPreview } from '../../src/features/driver/DriverGpsPreview'
 import { DriverGpsSession } from '../../src/features/driver/DriverGpsSession'
 import { DriverShipmentDetailPage } from '../../src/features/driver/DriverShipmentDetailPage'
+import { DriverHistoryPage } from '../../src/features/driver/DriverShipments'
 import '../../src/index.css'
 import '../../src/components/ui/ui.css'
 import '../../src/features/auth/auth.css'
@@ -85,11 +86,13 @@ export function Review() {
         </ProtectedRoute>}>
           {params.has('automatic') ? <Route element={<DriverLayout />}>
             <Route index element={<DriverPlaceholderPage />} />
+            <Route path="history" element={<DriverHistoryPage />} />
             <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
           </Route> : <>
             <Route index element={<><DriverPlaceholderPage />
               {user && <DriverGpsPreview key={user.id} accountId={user.id} token="local-review-token" />}
             </>} />
+            <Route path="history" element={<DriverHistoryPage />} />
             <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
           </>}
         </Route>
@@ -136,6 +139,9 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       return route.fulfill({ contentType: 'image/png', body: pixel })
     }
     if (url.origin !== origin) { externalRequests.push(url.origin); await route.abort(); return }
+    if (url.pathname === '/v1/driver/dispatch-availability/offers') {
+      return route.fulfill({ json: { data: [], nextCursor: null } })
+    }
     if (url.pathname === '/v1/drivers/me/avatar') {
       assert.equal(request.headers().authorization, 'Bearer local-review-token')
       if (request.method() === 'PUT') {
@@ -161,7 +167,10 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
         else if (url.pathname === '/v1/shipments') {
           const statusFilter = url.searchParams.get('status')
           const shipments = extraAssignment ? [extraAssignment, currentShipment] : [currentShipment]
-          body = { data: shipmentMode === 'empty' ? [] : shipments.filter(item => !statusFilter || item.status === statusFilter),
+          const history = url.searchParams.get('driverView') === 'history'
+          const matches = item => (!history || ['DELIVERED', 'DELIVERY_FAILED'].includes(item.status)) &&
+            (!statusFilter || item.status === statusFilter)
+          body = { data: shipmentMode === 'empty' ? [] : shipments.filter(matches),
             pagination: { limit: Number(url.searchParams.get('limit') || 20), hasMore: false, nextCursor: null } }
         }
         else {
@@ -236,6 +245,37 @@ try {
     server: { host: '127.0.0.1', port: 5179, strictPort: true } })
   await server.listen()
   browser = await chromium.launch({ channel: process.env.DRIVER_REVIEW_CHANNEL || 'msedge', headless: true })
+
+  for (const width of [320, 390, 1440]) {
+    await check(`Driver history opens from the avatar at ${width}px`, async () => {
+      const { page, context, setExtraAssignment } = await reviewPage({ width, query: '?automatic=1' })
+      try {
+        const tabs = page.getByRole('navigation', { name: 'Nhóm đơn hàng' })
+        assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Đơn đang xử lý', 'Đơn chờ xử lý'])
+        const trigger = accountTrigger(page)
+        const account = page.locator('#driver-account-menu')
+        const history = account.getByRole('link', { name: 'Lịch sử đơn hàng' })
+        const heading = page.getByRole('heading', { level: 1, name: 'Lịch sử đơn hàng' })
+        const archived = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW', trackingNumber: 'PF20261018ABC235',
+          driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'DELIVERED' }
+        setExtraAssignment(archived)
+        await trigger.press('Enter')
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+        assert.equal(await history.evaluate(element => document.activeElement === element), true)
+        await page.keyboard.press('Enter')
+        await heading.waitFor()
+        await account.waitFor({ state: 'hidden' })
+        assert.equal(await tabs.count(), 0)
+        await noOverflow(page)
+        await page.getByRole('link', { name: 'Xem đơn ' + archived.trackingNumber }).click()
+        await page.getByRole('link', { name: 'Về lịch sử đơn hàng' }).click()
+        await heading.waitFor()
+        await page.getByRole('link', { name: 'Về tổng quan' }).click()
+        await tabs.waitFor()
+      } finally { await context.close() }
+    })
+  }
 
   for (const { scene, clock, shipmentMode, message, width, reducedMotion } of [
     { scene: 'night', clock: '2026-12-04T21:00:00+07:00', shipmentMode: 'accepted', width: 320,
@@ -319,6 +359,7 @@ try {
           assert.equal(accent, theme === 'dark' ? '#61DFCD' : '#B63412')
         })
         const system = options.getByRole('button', { name: 'Hệ thống' })
+        const history = account.getByRole('link', { name: 'Lịch sử đơn hàng' })
         assert.equal(await shell.getAttribute('data-theme'), 'system')
         assert.equal(await options.isVisible(), false)
         await trigger.focus()
@@ -335,6 +376,8 @@ try {
         await page.screenshot({ path: path.join(output, `driver-theme-options-${width}.png`) })
         await page.keyboard.press('Tab')
         assert.equal(await account.getByRole('button', { name: 'Profile' }).evaluate(element => element === document.activeElement), true)
+        await page.keyboard.press('Tab')
+        assert.equal(await history.evaluate(element => element === document.activeElement), true)
         await page.keyboard.press('Tab')
         assert.equal(await system.evaluate(element => element === document.activeElement), true)
         await page.keyboard.press('Escape')

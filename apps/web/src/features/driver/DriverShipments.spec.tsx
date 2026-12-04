@@ -12,6 +12,7 @@ import { AuthContext, type AuthContextType, type UserProfile } from '../auth/con
 import { shipmentFixture } from '../customer/shipment-fixture'
 import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
+import { DriverHistoryPage } from './DriverShipments'
 
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn() }))
@@ -48,6 +49,7 @@ async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfil
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route element={withLayout ? <DriverLayout /> : undefined}>
         <Route path="/driver" element={<DriverPlaceholderPage />} />
+        <Route path="/driver/history" element={<DriverHistoryPage />} />
         <Route path="/driver/shipments/:id" element={<DriverShipmentDetailPage />} />
       </Route>
       <Route path="/other" element={<p>Trang khác</p>} />
@@ -60,6 +62,10 @@ function button(label: string) {
   return result
 }
 async function click(label: string) { await act(async () => button(label).click()) }
+async function openHistory() {
+  const link = node.querySelector<HTMLAnchorElement>('#driver-account-menu a[href="/driver/history"]')!
+  await act(async () => link.click())
+}
 async function enterSearch(value: string) {
   await act(async () => {
     const input = node.querySelector<HTMLInputElement>('#driver-shipment-search')!
@@ -180,10 +186,11 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(node.textContent).not.toContain(assigned.trackingNumber)
   })
 
-  it('finds a new offer on a later page while another tab is open and dismisses it once', async () => {
+  it('redirects old history links and still finds and dismisses new offers', async () => {
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
     const notice = () => node.querySelector('[aria-label="Đơn mới được phân công"]')
     await mount('/driver?view=history', driver, true)
+    expect(node.querySelector('h1')?.textContent).toBe('Lịch sử đơn hàng')
     expect(notice()).toBeNull()
     let latest = firstOffer
     vi.mocked(getDriverAssignments).mockImplementation(async (view, cursor) => {
@@ -229,7 +236,7 @@ describe('Driver assigned shipments (mock API)', () => {
   })
   it('shows the server countdown, confirms the decision and displays both kinds of closed offers', async () => {
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage(firstOffer))
-    await mount('/driver?view=pending')
+    await mount('/driver?view=pending', driver, true)
     expect(node.querySelector('[role="timer"]')?.textContent).toBe('Còn 30 giây để phản hồi')
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage())
     await click('Chấp nhận')
@@ -238,7 +245,7 @@ describe('Driver assigned shipments (mock API)', () => {
     const closed = { ...firstOffer, pickupAddress: null, dropoffAddress: null, resolvedAt: firstOffer.expiresAt }
     vi.mocked(getDriverAssignments).mockResolvedValue(offerPage({ ...closed, status: 'EXPIRED' },
       { ...closed, status: 'REJECTED', offerId: 'bdbbd3f5-92b6-4085-9a3c-ec919d62a10b' }))
-    await click('Lịch sử')
+    await openHistory()
     expect(node.textContent).toContain('Đã từ chối')
     expect(node.textContent).toContain('Hết thời gian phản hồi')
   })
@@ -255,8 +262,10 @@ describe('Driver assigned shipments (mock API)', () => {
         : cursor ? [overdue] : [undated, later]
       return { data, pagination: { limit, hasMore: nextCursor !== null, nextCursor } }
     })
-    await mount('/driver')
+    await mount('/driver', driver, true)
     expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: 'older-active', driverView: 'active' }, expect.any(AbortSignal))
+    expect([...node.querySelectorAll('.driver-order-tabs button')].map(tab => tab.textContent))
+      .toEqual(['Đơn đang xử lý', 'Đơn chờ xử lý'])
     const today = node.querySelector('.driver-today')!
     expect([...today.querySelectorAll('h4')].map(heading => heading.textContent)).toEqual(['Đang giao', 'Chờ lấy hàng'])
     expect([...today.querySelectorAll('a')].map(link => link.getAttribute('href')))
@@ -266,7 +275,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(today.textContent).toContain('Chưa có hạn giao')
     expect(today.textContent).not.toContain(delivered.trackingNumber)
     vi.mocked(getShipments).mockClear()
-    await click('Lịch sử')
+    await openHistory()
+    expect(node.querySelector('h1')?.textContent).toBe('Lịch sử đơn hàng')
+    expect(node.querySelector('.driver-order-tabs')).toBeNull()
     await act(async () => {
       const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
       select.value = 'DELIVERED'; select.dispatchEvent(new Event('change', { bubbles: true }))
@@ -275,8 +286,14 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
     expect(node.querySelector('.driver-today')).toBeNull()
     expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(delivered.trackingNumber)
+    vi.mocked(getShipmentById).mockResolvedValue(delivered)
+    await act(async () => node.querySelector<HTMLAnchorElement>('.driver-shipment-list a')!.click())
+    const back = node.querySelector<HTMLAnchorElement>('.driver-back')!
+    expect(back.getAttribute('href')).toBe('/driver/history')
+    await act(async () => back.click())
+    expect(node.querySelector('h1')?.textContent).toBe('Lịch sử đơn hàng')
   })
-  it('keeps history available when an active group fails and reloads both with the existing refresh', async () => {
+  it('keeps the active shipment list available when a today group fails and reloads both', async () => {
     const read = vi.mocked(getShipments)
     read.mockImplementation(async ({ status, limit = 20 } = {}) => {
       if (status === 'PICKED_UP') throw new ApiError(503, 'SERVICE_UNAVAILABLE')

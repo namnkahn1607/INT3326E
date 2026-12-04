@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
@@ -6,8 +6,9 @@ import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
 import type { ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
 import { characterCount } from '../../utils'
+import { useAuth } from '../auth/useAuth'
 import { DriverCompanion } from './DriverCompanion'
-import { useDriverToday, type DriverTodayState } from './useDriverToday'
+import { useDriverToday } from './useDriverToday'
 import { DriverAssignmentList } from './DriverAssignmentList'
 import { DriverToday } from './DriverToday'
 import { driverShipmentError } from './driver-shipment-error'
@@ -15,7 +16,7 @@ import { watchDriverResume } from './driver-resume'
 
 export function DriverShipments({ welcome }: { welcome?: { name: string; account: string } }) {
   const [params, setParams] = useSearchParams()
-  const view = params.get('view') === 'pending' ? 'pending' : params.get('view') === 'history' ? 'history' : 'active'
+  const view = params.get('view') === 'pending' ? 'pending' : 'active'
   const trackingNumber = params.get('trackingNumber')
   const initialTrackingNumber = view === 'pending' && isTrackingNumber(trackingNumber) ? trackingNumber : ''
   const [todayRevision, setTodayRevision] = useState(0)
@@ -28,7 +29,7 @@ export function DriverShipments({ welcome }: { welcome?: { name: string; account
       <h2 id="driver-shipments-title">Đơn hàng</h2>
     </div>
     <nav className="driver-order-tabs" aria-label="Nhóm đơn hàng">
-      {([['active', 'Đơn đang xử lý'], ['pending', 'Đơn được gán'], ['history', 'Lịch sử']] as const).map(([value, label]) =>
+      {([['active', 'Đơn đang xử lý'], ['pending', 'Đơn chờ xử lý']] as const).map(([value, label]) =>
         <button key={value} type="button" className={'btn ' + (view === value ? 'btn-primary' : 'btn-outline')}
           aria-current={view === value ? 'page' : undefined} onClick={() => {
             setParams(value === 'active' ? {} : { view: value })
@@ -38,12 +39,28 @@ export function DriverShipments({ welcome }: { welcome?: { name: string; account
         </button>)}
     </nav>
     <DriverShipmentView key={view + ':' + initialTrackingNumber} view={view} initialTrackingNumber={initialTrackingNumber}
-      today={today} refreshToday={() => setTodayRevision(value => value + 1)} />
+      refreshToday={() => setTodayRevision(value => value + 1)}>
+      {view === 'active' && <DriverToday {...today} />}
+    </DriverShipmentView>
   </section></>
 }
 
-function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }: {
-  view: 'active' | 'pending' | 'history'; initialTrackingNumber: string; today: DriverTodayState; refreshToday: () => void
+export function DriverHistoryPage() {
+  const { user } = useAuth()
+  return <div className="driver-dashboard driver-detail-layout">
+    <Link className="driver-back" to="/driver">← Về tổng quan</Link>
+    <section className="driver-panel driver-orders" aria-labelledby="driver-history-title">
+      <div className="driver-panel-title">
+        <span className="driver-glyph"><Icon name="clock" /></span>
+        <h1 id="driver-history-title">Lịch sử đơn hàng</h1>
+      </div>
+      <DriverShipmentView key={user?.id} view="history" />
+    </section>
+  </div>
+}
+
+function DriverShipmentView({ view, initialTrackingNumber = '', children, refreshToday }: {
+  view: 'active' | 'pending' | 'history'; initialTrackingNumber?: string; children?: ReactNode; refreshToday?: () => void
 }) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
   const [searchDraft, setSearchDraft] = useState(initialTrackingNumber)
@@ -66,11 +83,11 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
     setSearchTooLong(false)
     setCursors([undefined])
     setReload(previous => previous + 1)
-    refreshToday()
+    refreshToday?.()
   }
 
   return <>
-    {view === 'active' && <DriverToday {...today} />}
+    {children}
     <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
       event.preventDefault()
       applySearch(searchDraft)
@@ -96,7 +113,7 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
       </p>}
     </form>
     {view !== 'pending' && <>
-    {view === 'history' && <h3>Đơn đã kết thúc</h3>}
+    {view === 'history' && <h2>Đơn đã kết thúc</h2>}
     <div className="driver-shipment-controls">
       <label htmlFor="driver-shipment-status">Trạng thái đơn</label>
       <select id="driver-shipment-status" value={status} onChange={event => {
@@ -106,7 +123,7 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
         {(view === 'active' ? ['ASSIGNED', 'PICKED_UP'] as const : ['DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
           <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
       </select>
-      <button type="button" className="btn btn-outline" onClick={() => { setReload(value => value + 1); refreshToday() }}>Làm mới danh sách</button>
+      <button type="button" className="btn btn-outline" onClick={() => { setReload(value => value + 1); refreshToday?.() }}>Làm mới danh sách</button>
     </div>
     <DriverShipmentList key={status + ':' + search + ':' + cursor + ':' + reload} status={status || undefined}
       view={view} search={search || undefined} cursor={cursor}
@@ -114,7 +131,7 @@ function DriverShipmentView({ view, initialTrackingNumber, today, refreshToday }
       onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)} />
     </>}
     {view !== 'active' && (!search || isTrackingNumber(search.toUpperCase())) && <>
-      {view === 'history' && <h3>Lượt gán đã kết thúc</h3>}
+      {view === 'history' && <h2>Lượt gán đã kết thúc</h2>}
       <DriverAssignmentList key={search + ':' + reload} view={view} trackingNumber={search ? search.toUpperCase() : undefined} />
     </>}
   </>
@@ -174,6 +191,7 @@ function DriverShipmentList({ view, status, search, cursor, pageNumber, onPrevio
         <div className="driver-card-foot">
           <p><strong>Người nhận:</strong> {item.recipientName}</p>
           <Link className="btn btn-outline" to={'/driver/shipments/' + item.id}
+            state={view === 'history' ? { fromHistory: true } : undefined}
             aria-label={'Xem đơn ' + item.trackingNumber}>Xem đơn</Link>
         </div>
       </li>)}</ul>}
