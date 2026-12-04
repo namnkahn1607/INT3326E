@@ -11,6 +11,31 @@ SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migra
 | `sql/004-customer-profile-settings.sql` | `customer_profile_settings` | Tên cửa hàng, ảnh đại diện riêng tư của Customer |
 | `sql/005-manual-dispatch-offers.sql` | Mở rộng `auto_dispatch_offers` cho đề nghị thủ công | Phản hồi 30 giây |
 | `sql/005-driver-avatars.sql` | `driver_avatars` | Ảnh đại diện riêng tư của Driver |
+| `sql/008-driver-trust.sql` | Phiên bản ảnh chờ duyệt, minh chứng đơn, báo cáo, khóa và bàn giao tài xế | Quy trình Driver trust; mặc định tắt |
+
+## 008 — Duyệt ảnh và minh chứng tài xế
+
+Áp dụng một lần sau 001, 002, `003-auto-dispatch.sql`,
+`005-manual-dispatch-offers.sql`, `005-driver-avatars.sql`. Không chạy lại
+các migration đã có. Số 008 được dành riêng để tránh trùng thay đổi của chat
+đang sửa Customer và quyền sở hữu phiên Driver.
+
+Tài khoản migration cần sở hữu `driver_avatars` để thêm khóa ngoại/cột.
+Tài khoản API cần `SELECT`, `INSERT`, `UPDATE` trên các bảng mới
+`driver_avatar_submissions`, `driver_avatar_submission_heads`,
+`driver_restrictions`, `shipment_driver_references`, `shipment_evidence`,
+`driver_reports`, `driver_report_actions`, `driver_access_actions`,
+`driver_handover_actions`; giữ các quyền hiện có trên `users`, `shipments`,
+`shipment_status_events`, `notifications`, `driver_avatars`,
+`driver_dispatch_availability` và `auto_dispatch_offers`. Không cần cấp quyền
+xóa ảnh hoặc đổi schema cho runtime.
+
+Migration không tự duyệt ảnh cũ, không sửa trạng thái đơn hoặc khóa tài khoản.
+Chỉ bật `DRIVER_TRUST_ENABLED=true` khi schema/quyền đã sẵn sàng. Driver cần
+gửi ảnh và được Admin duyệt trước khi nhận phân công mới. Ảnh bytea riêng tư,
+WebP có giới hạn; các lần phân công giữ tham chiếu phiên bản ảnh đã duyệt.
+Đã kiểm tra bằng Nest HTTP + PGlite local; chưa áp dụng Cloud.
+Xem [quy trình, triển khai và giới hạn](../../docs/features/driver-trust.md).
 
 ## 005 — Ảnh đại diện Driver
 

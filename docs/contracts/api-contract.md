@@ -327,3 +327,16 @@ ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` gi
 `ASSIGNED` và `PICKED_UP`, `history` gồm `DELIVERED` và `DELIVERY_FAILED`.
 Cursor gắn với lựa chọn này. API04 `POST /shipments/:id/assign` giữ hợp đồng
 phân công trực tiếp cho các tích hợp cũ. Cổng Admin dùng endpoint đề nghị mới.
+
+## Bổ sung Driver trust — 04/12/2026 (local)
+
+Hợp đồng [Driver trust OpenAPI](driver-trust.openapi.json) được nối vào
+`docs/openapi.json`: duyệt avatar, ảnh minh chứng riêng tư theo lần phân công,
+báo cáo Customer, Admin xác minh/khóa/mở và bàn giao đơn. Mặc định tắt bằng
+`DRIVER_TRUST_ENABLED=false`; [hướng dẫn](../features/driver-trust.md) ghi thứ
+tự migration, quyền và giới hạn nghiệm thu. Khi bật, pickup cần hai ảnh,
+deliver cần ảnh giao; body các API pickup/deliver hiện tại giữ nguyên. Backend
+tìm ảnh đã tải theo đơn/lần phân công trong cùng transaction, không nhận URL
+ảnh hoặc Driver ID từ client để quyết định quyền. PUT avatar trực tiếp cũ trả
+409 `AVATAR_REVIEW_REQUIRED`; dùng API gửi duyệt. Driver bị khóa trả 423
+`DRIVER_SUSPENDED` nếu Firebase chưa từ chối token trước đó.

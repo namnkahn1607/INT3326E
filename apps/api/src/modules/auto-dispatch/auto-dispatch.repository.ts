@@ -4,6 +4,7 @@ import type { Pool, PoolClient, QueryResultRow } from 'pg';
 import { ApiProblem } from '../../common/api-problem';
 import { logDependencyFailure } from '../../common/dependency-diagnostics';
 import { recordAssignment } from '../assignments/record-assignment';
+import { assertTrustedDriver, trustedDriverSql } from '../driver-trust/driver-trust.rules';
 import { invalidField } from '../shipments/dto/create-shipment.dto';
 import { USER_DATABASE } from '../users/user-database.provider';
 import { DISPATCH_RULES, rankDrivers, type DispatchCandidate, type DispatchMode } from './dispatch-algorithm';
@@ -15,7 +16,7 @@ interface Order extends QueryResultRow {
 }
 const manualOfferValid = `s.status IN ('CREATED','ASSIGNED') AND s."updatedAt"=o."shipmentUpdatedAt"
   AND s."driverId" IS DISTINCT FROM o."driverId"`;
-const candidatesSql = `SELECT d.id, c.lat, c.lng, c."clientTimestamp", c."receivedAt", a."expiresAt", a.mode,
+const candidatesSql = () => `SELECT d.id, c.lat, c.lng, c."clientTimestamp", c."receivedAt", a."expiresAt", a.mode,
   ((SELECT count(*) FROM shipments s WHERE s."driverId"=d.id AND s.status IN ('ASSIGNED','PICKED_UP')) +
    (SELECT count(*) FROM auto_dispatch_offers o WHERE o."driverId"=d.id AND o.status='PENDING'
      AND o."expiresAt">clock_timestamp() AND ($2::uuid IS NULL OR o.id<>$2)))::integer AS "activeCount",
@@ -24,7 +25,7 @@ const candidatesSql = `SELECT d.id, c.lat, c.lng, c."clientTimestamp", c."receiv
   FROM users d JOIN current_locations c ON c."driverId"=d.id
   JOIN driver_dispatch_availability a ON a."driverId"=d.id
   WHERE d.role='DRIVER' AND a.available AND a.mode<>'PAUSED' AND a."sharingLocation"
-    AND ($1::text IS NULL OR d.id=$1)`;
+    AND ($1::text IS NULL OR d.id=$1)${trustedDriverSql('d')}`;
 
 @Injectable()
 export class AutoDispatchRepository {
@@ -69,7 +70,7 @@ export class AutoDispatchRepository {
       if (!rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Shipment not found');
       if (rows[0].status !== 'CREATED') throw new ApiProblem(409, 'INVALID_STATE_TRANSITION', 'Only unassigned shipments may be auto-assigned');
       const clock = await this.database().query<{ now: Date }>('SELECT clock_timestamp() AS now');
-      const drivers = await this.database().query<DispatchCandidate>(candidatesSql, [null, null]);
+      const drivers = await this.database().query<DispatchCandidate>(candidatesSql(), [null, null]);
       return { shipmentId: id, rules: DISPATCH_RULES, candidates: rankDrivers({ lat: rows[0].pickupLat, lng: rows[0].pickupLng }, drivers.rows, +new Date(clock.rows[0].now))
         .slice(0, 5).map(d => ({ driverId: d.id, distanceMeters: Math.round(d.distanceMeters), activeShipmentCount: d.activeCount })) };
     } catch (error) { if (error instanceof HttpException) throw error; throw new ServiceUnavailableException(); }
@@ -100,7 +101,7 @@ export class AutoDispatchRepository {
       let waiting = 0;
       for (const order of orders.rows) {
         const clock = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
-        const drivers = await client.query<DispatchCandidate>(candidatesSql, [null, null]);
+        const drivers = await client.query<DispatchCandidate>(candidatesSql(), [null, null]);
         const pickup = { lat: order.pickupLat, lng: order.pickupLng };
         let selected = false;
         for (const candidate of rankDrivers(pickup, drivers.rows, +new Date(clock.rows[0].now))) {
@@ -111,7 +112,7 @@ export class AutoDispatchRepository {
           if (!locked.rows[0]) continue;
           await client.query('SELECT "driverId" FROM driver_dispatch_availability WHERE "driverId"=$1 FOR SHARE', [candidate.id]);
           // Manual assignments take the same driver lock; re-count after acquiring it on a fresh statement snapshot.
-          const fresh = await client.query<DispatchCandidate>(candidatesSql, [candidate.id, null]);
+          const fresh = await client.query<DispatchCandidate>(candidatesSql(), [candidate.id, null]);
           const currentClock = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
           const driver = rankDrivers(pickup, fresh.rows, +new Date(currentClock.rows[0].now))[0];
           if (!driver) continue;
@@ -207,9 +208,10 @@ export class AutoDispatchRepository {
       if (!['CREATED', 'ASSIGNED'].includes(order.status) || order.driverId === driverId) {
         throw new ApiProblem(409, 'INVALID_STATE_TRANSITION', 'Đơn hiện tại không cho phép đề nghị phân công này');
       }
-      const { rows: [driver] } = await client.query('SELECT role FROM users WHERE id=$1 FOR SHARE', [driverId]);
+      const { rows: [driver] } = await client.query('SELECT role FROM users WHERE id=$1 FOR UPDATE', [driverId]);
       if (!driver) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy tài xế');
       if (driver.role !== 'DRIVER') invalidField('driverId', 'Tài khoản được chọn phải có quyền DRIVER');
+      await assertTrustedDriver(client,driverId,true);
       const { rows: [{ now }] } = await client.query<{ now: Date }>('SELECT clock_timestamp() AS now');
       const { rows: [current] } = await client.query(`
         SELECT id, "driverId", "expiresAt", "offerSource", "shipmentUpdatedAt" FROM auto_dispatch_offers
@@ -270,7 +272,7 @@ export class AutoDispatchRepository {
         } else {
           if (!enabled) throw new ApiProblem(409, 'DISPATCH_OFFER_UNAVAILABLE', 'Automatic dispatch is disabled');
           await client.query('SELECT "driverId" FROM driver_dispatch_availability WHERE "driverId"=$1 FOR SHARE', [driverId]);
-          const drivers = await client.query<DispatchCandidate>(candidatesSql, [driverId, offerId]);
+          const drivers = await client.query<DispatchCandidate>(candidatesSql(), [driverId, offerId]);
           const freshClock = (await client.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0].now;
           const driver = rankDrivers({ lat: order.pickupLat, lng: order.pickupLng }, drivers.rows, +new Date(freshClock))[0];
           if (!driver || driver.mode !== (source === 'AUTO' ? 'AUTO' : 'CONFIRM') || +new Date(offer.expiresAt) <= +new Date(freshClock))

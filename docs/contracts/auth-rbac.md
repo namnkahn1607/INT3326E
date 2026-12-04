@@ -375,3 +375,18 @@ dưới `/v1/driver/dispatch-availability/offers` yêu cầu DRIVER và giới h
 tài xế đăng nhập. Lượt đã đóng chỉ trả mã vận đơn, trạng thái và mốc thời gian
 trong lịch sử Driver. Tài xế được đề nghị có quyền mở chi tiết đơn sau khi
 chấp nhận và trở thành tài xế hiện hành.
+
+## Bổ sung Driver trust — 04/12/2026 (local)
+
+Khi bật `DRIVER_TRUST_ENABLED`, guard toàn API kiểm tra Driver bị hạn chế trong
+SQL; health công khai vẫn hoạt động. Firebase Auth/RolesGuard và liên kết user
+nghiệp vụ vẫn áp dụng. Quyền ảnh: Admin xem phục vụ xác minh; Driver chỉ ảnh
+của mình trên đơn hiện còn được giao; Customer chỉ ảnh đã xác nhận và avatar
+đã duyệt được tham chiếu bởi đơn của mình. Không có URL ảnh công khai.
+
+Admin được duyệt/từ chối avatar, xử lý báo cáo, khóa/mở và bàn giao đơn. Customer
+gửi báo cáo không tự thay quyền Driver. Khóa ghi SQL trước, gọi Firebase disable
+và revoke; mở chỉ xong sau Firebase đồng bộ. Lỗi IAM/kết nối giữ chặn và cho
+Admin thử đồng bộ. Cần `firebaseauth.users.update`; chưa thay IAM trong lượt này.
+Xem [quy trình và giới hạn](../features/driver-trust.md), đặc biệt cảnh báo
+không tắt guard SQL khi còn trạng thái khóa chưa đồng bộ Firebase.

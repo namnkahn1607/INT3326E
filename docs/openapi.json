@@ -50,6 +50,64 @@
     }
   ],
   "paths": {
+    "/driver-trust/config": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1driver-trust~1config"
+    },
+    "/drivers/me/avatar-review": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1drivers~1me~1avatar-review"
+    },
+    "/drivers/me/avatar-submissions": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1drivers~1me~1avatar-submissions"
+    },
+    "/driver-trust/avatars/{id}/content": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1driver-trust~1avatars~1{id}~1content"
+    },
+    "/shipments/{shipmentId}/evidence": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1evidence"
+    },
+    "/shipments/{shipmentId}/evidence/{id}/content": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1evidence~1{id}~1content"
+    },
+    "/shipments/{shipmentId}/evidence/{kind}": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1evidence~1{kind}"
+    },
+    "/shipments/{shipmentId}/handover-receipt": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1handover-receipt"
+    },
+    "/shipments/{shipmentId}/driver-reports": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1driver-reports"
+    },
+    "/admin/driver-trust/avatar-submissions": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1avatar-submissions"
+    },
+    "/admin/driver-trust/avatar-submissions/{id}/review": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1avatar-submissions~1{id}~1review"
+    },
+    "/admin/driver-trust/reports": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1reports"
+    },
+    "/admin/driver-trust/reports/{id}": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1reports~1{id}"
+    },
+    "/admin/driver-trust/eligible-drivers": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1eligible-drivers"
+    },
+    "/admin/driver-trust/drivers/{id}": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}"
+    },
+    "/admin/driver-trust/drivers/{id}/avatar-review": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1avatar-review"
+    },
+    "/admin/driver-trust/drivers/{id}/access": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1access"
+    },
+    "/admin/driver-trust/drivers/{id}/access-sync": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1access-sync"
+    },
+    "/admin/driver-trust/drivers/{id}/handovers": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1handovers"
+    },
+
     "/drivers/me/avatar": {
       "get": {
         "tags": ["Auth"],

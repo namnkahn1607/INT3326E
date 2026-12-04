@@ -7,6 +7,7 @@ import { SHIPMENT_PROJECTION, shipmentResponse, type ShipmentRow } from '../ship
 import type { BusinessUser } from '../users/entities/user.entity';
 import { USER_DATABASE } from '../users/user-database.provider';
 import { recordAssignment } from './record-assignment';
+import { assertTrustedDriver } from '../driver-trust/driver-trust.rules';
 
 @Injectable()
 export class AssignmentsRepository {
@@ -31,6 +32,7 @@ export class AssignmentsRepository {
       const driver = await client.query<{ role: string }>('SELECT role FROM users WHERE id = $1 FOR UPDATE', [driverId]);
       if (!driver.rows[0]) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Không tìm thấy tài xế');
       if (driver.rows[0].role !== UserRole.DRIVER) invalidField('driverId', 'Tài khoản được chọn phải có quyền DRIVER');
+      await assertTrustedDriver(client,driverId,true);
       if (current.driverId === driverId) {
         const response = shipmentResponse(current);
         // Gán lại đúng tài xế hiện tại: giữ nguyên thời gian, lịch sử và thông báo.
