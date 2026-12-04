@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './useAuth'
+import { driverSessionHeader, setDriverSessionOwner } from './driver-session-state'
 
 type SessionUser = { uid: string; getIdToken: () => Promise<string>; photoURL?: string }
 type Change = (user: SessionUser | null) => Promise<void>
@@ -36,6 +37,7 @@ function Probe() {
   </div>
 }
 beforeEach(() => {
+  setDriverSessionOwner(null)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
   sdk.init.mockReset().mockReturnValue(sdk.auth)
@@ -50,7 +52,7 @@ beforeEach(() => {
   sdk.change = null
   sdk.fail = null
 })
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })
+afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals(); setDriverSessionOwner(null) })
 async function mount() { await act(async () => root.render(<AuthProvider><Probe /></AuthProvider>)) }
 function user(uid = 'uid') { return { uid, getIdToken: vi.fn().mockResolvedValue('id-token') } }
 
@@ -62,14 +64,16 @@ describe('Firebase session integration', () => {
     await mount()
     let first!: Promise<void>, second!: Promise<void>
     await act(async () => { first = sdk.change!(user()) })
-    await act(async () => { second = sdk.change!(user()) })
+    await act(async () => { second = sdk.change!({ uid: 'uid', getIdToken: async () => 'new-token' }) })
     expect(sdk.claimDriver).toHaveBeenCalledTimes(1)
     await act(async () => {
+      setDriverSessionOwner({ uid: 'uid', jwt: 'id-token', secret: 'a'.repeat(64) })
       finish({ uid: 'uid', renew: sdk.renewDriver, release: sdk.releaseDriver, dispose: sdk.disposeDriver })
       await Promise.all([first, second])
     })
     expect(node.querySelector('p')?.textContent).toBe('DRIVER')
     expect(sdk.disposeDriver).not.toHaveBeenCalled()
+    expect(driverSessionHeader('new-token')).toBe('a'.repeat(64))
   })
   it('renews while idle, tolerates transient failures and hides Driver UI after ownership expires', async () => {
     vi.useFakeTimers()

@@ -46,6 +46,7 @@ export async function claimDriverSession(uid: string, initialJwt: string): Promi
   try {
     const result = validate(await apiClient('/auth/driver-session', { method: 'POST', token: jwt, headers, expectedStatus: 200 }))
     if (result.enforced) setDriverSessionOwner({ uid, jwt, secret: credential })
+    else unlock()
     return {
       uid,
       renew: async nextJwt => {

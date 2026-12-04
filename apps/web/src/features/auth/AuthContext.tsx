@@ -71,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             void previous.release().catch(() => {})
           }
           if (!active || version.current !== currentVersion) return
+          updateDriverSessionToken(profile.id, jwt)
           setToken(jwt)
           setUser(profile.role === 'DRIVER' && currentUser.photoURL
             ? { ...profile, photoURL: currentUser.photoURL }

@@ -6,6 +6,7 @@ import { CustomerNotificationsContext } from './customer-notifications'
 export function CustomerNotificationsProvider({ userId, children }: { userId?: string; children: ReactNode }) {
   const load = useCallback((signal: AbortSignal) => getUnreadCount(signal), [])
   const state = usePolledResource(load, userId, 10_000, undefined, true)
+  const refresh = state.refresh
   const [readError, setReadError] = useState<string | null>(null)
   const confirmed = useRef(new Set<string>()), pending = useRef(new Set<string>())
   const writing = useRef(false), live = useRef(false), request = useRef<AbortController | null>(null)
@@ -27,7 +28,7 @@ export function CustomerNotificationsProvider({ userId, children }: { userId?: s
           await saveReadReceipts(batch, controller.signal)
           if (controller.signal.aborted || !live.current) break
           batch.forEach(id => confirmed.current.add(id))
-          setReadError(null); state.refresh()
+          setReadError(null); refresh()
         } catch {
           if (!controller.signal.aborted && live.current) setReadError('Chưa lưu được trạng thái đã đọc.')
         }
@@ -35,6 +36,6 @@ export function CustomerNotificationsProvider({ userId, children }: { userId?: s
       writing.current = false
     }
     void flush()
-  }, [userId, state.refresh])
+  }, [userId, refresh])
   return <CustomerNotificationsContext.Provider value={{ unreadCount: state.data, markRead, readError }}>{children}</CustomerNotificationsContext.Provider>
 }

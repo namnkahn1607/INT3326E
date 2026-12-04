@@ -1,4 +1,4 @@
-import { act } from 'react'
+import { act, useEffect } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { getCustomerAvatar, getCustomerSettings } from '../../api/endpoints/customer-account'
@@ -8,7 +8,11 @@ import { useCustomerIdentity } from './customer-identity'
 vi.mock('../../api/endpoints/customer-account', () => ({ getCustomerSettings: vi.fn(), getCustomerAvatar: vi.fn() }))
 let root: Root, node: HTMLDivElement, identity: ReturnType<typeof useCustomerIdentity>
 const profile = { fullName: 'Customer saved name', email: 'fixture@example.test', phone: null, companyName: null, createdAt: '2026-12-04T00:00:00Z', shipmentCount: 0, avatarVersion: null }
-function Probe() { identity=useCustomerIdentity(); return <p>{identity.fullName}<span>{identity.avatarUrl}</span></p> }
+function Probe() {
+  const current = useCustomerIdentity()
+  useEffect(() => { identity = current }, [current])
+  return <p>{current.fullName}<span>{current.avatarUrl}</span></p>
+}
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.resetAllMocks()
   vi.mocked(getCustomerSettings).mockResolvedValue(profile)

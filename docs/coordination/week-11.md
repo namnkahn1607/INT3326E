@@ -1,5 +1,17 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV3 — sửa Customer và phiên Driver trên nhánh riêng 04/12
+
+Theo yêu cầu người dùng, xử lý sáu vấn đề đã review trên
+`tuan-customer-session-fixes`, từng phần một commit. Giữ workspace của agent
+avatar/minh chứng Driver; không chỉnh Cloud/SQL runtime. Bổ sung kiểm tra rộng
+toàn repo và tích hợp UI/API/SQL local. Kết quả cuối và yêu cầu triển khai tại
+[customer-session-fixes.md](../features/customer-session-fixes.md).
+
+Kết quả cuối local: `npm run check` exit 0, 1813 test đạt / 137 skipped theo môi
+trường; 23 ca tích hợp hiện có và 3 ca Customer bổ sung đã kiểm. Chưa merge/deploy,
+khóa Driver cần migration 006 và bật flag khi rollout API/web đồng bộ.
+
 ## TV3 — API Customer cho đợt nâng cấp 04/12
 
 Người dùng mở phạm vi nâng cấp toàn diện và giao frontend Customer cho agent khác.

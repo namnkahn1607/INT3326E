@@ -57,7 +57,7 @@ export async function startServer(autoDispatch = false) {
       "driverId" text PRIMARY KEY REFERENCES users(id), lat double precision,
       lng double precision, "receivedAt" timestamptz, "clientTimestamp" timestamptz
     )`)
-    for (const file of ['003-auto-dispatch.sql', '005-manual-dispatch-offers.sql']) {
+    for (const file of ['003-auto-dispatch.sql', '005-manual-dispatch-offers.sql', '003-customer-account.sql', '004-customer-profile-settings.sql']) {
       await database.exec(await readFile(resolve(process.cwd(), '../../packages/database/sql', file), 'utf8'))
     }
     for (const [uid, [n, role]] of Object.entries(users)) {
@@ -89,7 +89,7 @@ export async function startServer(autoDispatch = false) {
       failNextAssignment: () => { failAssignment = true },
       reset: async () => {
         failAssignment = false
-        await query('TRUNCATE auto_dispatch_offers, auto_dispatch_decisions, driver_dispatch_availability, idempotency_requests, notifications, shipment_status_events, shipments')
+        await query('TRUNCATE auto_dispatch_offers, auto_dispatch_decisions, driver_dispatch_availability, idempotency_requests, notification_read_receipts, customer_default_addresses, customer_profile_settings, notifications, shipment_status_events, shipments')
         if (autoDispatch) {
           await query('UPDATE auto_dispatch_policy SET enabled=false,"updatedByUserId"=NULL,"cursorCreatedAt"=NULL,"cursorShipmentId"=NULL')
           await query('DELETE FROM current_locations')

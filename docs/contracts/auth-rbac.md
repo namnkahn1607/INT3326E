@@ -8,7 +8,7 @@ Phiên đầu tiên còn hạn được giữ; login khác nhận 409, không đ
 Customer/Admin vẫn được dùng nhiều nơi. `/auth/me` miễn khóa phiên để xác định
 vai trò; POST/PATCH/DELETE `/auth/driver-session` yêu cầu DRIVER và business mapping.
 Chi tiết TTL, migration 006, quyền SQL và thứ tự triển khai tại
-[bàn giao phiên](../features/customer-session-fixes.md#một-phiên-driver).
+[bàn giao phiên](../features/customer-session-fixes.md).
 Phần này không thay kiểm disabled/revoked của Firebase hay quyền trên từng đơn.
 
 `GET` và `PUT /v1/drivers/me/avatar` yêu cầu Firebase hợp lệ, role DRIVER

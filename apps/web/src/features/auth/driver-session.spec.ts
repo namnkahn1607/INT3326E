@@ -70,4 +70,6 @@ it('supports explicit migration rollout without injecting a credential when disa
   fetcher.mockResolvedValue(Response.json({ enforced: false }))
   await claim()
   expect(driverSessionHeader('jwt-a')).toBeUndefined()
+  await Promise.resolve()
+  expect(held.size).toBe(0)
 })
