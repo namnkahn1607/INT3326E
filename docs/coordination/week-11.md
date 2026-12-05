@@ -17,8 +17,14 @@
 
 ## TV4 — Thống kê trong tab Lịch sử tài xế, 05/12
 
+- Hai thẻ **Đang giao** và **Chờ lấy hàng** trên **Trang chủ** có nền chuyển
+  màu nhẹ về phía số đếm. Đã kiểm bấm lọc và bố cục trên Edge local ở 320,
+  390, 1440 và 1860 px với Auth/API giả lập.
+
 - Hai thẻ **Giao thành công** và **Giao thất bại** lọc mục **Đơn đã kết thúc**.
   Tổng đếm lấy từ `GET /v1/shipments/history-summary` theo tài xế xác thực.
+- Khi máy chủ chưa có route thống kê, web đếm đơn của tài xế qua từng trang
+  của hai trạng thái. Đã kiểm Edge local với máy chủ giả lập thiếu route.
 - Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng tông tím, đậm hơn khi có đơn
   cần xác nhận.
 - Kiểm local 20/20 ca tích hợp UI–Nest HTTP–PGlite (Firebase giả lập), gồm
@@ -26,6 +32,9 @@
   giả lập, kiểm hai thẻ Lịch sử ở 320, 390, 1440 và 1860 px và các trạng thái
   của thẻ Đơn mới. `npm run check` đạt local với 1.991 test, 137 ca bỏ qua
   theo môi trường. Chưa nghiệm thu trên Cloud.
+- Sau đợt cập nhật Trang chủ và tương thích API cũ, `npm run check` đạt local
+  với 2.004 test và 137 ca bỏ qua theo môi trường. Đạt 20/20 ca tích hợp
+  và 4/4 kịch bản Edge local cho Trang chủ và Lịch sử.
 
 ## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
 

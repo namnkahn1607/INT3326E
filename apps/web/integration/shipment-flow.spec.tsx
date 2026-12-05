@@ -42,6 +42,7 @@ let root: Root, node: HTMLDivElement
 let version = 0
 let loseAssignmentResponse = false
 let failDetail = false
+let legacyHistorySummary = false
 let requests: { method: string; path: string; status?: number }[] = []
 const nativeFetch = globalThis.fetch
 
@@ -62,7 +63,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await server.reset()
   session.actor = 'customer'; session.saveAddress = null
-  loseAssignmentResponse = false; failDetail = false; requests = []
+  loseAssignmentResponse = false; failDetail = false; legacyHistorySummary = false; requests = []
   vi.stubEnv('VITE_API_URL', server.base)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -73,6 +74,10 @@ beforeEach(async () => {
     if (failDetail && record.method === 'GET' && /^\/v1\/shipments\/sh_/.test(url.pathname)) {
       record.status = 503
       return Response.json({ code: 'SERVICE_UNAVAILABLE' }, { status: 503 })
+    }
+    if (legacyHistorySummary && url.pathname === '/v1/shipments/history-summary') {
+      record.status = 400
+      return Response.json({ code: 'VALIDATION_ERROR', errors: [{ field: 'shipmentId', message: 'Invalid ID' }] }, { status: 400 })
     }
     const response = await nativeFetch(input, init)
     record.status = response.status
@@ -386,6 +391,16 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
       session.actor = actor
       await expect(getDriverHistorySummary()).rejects.toMatchObject({ status: 403 })
     }
+    legacyHistorySummary = true
+    await mount('/driver?view=history', 'driver1')
+    await eventually(() => {
+      expect(counts()).toEqual(['21', '1'])
+      expect(list()?.children).toHaveLength(20)
+    })
+    expect(node.textContent).not.toContain('Chưa tải được thống kê')
+    await act(async () => cards()[1].click())
+    await eventually(() => expect(list()?.textContent).toContain(failed.trackingNumber))
+    expect(counts()).toEqual(['21', '1'])
   })
 
   it('finds assigned shipments across pages by code, either address or recipient name', async () => {

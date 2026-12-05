@@ -85,12 +85,43 @@ export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSign
 }
 
 export async function getDriverHistorySummary(signal?: AbortSignal) {
-  const value = await apiClient<unknown>('/shipments/history-summary', { signal, expectedStatus: 200 })
+  let value: unknown
+  try {
+    value = await apiClient<unknown>('/shipments/history-summary', { signal, expectedStatus: 200 })
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    // An older API can route history-summary through the shipment detail handler.
+    const legacyDetailError = error.status === 400 && error.code === 'VALIDATION_ERROR' &&
+      error.errors.some(({ field }) => field === 'shipmentId')
+    if (error.status !== 404 && !legacyDetailError) throw error
+    const [delivered, failed] = await Promise.all([
+      countDriverHistoryShipments('DELIVERED', signal),
+      countDriverHistoryShipments('DELIVERY_FAILED', signal),
+    ])
+    return { delivered, failed }
+  }
   if (!object(value) || !exact(value, ['delivered', 'failed'])) throw invalid()
   const { delivered, failed } = value
   if (typeof delivered !== 'number' || !Number.isSafeInteger(delivered) || delivered < 0 ||
     typeof failed !== 'number' || !Number.isSafeInteger(failed) || failed < 0) throw invalid()
   return { delivered, failed }
+}
+
+async function countDriverHistoryShipments(status: 'DELIVERED' | 'DELIVERY_FAILED', signal?: AbortSignal) {
+  const ids = new Set<string>()
+  const seenCursors = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const page = await getShipments({ status, limit: 100, cursor }, signal)
+    for (const item of page.data) {
+      if (item.status !== status) throw invalid()
+      ids.add(item.id)
+    }
+    cursor = page.pagination.nextCursor ?? undefined
+    if (cursor && seenCursors.has(cursor)) throw invalid()
+    if (cursor) seenCursors.add(cursor)
+  } while (cursor)
+  return ids.size
 }
 
 export async function getShipmentById(id: string, signal?: AbortSignal): Promise<ShipmentDetail> {

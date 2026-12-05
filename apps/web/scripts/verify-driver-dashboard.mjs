@@ -115,7 +115,7 @@ createRoot(document.getElementById('root')).render(<StrictMode><Review /></Stric
 
 async function reviewPage({ width = 390, height = 844, query = '', mode = 'accepted', shipmentMode = 'accepted', geolocation,
   permissions = [], hidePermissionsApi = false, clockStart = new Date(), timezoneId, reducedMotion = 'reduce',
-  extraShipment = null, historyShipments = [] } = {}) {
+  extraShipment = null, historyShipments = [], legacyHistorySummary = false } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: width < 768, reducedMotion, serviceWorkers: 'block',
     geolocation, permissions, timezoneId })
   if (hidePermissionsApi) {
@@ -228,8 +228,13 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       } else if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
         else if (url.pathname === '/v1/shipments/history-summary') {
-          body = { delivered: shipments.filter(item => item.status === 'DELIVERED').length,
-            failed: shipments.filter(item => item.status === 'DELIVERY_FAILED').length }
+          if (legacyHistorySummary) {
+            status = 400
+            body = { code: 'VALIDATION_ERROR', errors: [{ field: 'shipmentId', message: 'Mã đơn phải có dạng sh_ULID' }] }
+          } else {
+            body = { delivered: shipments.filter(item => item.status === 'DELIVERED').length,
+              failed: shipments.filter(item => item.status === 'DELIVERY_FAILED').length }
+          }
         }
         else if (url.pathname === '/v1/shipments') {
           body = { data: shipmentMode === 'empty' ? [] : shipments,
@@ -931,8 +936,9 @@ try {
         pickupAddress: '1 Cầu Giấy', dropoffAddress: '144 Xuân Thủy', recipientName: 'Anh' }
       const failed = { ...short, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FB0', trackingNumber: 'PF20261018ABC238',
         status: 'DELIVERY_FAILED', failureReason: 'Không liên hệ được', failedByRole: 'DRIVER', failedByUserId: completed.driverId }
+      const legacyHistorySummary = width === 320
       const { page, context, shipmentRequests } = await reviewPage({ width, query: '?automatic=1', extraShipment: completed,
-        historyShipments: [overdue, short, failed] })
+        historyShipments: [overdue, short, failed], legacyHistorySummary })
       try {
         await contains(page, shipmentFixture.trackingNumber)
         const search = page.getByRole('searchbox', { name: 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận' })
@@ -981,6 +987,12 @@ try {
         const successStat = historyStats.getByRole('button', { name: 'Giao thành công: 3 đơn', exact: true })
         const failedStat = historyStats.getByRole('button', { name: 'Giao thất bại: 1 đơn', exact: true })
         await failedStat.waitFor()
+        assert.equal(await page.getByText('Chưa tải được thống kê.', { exact: false }).count(), 0)
+        if (legacyHistorySummary) {
+          for (const status of ['DELIVERED', 'DELIVERY_FAILED']) {
+            assert.ok(shipmentRequests.some(({ path }) => path === '/v1/shipments?limit=100&status=' + status))
+          }
+        }
         const [successBox, failedBox] = await Promise.all([successStat.boundingBox(), failedStat.boundingBox()])
         assert.equal(successBox.y, failedBox.y, 'history stats sit side by side')
         assert.ok(successBox.x + successBox.width < failedBox.x && successBox.height >= 44 && failedBox.height >= 44)

@@ -92,7 +92,8 @@ vận đơn, địa chỉ lấy/giao hoặc tên người nhận, có dấu ho�
 công cụ trên Trang chủ và Lịch sử gồm ô tìm kiếm và nút làm mới. Lịch sử
 có hai thẻ **Giao thành công** và **Giao thất bại** ngay dưới tiêu đề. Số trên
 thẻ tính theo toàn bộ đơn đã kết thúc của tài xế, kể cả khi tìm kiếm hoặc
-chuyển trang. Bấm thẻ để lọc **Đơn đã kết thúc**, bấm lại để bỏ lọc.
+chuyển trang. Với máy chủ chưa có API thống kê, web đọc các trang của từng
+trạng thái để tính tổng. Bấm thẻ để lọc **Đơn đã kết thúc**, bấm lại để bỏ lọc.
 **Lượt gán đã kết thúc** lọc theo ô tìm kiếm. Đổi từ
 khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
 lọc trạng thái; thông báo đề nghị mới vẫn mở đúng tab Đơn mới và lọc theo mã.
