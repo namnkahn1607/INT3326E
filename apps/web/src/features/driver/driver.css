@@ -590,13 +590,13 @@ button.driver-stat-card {
   --stat-color: #1f5a91;
   --stat-bg: #eaf4ff;
   --stat-line: #c7e0f5;
-  --stat-active-bg: #f4f9ff;
+  --stat-active-bg: #edf6ff;
 }
 .driver-stat-card[data-tone='pickup'] {
   --stat-color: #8f5008;
   --stat-bg: #fff3db;
   --stat-line: #f0d3a1;
-  --stat-active-bg: #fffaf0;
+  --stat-active-bg: #fff5e5;
 }
 .driver-stat-card[data-tone='delivered'] {
   --stat-color: #16634c;
@@ -610,10 +610,12 @@ button.driver-stat-card {
   --stat-line: #f1c4ce;
   --stat-active-bg: #fff0f3;
 }
-.driver-stat-card:is([data-tone='delivered'], [data-tone='failed']) {
-  grid-template-areas: 'icon label value';
+.driver-overview-stats .driver-stat-card {
   border-color: var(--stat-line);
   background: linear-gradient(115deg, var(--driver-surface) 20%, var(--stat-active-bg));
+}
+.driver-stat-card:is([data-tone='delivered'], [data-tone='failed']) {
+  grid-template-areas: 'icon label value';
 }
 .driver-stat-card:is([data-tone='delivered'], [data-tone='failed']) .driver-stat-value {
   min-width: 0;
