@@ -1,5 +1,24 @@
 # Danh sách tính năng và trạng thái
 
+## Hồ sơ tài xế và làm mới tab Cài đặt — 05/12/2026
+
+Bổ sung `GET /v1/drivers/me` trả hồ sơ tài xế chỉ đọc (`id`, `fullName`, `email`,
+`phone`, `createdAt`) theo `BusinessUserGuard` và role `DRIVER`. Tab **Cài đặt**
+tài xế được bố cục lại thành hai cột cân đối: cột trái hiển thị khối định danh
+(ảnh đại diện, tên, huy hiệu vai trò, trạng thái hoạt động/thời gian tham gia),
+danh sách thông tin **Họ và tên**, **Số điện thoại** (định dạng số Việt Nam),
+**Email** cùng thẻ **Bảo mật tài khoản**; cột phải gồm **Chế độ nhận đơn**,
+**Ảnh đại diện** (hoặc **Duyệt ảnh đại diện**) và **Phiên đăng nhập**.
+
+Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`,
+`npm run typecheck --workspace=@parcelflow/api`, build `worker`/`api`/`web` đạt;
+Worker/e2e `201 + 2` đạt (`8` skipped DB thật), API `865` đạt (`129` skipped DB
+thật/emulator, gồm `driver-profile.spec.ts` `2/2` trên Nest HTTP + PGlite),
+web `932` đạt (`77` file, gồm `driver-profile.spec.ts` `6/6` và
+`DriverProfile.spec.tsx` `7/7`). Chưa chạy harness Edge do thiếu package
+`playwright` trong môi trường; chưa triển khai hoặc nghiệm thu trên Cloud.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md).
+
 ## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
 
 Thống nhất thanh tìm kiếm trên cả ba tab **Trang chủ**, **Đơn mới** và **Lịch sử**:

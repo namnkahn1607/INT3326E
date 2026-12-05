@@ -33,20 +33,22 @@ Khóa phiên Driver bổ sung POST/PATCH/DELETE `/v1/auth/driver-session` và he
 Hợp đồng máy đọc tại OpenAPI; migration 006 và kế hoạch rollout được ghi trong
 [bàn giao Customer/phiên](../features/customer-session-fixes.md). Chưa triển khai Cloud.
 
-## Ảnh đại diện Driver — bổ sung 04/12/2026
+## Hồ sơ và ảnh đại diện Driver — cập nhật 05/12/2026
 
-Hai endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
-Ảnh thuộc tài xế của phiên hiện tại. Cả hai từ chối query thừa và trả ảnh
-với `Cache-Control: no-store` cùng `X-Content-Type-Options: nosniff`.
+Các endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
+Dữ liệu thuộc tài xế của phiên hiện tại, từ chối query thừa và trả với
+`Cache-Control: no-store`.
 
 | Method/path | Request | Response |
 | --- | --- | --- |
+| `GET /drivers/me` | Không query | 200 `{id,fullName,email,phone,createdAt}` |
 | `GET /drivers/me/avatar` | Không query | 200 binary `image/webp`; 404 khi chưa có ảnh |
 | `PUT /drivers/me/avatar` | Multipart duy nhất field `file` | 200 binary `image/webp` đã lưu |
 
-Nhận JPG, PNG hoặc WebP đến 2 MiB và chuẩn hóa về WebP 256×256, bỏ metadata.
+`GET /drivers/me` đọc hồ sơ nghiệp vụ từ bảng `users` (tên và số điện thoại chỉ đọc); trả 404 nếu chưa có bản ghi tài xế.
+Hai endpoint ảnh trả thêm `X-Content-Type-Options: nosniff`, nhận JPG, PNG hoặc WebP đến 2 MiB và chuẩn hóa về WebP 256×256, bỏ metadata.
 Lỗi nội dung trả 400, vượt dung lượng 413, MIME không hỗ trợ 415.
-API cần SQL `005-driver-avatars.sql`. [OpenAPI](../openapi.json).
+API ảnh cần SQL `005-driver-avatars.sql`. [OpenAPI](../openapi.json).
 
 ## Hồ sơ và ảnh đại diện Customer — bổ sung 04/12/2026
 

@@ -178,6 +178,19 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       }
       return route.fulfill({ json: availability })
     }
+    if (url.pathname === '/v1/drivers/me') {
+      assert.equal(request.headers().authorization, 'Bearer local-review-token')
+      if (page.url().includes('photo=')) return route.fulfill({ status: 404, json: { code: 'RESOURCE_NOT_FOUND' } })
+      return route.fulfill({
+        json: {
+          id: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',
+          fullName: 'Nguyễn Văn An',
+          email: 'driver@example.test',
+          phone: '0901234567',
+          createdAt: '2026-12-01T08:00:00.000Z',
+        },
+      })
+    }
     if (url.pathname === '/v1/drivers/me/avatar') {
       assert.equal(request.headers().authorization, 'Bearer local-review-token')
       if (request.method() === 'PUT') {
@@ -549,6 +562,19 @@ try {
       await page.reload()
       await driverTab(page, 'Cài đặt').click()
       await displayed()
+    } finally { await context.close() }
+  })
+
+  await check('Profile displays driver name and formatted phone number', async () => {
+    const { page, context } = await reviewPage({ width: 1440, height: 900 })
+    try {
+      await driverTab(page, 'Cài đặt').click()
+      const profile = page.locator('#driver-profile')
+      await eventually(async () => assert.equal(await profile.locator('.driver-profile-name-row h2').textContent(), 'Nguyễn Văn An'))
+      assert.equal(await profile.locator('.driver-profile-photo').innerText(), 'NV')
+      assert.ok((await profile.locator('.driver-profile-info-list').innerText()).includes('0901 234 567'))
+      assert.equal(await profile.getByText('driver@example.test').isVisible(), true)
+      await noOverflow(page)
     } finally { await context.close() }
   })
 
@@ -1168,6 +1194,19 @@ try {
       assert.equal(context.pages().length, 1)
     } finally { await context.close() }
   })
+  await check('Profile displays driver name and formatted phone number', async () => {
+    const { page, context } = await reviewPage({ width: 1440, height: 900 })
+    try {
+      await driverTab(page, 'Cài đặt').click()
+      const profile = page.locator('#driver-profile')
+      await eventually(async () => assert.equal(await profile.locator('.driver-profile-name-row h2').textContent(), 'Nguyễn Văn An'))
+      assert.equal(await profile.locator('.driver-profile-photo').innerText(), 'NV')
+      assert.ok((await profile.locator('.driver-profile-info-list').innerText()).includes('0901 234 567'))
+      assert.equal(await profile.getByText('driver@example.test').isVisible(), true)
+      await noOverflow(page)
+    } finally { await context.close() }
+  })
+
   for (const width of [320, 1440]) {
     await check(`Driver resumes browser GPS when reopened with an active delivery at ${width}px`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: '?automatic=1', shipmentMode: 'picked',
@@ -1245,6 +1284,7 @@ try {
     'apps/web/src/features/driver/driver.css', 'apps/web/src/layouts/DriverLayout.tsx',
     'apps/web/src/components/ui/Icon.tsx', 'apps/web/src/features/auth/SessionControls.tsx',
     'apps/web/src/api/client.ts', 'apps/web/src/api/endpoints/locations.ts', 'apps/web/src/api/endpoints/driver-avatar.ts',
+    'apps/web/src/api/endpoints/driver-profile.ts',
     'apps/web/src/api/endpoints/auto-dispatch.ts', 'apps/web/src/features/driver/DriverDispatchModes.tsx',
     'apps/web/src/features/driver/useDriverDispatchModes.ts',
     'apps/web/src/features/driver/DriverProfile.tsx', 'apps/web/src/features/driver/DriverProfileSecurity.tsx',
