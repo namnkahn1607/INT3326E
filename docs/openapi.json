@@ -1254,6 +1254,73 @@
         ]
       }
     },
+    "/driver/dispatch-availability/offers/search": {
+      "post": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Search own pending or closed offers",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Matches a substring of tracking code, pickup address, delivery address, or recipient name (case- and Vietnamese-accent-insensitive).",
+        "operationId": "searchDriverOffers",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/0" },
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/1" },
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/2" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["search"],
+                "additionalProperties": false,
+                "properties": {
+                  "search": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "Từ khóa sau khi bỏ khoảng trắng hai đầu."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverDispatchOfferPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED"
+          },
+          "503": {
+            "description": "Dependency unavailable"
+          }
+        }
+      }
+    },
     "/driver/dispatch-availability/offers/{offerId}/response": {
       "post": {
         "tags": [
@@ -1917,7 +1984,7 @@
       "post": {
         "tags": ["Shipments"],
         "summary": "Tìm đơn được phân công cho tài xế",
-        "description": "Chỉ DRIVER. So khớp mã vận đơn đầy đủ hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
+        "description": "Chỉ DRIVER. So khớp một phần mã vận đơn, địa chỉ lấy, địa chỉ giao hoặc tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
         "operationId": "searchDriverShipments",
         "parameters": [
           { "$ref": "#/paths/~1shipments/get/parameters/0" },

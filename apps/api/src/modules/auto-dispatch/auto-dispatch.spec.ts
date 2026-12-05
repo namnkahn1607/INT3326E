@@ -277,4 +277,36 @@ for (const enums of [false, true]) describe(`Automatic dispatch HTTP/SQL: ${enum
     expect((await db.query<{status:string}>('SELECT status FROM shipments')).rows[0].status).toBe('CREATED');
     expect((await response(id,true)).status).toBe(200);
   });
+  it('searches driver pending and history offers by partial code, addresses, and recipient name without leaking other drivers', async () => {
+    await db.query(`INSERT INTO shipments (id,"trackingCode","senderId",status,"pickupAddress","pickupLat","pickupLng","deliveryAddress","deliveryLat","deliveryLng","recipientName","recipientPhone","createdAt","updatedAt")
+      VALUES ($1,'PF20261204XYZ789',$2,'CREATED','12 Đường Số 7, Cầu Giấy',21,105,'18 Phố Bạch Mai, Hai Bà Trưng',21.1,105.1,'Nguyễn Thị Ánh','0900000000',clock_timestamp(),clock_timestamp())`,
+    [sid(10), uid(1)]);
+    const pending = await (await manual(10, uid(3))).json();
+    await db.query(`INSERT INTO shipments (id,"trackingCode","senderId",status,"pickupAddress","pickupLat","pickupLng","deliveryAddress","deliveryLat","deliveryLng","recipientName","recipientPhone","createdAt","updatedAt")
+      VALUES ($1,'PF20261204QRS456',$2,'CREATED','99 Láng Hạ',21,105,'55 Kim Mã',21.1,105.1,'Trần Văn Bình','0900000000',clock_timestamp(),clock_timestamp())`,
+    [sid(11), uid(1)]);
+    const rejected = await (await manual(11, uid(3))).json();
+    expect((await reply(rejected.offerId, false)).status).toBe(200);
+
+    for (const keyword of ['xyz789', 'duong so 7', 'PHỐ BẠCH MAI', 'thi anh']) {
+      const res = await call('/driver/dispatch-availability/offers/search?view=pending', 'near', 'POST', { search: keyword });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ data: [{ offerId: pending.offerId, trackingNumber: 'PF20261204XYZ789' }], nextCursor: null });
+    }
+    const farRes = await call('/driver/dispatch-availability/offers/search?view=pending', 'far', 'POST', { search: 'thi anh' });
+    expect(farRes.status).toBe(200);
+    expect((await farRes.json()).data).toEqual([]);
+
+    for (const keyword of ['qrs456', 'lang ha', 'kim ma', 'van binh']) {
+      const res = await call('/driver/dispatch-availability/offers/search?view=history', 'near', 'POST', { search: keyword });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        data: [{ offerId: rejected.offerId, status: 'REJECTED', pickupAddress: null, dropoffAddress: null }],
+        nextCursor: null,
+      });
+    }
+    expect((await call('/driver/dispatch-availability/offers/search?view=pending', 'customer', 'POST', { search: 'anh' })).status).toBe(403);
+    expect((await call('/driver/dispatch-availability/offers/search?view=pending', 'near', 'POST', { search: '   ' })).status).toBe(400);
+    expect((await call('/driver/dispatch-availability/offers/search?view=pending&search=anh', 'near', 'POST', { search: 'anh' })).status).toBe(400);
+  });
 });

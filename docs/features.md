@@ -1,5 +1,16 @@
 # Danh sách tính năng và trạng thái
 
+## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
+
+Thống nhất thanh tìm kiếm trên cả ba tab **Trang chủ**, **Đơn mới** và **Lịch sử**:
+tab **Đơn mới** hỗ trợ tìm theo địa chỉ lấy/giao và tên người nhận giống hai tab
+còn lại (thêm `POST /v1/driver/dispatch-availability/offers/search`), và cả ba tab
+đều khớp chuỗi con (một đoạn) của mã đơn, địa chỉ lấy/giao hoặc tên người nhận
+(không phân biệt dấu tiếng Việt và hoa thường). Kiểm local (`npm run check` theo
+từng workspace + loopback: 1.988 test đạt, 137 skipped theo môi trường DB thật/emulator;
+tích hợp UI/Nest/PGlite `shipment-flow.spec.tsx` 19/19 đạt; lint/typecheck/build đạt).
+Chưa deploy hoặc nghiệm thu trên Cloud.
+
 ## Bản đồ điểm dừng cho tài xế — 05/12/2026
 
 Thêm **Bản đồ** giữa **Trang chủ** và **Cài đặt**. Mỗi đơn đang xử lý có một

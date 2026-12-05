@@ -74,7 +74,7 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
 
   function applySearch(value: string) {
     const keyword = value.trim()
-    if (characterCount(keyword) > 255 || (view === 'pending' && !!keyword && !isTrackingNumber(keyword.toUpperCase()))) {
+    if (characterCount(keyword) > 255) {
       setSearchTooLong(true)
       searchInput.current?.focus()
       return
@@ -89,7 +89,6 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
   useEffect(() => {
     const keyword = searchDraft.trim()
     if (characterCount(keyword) > 255) return
-    if (view === 'pending' && !!keyword && !isTrackingNumber(keyword.toUpperCase())) return
     if (keyword === search) return
     const delay = keyword === '' ? 0 : searchDebounceMs
     const timer = window.setTimeout(() => {
@@ -97,7 +96,7 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
       setCursors([undefined])
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [searchDraft, search, view])
+  }, [searchDraft, search])
 
   return <>
     {view === 'active' && <DriverActiveStats summary={summary} status={status} onToggleStatus={next => {
@@ -111,12 +110,12 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
       }}>
         <div className="driver-shipment-search-field">
           <label className="ui-visually-hidden" htmlFor="driver-shipment-search">
-            {view === 'pending' ? 'Mã vận đơn' : 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận'}
+            Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận
           </label>
           <span className="driver-search-icon" aria-hidden="true"><Icon name="search" /></span>
           <input ref={searchInput} id="driver-shipment-search" name="search" role="searchbox" enterKeyHint="search"
             autoComplete="off" spellCheck={false}
-            placeholder={view === 'pending' ? 'Nhập mã vận đơn…' : 'Mã đơn, địa chỉ hoặc người nhận…'}
+            placeholder="Mã đơn, địa chỉ hoặc người nhận…"
             value={searchDraft} aria-invalid={searchTooLong || undefined}
             aria-describedby={searchTooLong ? 'driver-shipment-search-error' : undefined} onChange={event => {
               const nextValue = event.target.value
@@ -147,7 +146,7 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
         </button>
       </div>}
       {searchTooLong && <p id="driver-shipment-search-error" className="driver-shipment-search-error" role="alert">
-        {view === 'pending' ? 'Nhập đầy đủ mã vận đơn để tìm đề nghị được gán.' : 'Từ khóa tìm kiếm tối đa 255 ký tự.'}
+        Từ khóa tìm kiếm tối đa 255 ký tự.
       </p>}
     </div>
     <section className="driver-orders driver-orders--home" aria-labelledby="driver-shipments-title">
@@ -159,9 +158,9 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
         onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)}
         onSummaryChange={view === 'active' ? setSummary : undefined} />
       </>}
-      {view !== 'active' && (!search || isTrackingNumber(search.toUpperCase())) && <>
+      {view !== 'active' && <>
         {view === 'history' && <h2>Lượt gán đã kết thúc</h2>}
-        <DriverAssignmentList key={search + ':' + reload} view={view} trackingNumber={search ? search.toUpperCase() : undefined} />
+        <DriverAssignmentList key={search + ':' + reload} view={view} search={search || undefined} />
       </>}
     </section>
   </>

@@ -5,7 +5,7 @@ import { ApiProblem } from '../../common/api-problem';
 import type { ShipmentTrackingResponse } from '../location/dto/tracking-response.dto';
 import type { BusinessUser } from '../users/entities/user.entity';
 import { USER_DATABASE } from '../users/user-database.provider';
-import { encodeShipmentCursor, shipmentScope, type ShipmentListQuery } from './dto/shipment-list-query';
+import { driverShipmentSearchClause, encodeShipmentCursor, shipmentScope, type ShipmentListQuery } from './dto/shipment-list-query';
 import type { ShipmentDetailDto } from './dto/shipment-response.dto';
 import { SHIPMENT_PROJECTION, shipmentResponse, shipmentTrackingResponse, type ShipmentRow, type ShipmentTrackingRow } from './shipment-response.mapper';
 
@@ -31,10 +31,7 @@ export class ShipmentsReadRepository {
           AND ($8::text IS NULL OR strpos(lower(s."trackingCode"), lower($8)) > 0
             OR strpos(lower(s."recipientName"), lower($8)) > 0
             OR ($9::text IS NOT NULL AND strpos(s."recipientPhone", $9) > 0))
-          AND ($10::text IS NULL OR s."trackingCode" = upper($10) OR EXISTS (
-            SELECT 1 FROM unnest(ARRAY[s."pickupAddress", s."deliveryAddress", s."recipientName"]) AS fields(value)
-            WHERE strpos(lower(translate(regexp_replace(normalize(fields.value, NFD), '[\u0300-\u036f]', '', 'g'), 'Đđ', 'Dd')), $10) > 0
-          ))
+          AND ${driverShipmentSearchClause('$10')}
           AND ($11::text IS NULL OR ($11 = 'active' AND s.status IN ('ASSIGNED', 'PICKED_UP'))
             OR ($11 = 'history' AND s.status IN ('DELIVERED', 'DELIVERY_FAILED')))
         ORDER BY s."createdAt" DESC, s.id DESC LIMIT $7`,

@@ -158,9 +158,14 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       assert.equal(request.method(), 'GET')
       return route.fulfill({ json: { price: priceFixture, confirmedAt: shipmentFixture.createdAt } })
     }
-    if (url.pathname === '/v1/driver/dispatch-availability/offers') {
+    if (url.pathname === '/v1/driver/dispatch-availability/offers' || url.pathname === '/v1/driver/dispatch-availability/offers/search') {
       const trackingNumber = url.searchParams.get('trackingNumber')
-      const include = pendingOffer && url.searchParams.get('view') === 'pending' && (!trackingNumber || trackingNumber === pendingOffer.trackingNumber)
+      const search = request.method() === 'POST' ? request.postDataJSON()?.search : null
+      const matchesSearch = !search || (pendingOffer && [
+        pendingOffer.trackingNumber, pendingOffer.pickupAddress, pendingOffer.dropoffAddress, shipmentFixture.recipientName,
+      ].some(value => value?.toLowerCase().includes(search.toLowerCase())))
+      const include = pendingOffer && url.searchParams.get('view') === 'pending' &&
+        (!trackingNumber || trackingNumber === pendingOffer.trackingNumber) && matchesSearch
       return route.fulfill({ json: { data: include ? [pendingOffer] : [], nextCursor: null } })
     }
     if (url.pathname === '/v1/driver/dispatch-availability') {
