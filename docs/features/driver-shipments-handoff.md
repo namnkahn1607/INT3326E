@@ -68,16 +68,16 @@ xử lý**.
 
 ## Tìm đơn được phân công
 
-Trang chủ và Lịch sử tự động lọc theo từ khóa khi gõ (debounce
-300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo mã đầy đủ
-hoặc một phần địa chỉ lấy/giao, tên người nhận, có dấu hoặc không dấu. Thanh
+Trang chủ, Đơn mới và Lịch sử tự động lọc theo từ khóa khi gõ (debounce
+300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo một phần mã
+vận đơn, địa chỉ lấy/giao hoặc tên người nhận, có dấu hoặc không dấu. Thanh
 công cụ trên Trang chủ gồm ô tìm kiếm và nút icon làm mới (bỏ ô chọn trạng thái
 dư thừa vì đã lọc qua hai thẻ thống kê); Lịch sử giữ bộ lọc trạng thái
 kết thúc và nút làm mới nằm trên một hàng ngoài khung danh sách đơn. Kết quả chỉ
 thuộc tài xế, khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ
 khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
-lọc trạng thái. Tab Đơn mới tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề
-nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
+lọc trạng thái; thông báo đề nghị mới vẫn mở đúng tab Đơn mới và lọc theo mã.
+Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
 
 ## Đã làm
 

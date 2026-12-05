@@ -6,6 +6,7 @@ import { logDependencyFailure } from '../../common/dependency-diagnostics';
 import { recordAssignment } from '../assignments/record-assignment';
 import { assertTrustedDriver, trustedDriverSql } from '../driver-trust/driver-trust.rules';
 import { invalidField } from '../shipments/dto/create-shipment.dto';
+import { driverShipmentSearchClause } from '../shipments/dto/shipment-list-query';
 import { USER_DATABASE } from '../users/user-database.provider';
 import { DISPATCH_RULES, rankDrivers, type DispatchCandidate, type DispatchMode } from './dispatch-algorithm';
 
@@ -153,7 +154,7 @@ export class AutoDispatchRepository {
     } catch { throw new ServiceUnavailableException(); }
   }
 
-  async driverOffers(driverId: string, view: 'pending' | 'history', cursor: string | null, trackingNumber: string | null) {
+  async driverOffers(driverId: string, view: 'pending' | 'history', cursor: string | null, trackingNumber: string | null, search: string | null = null) {
     try {
       const { rows } = await this.database().query(`
         WITH offers AS (
@@ -170,6 +171,7 @@ export class AutoDispatchRepository {
           FROM auto_dispatch_offers o JOIN shipments s ON s.id=o."shipmentId"
           LEFT JOIN driver_dispatch_availability a ON a."driverId"=o."driverId"
           WHERE o."driverId"=$1 AND ($4::text IS NULL OR s."trackingCode"=$4)
+            AND ${driverShipmentSearchClause('$5')}
             AND ($3::uuid IS NULL OR (o."createdAt",o.id) < (
               SELECT b."createdAt",b.id FROM auto_dispatch_offers b WHERE b.id=$3 AND b."driverId"=$1))
         )
@@ -180,7 +182,7 @@ export class AutoDispatchRepository {
         FROM offers
         WHERE ($2::text='pending' AND status='PENDING')
           OR ($2='history' AND status IN ('REJECTED','EXPIRED','CANCELLED'))
-        ORDER BY "createdAt" DESC,id DESC LIMIT 21`, [driverId, view, cursor, trackingNumber]);
+        ORDER BY "createdAt" DESC,id DESC LIMIT 21`, [driverId, view, cursor, trackingNumber, search]);
       const data = rows.slice(0, 20).map(row => ({
         ...row, expiresAt: new Date(row.expiresAt).toISOString(), serverNow: new Date(row.serverNow).toISOString(),
         resolvedAt: row.resolvedAt === null ? null : new Date(row.resolvedAt).toISOString(),

@@ -4,7 +4,8 @@ import { UserRole } from '../auth/enums/user-role.enum';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 import { BusinessUserGuard } from '../users/business-user.guard';
 import { invalidField } from '../shipments/dto/create-shipment.dto';
-import { parseShipmentId, parseShipmentListQuery } from '../shipments/dto/shipment-list-query';
+import { parseShipmentId, parseShipmentListQuery, parseShipmentSearch } from '../shipments/dto/shipment-list-query';
+import type { BusinessUser } from '../users/entities/user.entity';
 import { AutoDispatchRepository } from './auto-dispatch.repository';
 import { AutoDispatchService } from './auto-dispatch.service';
 import type { DispatchMode } from './dispatch-algorithm';
@@ -16,6 +17,16 @@ function offerId(value: unknown, field: string) {
     invalidField(field, 'Invalid offer ID');
   }
   return value;
+}
+function parseDriverOffersQuery(query: Record<string, unknown>, actor: BusinessUser) {
+  const { view, cursor, trackingNumber, ...other } = query;
+  noQuery(other);
+  if (view !== 'pending' && view !== 'history') invalidField('view', 'Choose pending or history');
+  return {
+    view: view as 'pending' | 'history',
+    cursor: cursor === undefined ? null : offerId(cursor, 'cursor'),
+    trackingNumber: parseShipmentListQuery({ trackingNumber }, actor).trackingNumber,
+  };
 }
 function flag(body: unknown, key: string): boolean {
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 1 ||
@@ -95,11 +106,16 @@ export class DriverDispatchAvailabilityController {
   offers(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
     const actor = request.businessUser!;
     if (Object.keys(query).length === 0) return this.repository.offers(actor.id);
-    const { view, cursor, trackingNumber, ...other } = query;
-    noQuery(other);
-    if (view !== 'pending' && view !== 'history') invalidField('view', 'Choose pending or history');
-    return this.repository.driverOffers(actor.id, view, cursor === undefined ? null : offerId(cursor, 'cursor'),
-      parseShipmentListQuery({ trackingNumber }, actor).trackingNumber);
+    const parsed = parseDriverOffersQuery(query, actor);
+    return this.repository.driverOffers(actor.id, parsed.view, parsed.cursor, parsed.trackingNumber);
+  }
+  @Post('offers/search')
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  searchOffers(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>, @Body() body: unknown) {
+    const actor = request.businessUser!;
+    const parsed = parseDriverOffersQuery(query, actor);
+    return this.repository.driverOffers(actor.id, parsed.view, parsed.cursor, parsed.trackingNumber, parseShipmentSearch(body));
   }
   @Post('offers/:offerId/response')
   @HttpCode(200)

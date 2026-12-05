@@ -1,5 +1,16 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
+
+- Tab **Đơn mới** và phần lượt gán ở **Lịch sử** gọi `POST /v1/driver/dispatch-availability/offers/search`
+  khi có từ khóa, cho phép tìm theo một phần mã đơn, địa chỉ lấy/giao và tên người nhận.
+- `POST /v1/shipments/search` sửa khớp `trackingCode` từ so khớp toàn chuỗi sang khớp chuỗi con
+  (`strpos`), thống nhất trên cả ba tab **Trang chủ**, **Đơn mới** và **Lịch sử**.
+- Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`, `npm run typecheck --workspace=@parcelflow/api`,
+  `tsconfig.integration.json`, build `worker`/`api`/`web` đạt; Worker/e2e `201 + 2` đạt (`8` skipped DB thật),
+  API `863` đạt (`129` skipped DB thật/emulator), web `922` đạt (`76` file), tích hợp UI/Nest/PGlite
+  `shipment-flow.spec.tsx` `19/19` đạt. Chưa deploy hoặc nghiệm thu Cloud.
+
 ## Nhận diện tab trình duyệt — 05/12/2026
 
 Đổi tên tab từ `frontend` thành `ParcelFlow`; favicon SVG dùng biểu tượng

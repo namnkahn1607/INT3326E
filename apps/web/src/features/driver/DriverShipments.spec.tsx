@@ -467,6 +467,56 @@ describe('Driver assigned shipments (mock API)', () => {
     await act(async () => node.querySelector<HTMLAnchorElement>('a[href="/driver"]')!.click())
     expect(stats()).toBeNull()
   })
+
+  it('searches pending and history offers by partial code, address, or recipient name', async () => {
+    const read = vi.mocked(getDriverAssignments)
+    const matchingOffer: DriverAssignment = {
+      ...firstOffer,
+      pickupAddress: '12 Đường Số 7, Cầu Giấy',
+      dropoffAddress: '18 Phố Bạch Mai, Hai Bà Trưng',
+    }
+    read.mockImplementation(async (view, _cursor, _trackingNumber, _signal, search) => {
+      if (view === 'pending') return search === 'không khớp' ? offerPage() : offerPage(matchingOffer)
+      return search === 'thi anh' ? offerPage({ ...matchingOffer, status: 'REJECTED', pickupAddress: null, dropoffAddress: null, resolvedAt: firstOffer.expiresAt }) : offerPage()
+    })
+
+    await mount('/driver?view=pending', driver, true)
+    const searchInput = node.querySelector<HTMLInputElement>('#driver-shipment-search')!
+    expect(searchInput.placeholder).toBe('Mã đơn, địa chỉ hoặc người nhận…')
+
+    await enterSearch('  thi anh  ')
+    await act(async () => new Promise(resolve => window.setTimeout(resolve, 350)))
+    expect(read).toHaveBeenLastCalledWith('pending', undefined, undefined, expect.any(AbortSignal), 'thi anh')
+    expect(node.textContent).toContain(matchingOffer.trackingNumber)
+
+    await enterSearch('abc734')
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(read).toHaveBeenLastCalledWith('pending', undefined, undefined, expect.any(AbortSignal), 'abc734')
+
+    await enterSearch('không khớp')
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa.')
+
+    await enterSearch('a'.repeat(256))
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(node.querySelector('#driver-shipment-search-error')?.textContent).toContain('tối đa 255 ký tự')
+
+    await click('Xóa tìm kiếm')
+    expect(read).toHaveBeenLastCalledWith('pending', undefined, undefined, expect.any(AbortSignal), undefined)
+
+    await openOrderHistory()
+    await enterSearch('thi anh')
+    await act(async () => new Promise(resolve => window.setTimeout(resolve, 350)))
+    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'history', search: 'thi anh' }, expect.any(AbortSignal))
+    expect(read).toHaveBeenLastCalledWith('history', undefined, undefined, expect.any(AbortSignal), 'thi anh')
+    expect(node.textContent).toContain(matchingOffer.trackingNumber)
+  })
 })
 
 describe('Driver pickup/delivery UI (mock API)', () => {
