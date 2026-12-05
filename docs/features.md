@@ -1,5 +1,20 @@
 # Danh sách tính năng và trạng thái
 
+## Thống kê đơn đã kết thúc của tài xế — 05/12/2026
+
+Tab **Lịch sử** có hai thẻ **Giao thành công** và **Giao thất bại** thay ô
+chọn trạng thái. Bấm thẻ để lọc đơn, bấm lại để bỏ lọc. API đếm toàn bộ đơn
+đã kết thúc của tài xế, nên số trên thẻ giữ nguyên khi tìm kiếm hoặc phân
+trang. Đề nghị từ chối, hết hạn hoặc hủy nằm trong mục **Lượt gán đã kết thúc**.
+Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng nền tím nhạt và chuyển sang tông
+đậm hơn khi có đơn cần xác nhận.
+
+`npm run check` đạt local với 1.991 test, 137 ca bỏ qua theo môi trường.
+Đạt 20/20 ca tích hợp UI–Nest HTTP–PGlite với Firebase giả lập và 72/72 kịch
+bản Edge với Auth/API giả lập. Đã kiểm hai thẻ Lịch sử ở 320, 390, 1440 và
+1860 px và các trạng thái của thẻ Đơn mới. Chưa triển khai hoặc nghiệm thu Cloud.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md#tìm-đơn-được-phân-công).
+
 ## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
 
 Thống nhất thanh tìm kiếm trên cả ba tab **Trang chủ**, **Đơn mới** và **Lịch sử**:

@@ -84,6 +84,15 @@ export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSign
   return { data: value.data.map(item => shipment(item)), pagination: p as unknown as ShipmentPage['pagination'] }
 }
 
+export async function getDriverHistorySummary(signal?: AbortSignal) {
+  const value = await apiClient<unknown>('/shipments/history-summary', { signal, expectedStatus: 200 })
+  if (!object(value) || !exact(value, ['delivered', 'failed'])) throw invalid()
+  const { delivered, failed } = value
+  if (typeof delivered !== 'number' || !Number.isSafeInteger(delivered) || delivered < 0 ||
+    typeof failed !== 'number' || !Number.isSafeInteger(failed) || failed < 0) throw invalid()
+  return { delivered, failed }
+}
+
 export async function getShipmentById(id: string, signal?: AbortSignal): Promise<ShipmentDetail> {
   if (!isShipmentId(id)) throw new ApiError(400, 'INVALID_SHIPMENT_ID')
   const value = await apiClient<unknown>('/shipments/' + encodeURIComponent(id), { signal, expectedStatus: 200 })

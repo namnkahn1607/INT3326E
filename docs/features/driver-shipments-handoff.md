@@ -88,10 +88,11 @@ xử lý**.
 Trang chủ, Đơn mới và Lịch sử tự động lọc theo từ khóa khi gõ (debounce
 300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo một phần mã
 vận đơn, địa chỉ lấy/giao hoặc tên người nhận, có dấu hoặc không dấu. Thanh
-công cụ trên Trang chủ gồm ô tìm kiếm và nút icon làm mới (bỏ ô chọn trạng thái
-dư thừa vì đã lọc qua hai thẻ thống kê); Lịch sử giữ bộ lọc trạng thái
-kết thúc và nút làm mới nằm trên một hàng ngoài khung danh sách đơn. Kết quả chỉ
-thuộc tài xế, khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ
+công cụ trên Trang chủ và Lịch sử gồm ô tìm kiếm và nút làm mới. Lịch sử
+có hai thẻ **Giao thành công** và **Giao thất bại** ngay dưới tiêu đề. Số trên
+thẻ tính theo toàn bộ đơn đã kết thúc của tài xế, kể cả khi tìm kiếm hoặc
+chuyển trang. Bấm thẻ để lọc **Đơn đã kết thúc**, bấm lại để bỏ lọc.
+**Lượt gán đã kết thúc** lọc theo ô tìm kiếm. Đổi từ
 khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
 lọc trạng thái; thông báo đề nghị mới vẫn mở đúng tab Đơn mới và lọc theo mã.
 Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
@@ -130,7 +131,9 @@ Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
 ## Phản hồi đề nghị phân công
 
 - **Đơn mới** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
-  máy chủ. **Chấp nhận** đưa đơn vào danh sách tại **Trang chủ** và mở quyền lấy hàng.
+  máy chủ. Thẻ tím **Chờ phản hồi** hiển thị tổng số đơn đang chờ và nhãn
+  **Cần xác nhận** khi có đơn. **Chấp nhận** đưa đơn vào danh sách tại
+  **Trang chủ** và mở quyền lấy hàng.
   **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
   giây, kể cả khi Driver đóng trang.
 - **Trang chủ** gồm đơn chờ lấy và đang giao. Tab **Lịch sử**

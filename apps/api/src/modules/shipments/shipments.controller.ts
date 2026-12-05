@@ -29,6 +29,13 @@ export class ShipmentsController {
     return this.shipments.search(request.businessUser!, query, body);
   }
 
+  @Get('history-summary')
+  @Roles(UserRole.DRIVER)
+  @Header('Cache-Control', 'no-store')
+  historySummary(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>) {
+    return this.shipments.historySummary(request.businessUser!, query);
+  }
+
   @Get(':id')
   @Roles(UserRole.CUSTOMER, UserRole.DRIVER, UserRole.ADMIN)
   @Header('Cache-Control', 'no-store')

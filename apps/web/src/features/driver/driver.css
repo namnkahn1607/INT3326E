@@ -503,38 +503,68 @@ button.driver-stat-card {
   --stat-line: #f0d3a1;
   --stat-active-bg: #fffaf0;
 }
+.driver-stat-card[data-tone='delivered'] {
+  --stat-color: #16634c;
+  --stat-bg: #dcf4e8;
+  --stat-line: #b9e3cf;
+  --stat-active-bg: #e9f8ef;
+}
+.driver-stat-card[data-tone='failed'] {
+  --stat-color: #a33149;
+  --stat-bg: #fce4e9;
+  --stat-line: #f1c4ce;
+  --stat-active-bg: #fff0f3;
+}
+.driver-stat-card:is([data-tone='delivered'], [data-tone='failed']) {
+  grid-template-areas: 'icon label value';
+  border-color: var(--stat-line);
+  background: linear-gradient(115deg, var(--driver-surface) 20%, var(--stat-active-bg));
+}
+.driver-stat-card:is([data-tone='delivered'], [data-tone='failed']) .driver-stat-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.driver-history-summary-error {
+  margin: 0;
+  color: var(--driver-muted);
+  font-size: .875rem;
+}
 button.driver-stat-card:hover {
   border-color: var(--stat-line);
   box-shadow: 0 8px 24px #1813270f;
 }
-.driver-stat-card[aria-pressed='true'] {
+button.driver-stat-card[aria-pressed='true'] {
   border-color: var(--stat-color);
   background: var(--stat-active-bg);
   box-shadow: 0 0 0 1px var(--stat-color), 0 8px 24px #1813270d;
+}
+.driver-stat-card:is([data-tone='delivered'], [data-tone='failed'])[aria-pressed='true'] .driver-stat-icon {
+  border-color: var(--stat-color);
+  background: var(--stat-color);
+  color: #fff;
 }
 .driver-pending-stats {
   margin: 0 var(--driver-gutter);
 }
 .driver-pending-stats + .driver-overview { padding-block-start: var(--driver-dashboard-gap); }
 .driver-pending-card {
+  --stat-color: #5a378e;
+  --stat-bg: #efe7ff;
+  --stat-line: #e0d3f5;
   grid-template-areas:
     'icon label metric'
     'icon note metric';
   row-gap: 5px;
   padding: 16px 20px;
-}
-.driver-pending-card[data-tone='pending'] {
-  --stat-color: #4b5060;
-  --stat-bg: #f3f4f8;
-  --stat-line: #dfe2ec;
+  border-color: var(--stat-line);
+  background: linear-gradient(112deg, var(--driver-surface) 12%, #f6f1ff 100%);
 }
 .driver-pending-card[data-state='pending'] {
-  --stat-color: var(--driver-accent);
-  --stat-bg: var(--driver-tint);
-  --stat-line: #f3bccb;
-  border-color: var(--stat-line);
-  background: linear-gradient(135deg, var(--driver-surface) 0%, #fff5f8 100%);
-  box-shadow: 0 8px 26px #c9154512;
+  --stat-color: #562394;
+  --stat-bg: #eadeff;
+  --stat-line: #cab1ef;
+  background: linear-gradient(112deg, #fdfaff 12%, #eee2ff 100%);
+  box-shadow: 0 8px 26px #57229c16;
 }
 .driver-pending-card .driver-stat-label {
   display: flex;
@@ -548,8 +578,8 @@ button.driver-stat-card:hover {
   gap: 5px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #ffe3eb;
-  color: #a71139;
+  background: var(--stat-bg);
+  color: var(--stat-color);
   font-size: .72rem;
   font-weight: 700;
   line-height: 1.35;
@@ -560,7 +590,7 @@ button.driver-stat-card:hover {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--driver-accent);
+  background: currentColor;
 }
 .driver-stat-metric {
   grid-area: metric;
@@ -580,7 +610,7 @@ button.driver-stat-card:hover {
   font-weight: 650;
 }
 .driver-pending-card[data-state='pending'] .driver-stat-unit {
-  color: #9e2948;
+  color: var(--stat-color);
 }
 .driver-stat-icon {
   grid-area: icon;
@@ -696,7 +726,7 @@ button.driver-stat-card:hover {
 .driver-note { margin-top: 10px; color: var(--driver-muted); font-size: .875rem; }
 .driver-emitter { margin-top: 18px; }
 .driver-gps-source { display: grid; gap: 7px; margin: 16px 0 8px; }
-.driver-gps-source label, .driver-shipment-search label, .driver-shipment-controls label, .driver-shipment-form label { font-size: .9rem; font-weight: 650; }
+.driver-gps-source label, .driver-shipment-search label, .driver-shipment-form label { font-size: .9rem; font-weight: 650; }
 .driver-gps-state { margin-top: 14px; font-weight: 650; font-size: .875rem; }
 .driver-emitter-actions, .driver-shipment-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
 .driver-sample {
@@ -773,15 +803,6 @@ button.driver-stat-card:hover {
 .driver-search-clear svg { width: 16px; height: 16px; }
 .driver-shipment-search-error { flex-basis: 100%; margin: 2px 0 0; color: var(--driver-danger); font-size: .875rem; }
 
-.driver-shipment-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-}
-
-.driver-shipment-controls select { width: auto; min-width: 155px; border-radius: 11px; }
 .driver-shell .btn.driver-refresh-btn {
   width: 44px;
   min-width: 44px;
@@ -1492,14 +1513,6 @@ button.driver-stat-card:hover {
 }
 
 @media (max-width: 640px) {
-  .driver-shipment-toolbar:has(select) .driver-shipment-search { flex-basis: 100%; }
-  .driver-shipment-controls:has(select) {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
-  }
-  .driver-shipment-controls select { width: 100%; min-width: 0; }
   .driver-home-card-head { padding: 12px 16px; }
   .driver-home-card-body {
     grid-template-columns: minmax(0, 1fr);

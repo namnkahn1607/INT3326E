@@ -368,6 +368,12 @@ ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` gi
 Cursor gắn với lựa chọn này. API04 `POST /shipments/:id/assign` giữ hợp đồng
 phân công trực tiếp cho các tích hợp cũ. Cổng Admin dùng endpoint đề nghị mới.
 
+`GET /v1/shipments/history-summary` chỉ dành cho DRIVER đã liên kết với người
+dùng nghiệp vụ. Trả `{ "delivered": 24, "failed": 3 }` theo trạng thái
+`DELIVERED` và `DELIVERY_FAILED` của đơn đang thuộc tài xế xác thực. Đếm toàn
+bộ lịch sử, không gồm lượt đề nghị phân công. Endpoint không nhận tham số
+truy vấn và trả `Cache-Control: no-store`. Lịch sử rỗng trả hai số 0.
+
 ## Bổ sung Driver trust — 04/12/2026 (local)
 
 Hợp đồng [Driver trust OpenAPI](driver-trust.openapi.json) được nối vào

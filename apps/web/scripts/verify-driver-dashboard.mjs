@@ -214,6 +214,10 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
         body = { distanceMeters: 4800, durationSeconds: 780, points: [start, destination] }
       } else if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
+        else if (url.pathname === '/v1/shipments/history-summary') {
+          body = { delivered: shipments.filter(item => item.status === 'DELIVERED').length,
+            failed: shipments.filter(item => item.status === 'DELIVERY_FAILED').length }
+        }
         else if (url.pathname === '/v1/shipments') {
           body = { data: shipmentMode === 'empty' ? [] : shipments,
             pagination: { limit, hasMore: false, nextCursor: null } }
@@ -947,6 +951,25 @@ try {
         const completedCard = card.filter({ has: page.getByRole('heading', { name: completed.trackingNumber }) })
         await completedCard.waitFor()
         assert.equal(await card.count(), 4)
+        const historyStats = page.getByRole('group', { name: 'Thống kê đơn đã kết thúc' })
+        const successStat = historyStats.getByRole('button', { name: 'Giao thành công: 3 đơn', exact: true })
+        const failedStat = historyStats.getByRole('button', { name: 'Giao thất bại: 1 đơn', exact: true })
+        await failedStat.waitFor()
+        const [successBox, failedBox] = await Promise.all([successStat.boundingBox(), failedStat.boundingBox()])
+        assert.equal(successBox.y, failedBox.y, 'history stats sit side by side')
+        assert.ok(successBox.x + successBox.width < failedBox.x && successBox.height >= 44 && failedBox.height >= 44)
+        await failedStat.click()
+        await list.getByRole('heading', { name: failed.trackingNumber }).waitFor()
+        await eventually(async () => assert.equal(await card.count(), 1))
+        assert.equal(await failedStat.getAttribute('aria-pressed'), 'true')
+        await successStat.focus()
+        await successStat.press('Enter')
+        await eventually(async () => assert.equal(await card.count(), 3))
+        assert.equal(await successStat.getAttribute('aria-pressed'), 'true')
+        assert.equal(await failedStat.getAttribute('aria-pressed'), 'false')
+        await successStat.press('Enter')
+        await eventually(async () => assert.equal(await card.count(), 4))
+        assert.equal(await successStat.getAttribute('aria-pressed'), 'false')
         const layout = await card.evaluateAll(cards => cards.map(item => {
           const rect = (element) => element.getBoundingClientRect().toJSON()
           return {

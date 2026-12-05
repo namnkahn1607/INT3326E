@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { getDriverAssignments, respondToAssignment, type DriverAssignment } from '../../api/endpoints/driver-assignments'
 import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
-import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import { deliverShipment, failShipment, getDriverHistorySummary, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
 import { MapContainer } from '../../components/map/google-map'
 import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail, ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
@@ -15,7 +15,8 @@ import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
-  getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn() }))
+  getShipments: vi.fn(), getDriverHistorySummary: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(),
+  deliverShipment: vi.fn(), failShipment: vi.fn() }))
 vi.mock('../../api/endpoints/driver-assignments', () => ({ getDriverAssignments: vi.fn(), respondToAssignment: vi.fn() }))
 vi.mock('../../api/endpoints/driver-avatar', () => ({
   getDriverAvatar: async () => { throw new ApiError(404, 'RESOURCE_NOT_FOUND') }, replaceDriverAvatar: vi.fn(),
@@ -40,6 +41,7 @@ beforeEach(() => {
   vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.mocked(getDriverTrustConfig).mockResolvedValue({ enabled: false })
   vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } })
+  vi.mocked(getDriverHistorySummary).mockResolvedValue({ delivered: 24, failed: 3 })
   vi.mocked(getShipmentById).mockResolvedValue(assigned)
   vi.mocked(getDriverAssignments).mockResolvedValue(offerPage())
   vi.mocked(respondToAssignment).mockResolvedValue(undefined)
@@ -385,10 +387,8 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(list.textContent).not.toContain(delivered.trackingNumber)
     vi.mocked(getShipments).mockClear()
     await openOrderHistory()
-    await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'DELIVERED'; select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    await click('Giao thành công: 24 đơn')
+    expect(button('Giao thành công: 24 đơn').getAttribute('aria-pressed')).toBe('true')
     expect(getShipments).toHaveBeenCalledWith({ status: 'DELIVERED', cursor: undefined, limit: 20, driverView: 'history' }, expect.any(AbortSignal))
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
     const historyOrders = node.querySelector('.driver-orders')!
@@ -407,6 +407,23 @@ describe('Driver assigned shipments (mock API)', () => {
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
     expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử')
     expect(node.querySelector('.driver-navigation [aria-current="page"]')?.getAttribute('href')).toBe('/driver?view=history')
+  })
+  it('keeps history filters usable while the totals are unavailable and retries on refresh', async () => {
+    const stats = vi.mocked(getDriverHistorySummary)
+    stats.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await mount('/driver?view=history')
+    expect(node.textContent).toContain('Chưa tải được thống kê')
+    await click('Giao thất bại: chưa có số liệu')
+    expect(getShipments).toHaveBeenLastCalledWith({ status: 'DELIVERY_FAILED', cursor: undefined, limit: 20, driverView: 'history' },
+      expect.any(AbortSignal))
+    stats.mockResolvedValue({ delivered: 0, failed: 3 })
+    await click('Làm mới danh sách')
+    expect(node.textContent).not.toContain('Chưa tải được thống kê')
+    expect(button('Giao thành công: 0 đơn').getAttribute('aria-pressed')).toBe('false')
+    expect(button('Giao thất bại: 3 đơn').getAttribute('aria-pressed')).toBe('true')
+    await click('Giao thất bại: 3 đơn')
+    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'history' },
+      expect.any(AbortSignal))
   })
   it('retries the whole active result when a later API page fails', async () => {
     const read = vi.mocked(getShipments)
@@ -458,7 +475,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(statCards().every(card => card.getAttribute('aria-pressed') === 'false')).toBe(true)
 
     await openOrderHistory()
-    expect(node.querySelector('.driver-overview-stats')).toBeNull()
+    expect(node.querySelector('[aria-label="Thống kê đơn đang xử lý"]')).toBeNull()
+    expect(statCards().map(card => card.querySelector('.driver-stat-label')?.textContent))
+      .toEqual(['Giao thành công', 'Giao thất bại'])
   })
 
   it('shows pending offer statistics on the assigned tab and updates immediately after responding', async () => {

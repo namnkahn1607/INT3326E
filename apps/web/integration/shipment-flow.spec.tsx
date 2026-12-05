@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../src/api/client'
 import { sendManualOffer } from '../src/api/endpoints/driver-assignments'
-import { assignShipment, createShipment, deliverShipment, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
+import { assignShipment, createShipment, deliverShipment, getDriverHistorySummary, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
 import { getShipmentDirections } from '../src/api/endpoints/directions'
 import { getShipmentTracking } from '../src/api/endpoints/tracking'
 import { getNotifications } from '../src/api/endpoints/notifications'
@@ -340,6 +340,54 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
 })
 
 describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixture)', () => {
+  it('counts all of the current driver’s terminal orders across history pages and filters', async () => {
+    const delivered = [await create({ recipientName: 'Người nhận cần tìm' })]
+    for (let index = 0; index < 20; index++) delivered.push(await create())
+    const failed = await create(), active = await create(), other = await create()
+    await server.query(`UPDATE shipments SET status='DELIVERED', "driverId"=$1 WHERE id=ANY($2::text[])`,
+      [userId(3), delivered.map(order => order.id)])
+    await server.query(`UPDATE shipments SET status='DELIVERY_FAILED', "driverId"=$1, "failedByUserId"=$1,
+      "failedByRole"='DRIVER', "failureReason"='Không liên hệ được' WHERE id=$2`, [userId(3), failed.id])
+    await server.query(`UPDATE shipments SET status='ASSIGNED', "driverId"=$1 WHERE id=$2`, [userId(3), active.id])
+    await server.query(`UPDATE shipments SET status='DELIVERED', "driverId"=$1 WHERE id=$2`, [userId(4), other.id])
+    await server.query(`INSERT INTO shipment_status_events
+      (id, "shipmentId", action, "fromStatus", "toStatus", "actorUserId", "actorRole", reason, "occurredAt")
+      SELECT gen_random_uuid(), id, status, 'PICKED_UP', status, "driverId", 'DRIVER', "failureReason", clock_timestamp()
+      FROM shipments WHERE status IN ('DELIVERED', 'DELIVERY_FAILED')`)
+
+    const cards = () => [...node.querySelectorAll<HTMLButtonElement>('.driver-overview-stats button')]
+    const counts = () => cards().map(card => card.querySelector('.driver-stat-value')?.textContent)
+    const list = () => node.querySelector('.driver-shipment-list')
+    await mount('/driver?view=history', 'driver1')
+    await eventually(() => {
+      expect(counts()).toEqual(['21', '1'])
+      expect(list()?.children).toHaveLength(20)
+    })
+    await click('Trang tiếp')
+    await eventually(() => expect(list()?.children).toHaveLength(2))
+    expect(counts()).toEqual(['21', '1'])
+    await act(async () => cards()[1].click())
+    await eventually(() => expect(list()?.textContent).toContain(failed.trackingNumber))
+    expect(list()?.children).toHaveLength(1)
+    expect(button('Trang trước').disabled).toBe(true)
+
+    await act(async () => cards()[0].click())
+    await fill('search', 'nhan can tim')
+    await submitSearch()
+    await eventually(() => expect(list()?.textContent).toContain(delivered[0].trackingNumber))
+    expect(list()?.children).toHaveLength(1)
+    expect(counts()).toEqual(['21', '1'])
+    expect(cards()[0].getAttribute('aria-pressed')).toBe('true')
+
+    session.actor = 'driver2'
+    await expect(getDriverHistorySummary()).resolves.toEqual({ delivered: 1, failed: 0 })
+    await expect(apiClient('/shipments/history-summary?driverId=' + userId(3))).rejects.toMatchObject({ status: 400 })
+    for (const actor of ['customer', 'admin']) {
+      session.actor = actor
+      await expect(getDriverHistorySummary()).rejects.toMatchObject({ status: 403 })
+    }
+  })
+
   it('finds assigned shipments across pages by code, either address or recipient name', async () => {
     const target = await create({ pickupAddress: '12 Đường Số 7, Hà Nội', dropoffAddress: '18 Phố Bạch Mai, Hà Nội',
       recipientName: 'Nguyễn Thị Ánh' })

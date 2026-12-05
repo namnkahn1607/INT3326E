@@ -1,5 +1,17 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV4 — Thống kê trong tab Lịch sử tài xế, 05/12
+
+- Hai thẻ **Giao thành công** và **Giao thất bại** lọc mục **Đơn đã kết thúc**.
+  Tổng đếm lấy từ `GET /v1/shipments/history-summary` theo tài xế xác thực.
+- Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng tông tím, đậm hơn khi có đơn
+  cần xác nhận.
+- Kiểm local 20/20 ca tích hợp UI–Nest HTTP–PGlite (Firebase giả lập), gồm
+  phân trang, tìm kiếm và phạm vi tài xế. Đạt 72/72 kịch bản Edge với Auth/API
+  giả lập, kiểm hai thẻ Lịch sử ở 320, 390, 1440 và 1860 px và các trạng thái
+  của thẻ Đơn mới. `npm run check` đạt local với 1.991 test, 137 ca bỏ qua
+  theo môi trường. Chưa nghiệm thu trên Cloud.
+
 ## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
 
 - Tab **Đơn mới** và phần lượt gán ở **Lịch sử** gọi `POST /v1/driver/dispatch-availability/offers/search`

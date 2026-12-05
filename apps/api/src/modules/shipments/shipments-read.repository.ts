@@ -49,6 +49,20 @@ export class ShipmentsReadRepository {
     }
   }
 
+  async historySummary(driverId: string) {
+    if (!this.pool) throw new ServiceUnavailableException();
+    try {
+      const { rows } = await this.pool.query<{ delivered: number; failed: number }>(`
+        SELECT (COUNT(*) FILTER (WHERE status = 'DELIVERED'))::int AS delivered,
+          (COUNT(*) FILTER (WHERE status = 'DELIVERY_FAILED'))::int AS failed
+        FROM shipments
+        WHERE "driverId" = $1 AND status IN ('DELIVERED', 'DELIVERY_FAILED')`, [driverId]);
+      return rows[0];
+    } catch {
+      throw new ServiceUnavailableException();
+    }
+  }
+
   async detail(actor: BusinessUser, id: string): Promise<ShipmentDetailDto> {
     if (!this.pool) throw new ServiceUnavailableException();
     try {

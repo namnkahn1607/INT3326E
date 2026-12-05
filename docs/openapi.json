@@ -2025,6 +2025,40 @@
         "x-implementation-status": "implemented-local"
       }
     },
+    "/shipments/history-summary": {
+      "get": {
+        "tags": ["Shipments"],
+        "summary": "Đếm đơn đã kết thúc của tài xế",
+        "description": "Chỉ DRIVER. Đếm đơn đang thuộc tài xế đã xác thực theo trạng thái giao thành công và giao thất bại trên toàn bộ lịch sử. Không nhận tham số truy vấn.",
+        "operationId": "getDriverHistorySummary",
+        "responses": {
+          "200": {
+            "description": "Tổng số đơn giao thành công và giao thất bại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["delivered", "failed"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivered": { "type": "integer", "minimum": 0 },
+                    "failed": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/400BadRequest" },
+          "401": { "$ref": "#/components/responses/401Unauthorized" },
+          "403": { "$ref": "#/components/responses/403Forbidden" },
+          "409": { "$ref": "#/components/responses/409Conflict" },
+          "429": { "$ref": "#/components/responses/429TooManyRequests" },
+          "503": { "$ref": "#/components/responses/503ServiceUnavailable" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-implementation-status": "implemented-local"
+      }
+    },
     "/shipments/{id}": {
       "get": {
         "tags": [
