@@ -648,6 +648,7 @@ try {
       await page.getByRole('heading', { name: newOffer.trackingNumber }).waitFor()
       const pendingStats = page.getByRole('region', { name: 'Thống kê đơn chờ phản hồi' })
       assert.equal(await pendingStats.locator('.driver-stat-value').textContent(), '1')
+      assert.doesNotMatch(await pendingStats.innerText(), /\b1 đơn\b/)
       assert.equal(await pendingStats.locator('.driver-pending-card').getAttribute('data-state'), 'pending')
       await contains(page, 'Cần xác nhận')
       const card = page.locator('.driver-shipment-list > li')

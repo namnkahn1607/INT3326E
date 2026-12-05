@@ -648,9 +648,6 @@ button.driver-stat-card[aria-pressed='true'] {
   --stat-color: #5a378e;
   --stat-bg: #efe7ff;
   --stat-line: #e0d3f5;
-  grid-template-areas:
-    'icon label metric'
-    'icon note metric';
   row-gap: 5px;
   padding: 16px 20px;
   border-color: var(--stat-line);
@@ -689,25 +686,10 @@ button.driver-stat-card[aria-pressed='true'] {
   border-radius: 50%;
   background: currentColor;
 }
-.driver-stat-metric {
-  grid-area: metric;
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 4px;
-  padding-inline-start: 10px;
-}
 .driver-pending-card .driver-stat-value {
+  justify-self: end;
   font-size: clamp(1.65rem, 2.8vw, 2.1rem);
   font-weight: 800;
-}
-.driver-stat-unit {
-  color: var(--driver-muted);
-  font-size: .82rem;
-  font-weight: 650;
-}
-.driver-pending-card[data-state='pending'] .driver-stat-unit {
-  color: var(--stat-color);
 }
 .driver-stat-icon {
   grid-area: icon;

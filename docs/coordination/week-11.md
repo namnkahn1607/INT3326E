@@ -26,7 +26,7 @@
 - Khi máy chủ chưa có route thống kê, web đếm đơn của tài xế qua từng trang
   của hai trạng thái. Đã kiểm Edge local với máy chủ giả lập thiếu route.
 - Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng tông tím, đậm hơn khi có đơn
-  cần xác nhận.
+  cần xác nhận. Cách hiển thị số đếm giống Trang chủ.
 - Kiểm local 20/20 ca tích hợp UI–Nest HTTP–PGlite (Firebase giả lập), gồm
   phân trang, tìm kiếm và phạm vi tài xế. Đạt 72/72 kịch bản Edge với Auth/API
   giả lập, kiểm hai thẻ Lịch sử ở 320, 390, 1440 và 1860 px và các trạng thái
@@ -34,7 +34,7 @@
   theo môi trường. Chưa nghiệm thu trên Cloud.
 - Sau đợt cập nhật Trang chủ và tương thích API cũ, `npm run check` đạt local
   với 2.004 test và 137 ca bỏ qua theo môi trường. Đạt 20/20 ca tích hợp
-  và 4/4 kịch bản Edge local cho Trang chủ và Lịch sử.
+  và 74/74 kịch bản Edge local, gồm số đếm ở tab Đơn mới.
 
 ## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
 

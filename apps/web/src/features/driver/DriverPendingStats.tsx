@@ -18,10 +18,7 @@ export function DriverPendingStats({ count }: { count: number | null }) {
         {hasPending && <span className="driver-stat-pill">Cần xác nhận</span>}
       </span>
       <span className="driver-stat-note">{note}</span>
-      <span className="driver-stat-metric">
-        <strong className="driver-stat-value">{count === null ? '—' : count}</strong>
-        {count !== null && <span className="driver-stat-unit" aria-hidden="true">đơn</span>}
-      </span>
+      <strong className="driver-stat-value">{count === null ? '—' : count}</strong>
     </div>
   </section>
 }

@@ -32,7 +32,7 @@ trang. Đề nghị từ chối, hết hạn hoặc hủy nằm trong mục **L�
 Khi API thống kê chưa có trên máy chủ, web đọc hết các trang danh sách theo
 hai trạng thái giao hàng để tính cùng số đếm.
 Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng nền tím nhạt và chuyển sang tông
-đậm hơn khi có đơn cần xác nhận.
+đậm hơn khi có đơn cần xác nhận. Chỉ hiển thị số đếm cạnh nhãn.
 
 `npm run check` đạt local với 1.991 test, 137 ca bỏ qua theo môi trường.
 Đạt 20/20 ca tích hợp UI–Nest HTTP–PGlite với Firebase giả lập và 72/72 kịch
@@ -42,8 +42,9 @@ bản Edge với Auth/API giả lập. Đã kiểm hai thẻ Lịch sử ở 320
 
 Sau khi cập nhật màu Trang chủ và hỗ trợ API cũ cho Lịch sử,
 `npm run check` đạt local với 2.004 test và 137 ca bỏ qua theo môi trường.
-Đạt 20/20 ca tích hợp UI–Nest HTTP–PGlite và 4/4 kịch bản Edge local, gồm
-trường hợp thiếu route thống kê, lọc trạng thái, tìm kiếm và phân trang.
+Đạt 20/20 ca tích hợp UI–Nest HTTP–PGlite và 74/74 kịch bản Edge local, gồm
+trường hợp thiếu route thống kê, lọc trạng thái, tìm kiếm, phân trang và hiển thị
+số đếm ở tab Đơn mới.
 
 ## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
 
