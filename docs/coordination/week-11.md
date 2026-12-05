@@ -1,5 +1,20 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Hồ sơ tài xế và giao diện tab Cài đặt — 05/12/2026
+
+- Thêm `GET /v1/drivers/me` (`DriverProfileController`, `UsersRepository.findDriverProfile`)
+  trả `{id, fullName, email, phone, createdAt}` chỉ đọc từ bảng `users`, giữ
+  `/v1/auth/me` độc lập với DB nghiệp vụ.
+- Làm mới bố cục hai cột cho tab **Cài đặt** (`DriverProfile.tsx`, `driver.css`):
+  hiển thị họ tên, số điện thoại, email, thời gian tham gia cùng ghi chú giải
+  thích thông tin do quản trị viên quản lý, cân đối giữa thông tin/bảo mật và
+  chế độ nhận đơn/ảnh đại diện/đăng xuất.
+- Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`,
+  `npm run typecheck --workspace=@parcelflow/api`, build `worker`/`api`/`web` đạt;
+  Worker/e2e `201 + 2` đạt (`8` skipped DB thật), API `865` đạt (`129` skipped DB
+  thật/emulator), web `932` đạt (`77` file). Chưa chạy Edge local (thiếu `playwright`)
+  và chưa deploy/nghiệm thu Cloud.
+
 ## TV4 — Thống kê trong tab Lịch sử tài xế, 05/12
 
 - Hai thẻ **Giao thành công** và **Giao thất bại** lọc mục **Đơn đã kết thúc**.

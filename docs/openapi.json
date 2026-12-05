@@ -108,6 +108,35 @@
       "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1handovers"
     },
 
+    "/drivers/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Read the signed-in Driver's profile",
+        "operationId": "getDriverProfile",
+        "security": [{ "BearerAuth": [] }],
+        "description": "DRIVER only. Returns read-only business profile fields for the authenticated driver. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Driver profile",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string", "example": "no-store" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DriverProfile" }
+              }
+            }
+          },
+          "400": { "description": "Unexpected query parameters" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "DRIVER role required" },
+          "404": { "description": "Driver record absent" },
+          "409": { "description": "Business linkage required" },
+          "503": { "description": "Database unavailable" }
+        }
+      }
+    },
+
     "/drivers/me/avatar": {
       "get": {
         "tags": ["Auth"],
@@ -3595,6 +3624,18 @@
       }
     },
     "schemas": {
+      "DriverProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "fullName", "email", "phone", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "CustomerSettings": {
         "type": "object",
         "additionalProperties": false,

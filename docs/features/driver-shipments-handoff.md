@@ -16,11 +16,12 @@ Mở **Cài đặt → Chế độ nhận đơn** để chọn **Tự động**,
 **Tạm dừng**. Khi chọn **Xác nhận**, tài xế có 30 giây để phản hồi đề nghị.
 [Điều kiện tham gia điều phối](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
 
-**Cài đặt** cũng chứa thông tin tài khoản, ảnh đại diện và
-**Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối
-đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển thị lại sau khi
-đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của Firebase hoặc
-chữ cái và màu theo tài khoản.
+**Cài đặt** hiển thị thông tin hồ sơ tài xế (họ và tên, số điện thoại chỉ đọc từ
+`GET /v1/drivers/me`, email đăng nhập, ngày tham gia), chế độ nhận đơn, ảnh đại
+diện, bảo mật tài khoản và **Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh
+JPG, PNG hoặc WebP tối đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển
+thị lại sau khi đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của
+Firebase hoặc chữ cái và màu theo tài khoản.
 
 Khi triển khai, áp dụng một lần SQL `005-driver-avatars.sql` và cấp cho tài
 khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE` trên bảng
