@@ -18,6 +18,7 @@ const tabs = [
   { view: 'history', label: 'Lịch sử', icon: 'clock', to: '/driver?view=history' },
   { view: 'pending', label: 'Đơn mới', icon: 'box', to: '/driver?view=pending' },
   homeTab,
+  { view: 'map', label: 'Bản đồ', icon: 'map', to: '/driver?view=map' },
   { view: 'profile', label: 'Cài đặt', icon: 'settings', to: '/driver?view=profile' },
 ] as const
 

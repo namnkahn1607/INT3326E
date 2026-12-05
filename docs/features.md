@@ -1,5 +1,19 @@
 # Danh sách tính năng và trạng thái
 
+## Bản đồ điểm dừng cho tài xế — 05/12/2026
+
+Thêm **Bản đồ** giữa **Trang chủ** và **Cài đặt**. Mỗi đơn đang xử lý có một
+ghim tại điểm lấy hoặc giao cần đến. Chạm ghim hoặc chọn trong danh sách để
+xem địa chỉ, mở tuyến xe máy và đi tới chi tiết đơn. Bản đồ ưu tiên đơn đang
+giao theo hạn và giữ ghim khi thiếu GPS hoặc lỗi tính tuyến.
+
+Đã kiểm Edge local ở 320, 375, 390 và 1440 px với Auth/API giả lập và nền
+OpenFreeMap thật. Đã kiểm chọn ghim, tuyến, quãng đường/thời gian và quay từ
+chi tiết về đúng điểm dừng. Bộ hồi quy Edge đạt 72/72 kịch bản.
+`npm run check` local đạt 1.986 test, 137 ca bỏ qua theo môi trường. Chưa
+nghiệm thu bản này trên Cloud hoặc điện thoại thật.
+[Hướng dẫn tài xế](features/driver-shipments-handoff.md#bản-đồ-điểm-dừng).
+
 ## Nhận diện tab trình duyệt — 05/12/2026
 
 Đổi tên tab từ `frontend` thành `ParcelFlow`; favicon SVG dùng biểu tượng

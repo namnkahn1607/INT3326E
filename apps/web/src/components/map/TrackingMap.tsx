@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { divIcon, latLngBounds } from 'leaflet'
 import { MapContainer, Marker, Popup, ZoomControl } from './google-map'
 import { useMap } from './google-map-context'
@@ -14,10 +14,14 @@ export interface TrackingPin {
   id: string; label: string; position: Coordinates; kind: 'pickup' | 'dropoff' | 'fresh' | 'stale'
   vehicleState?: 'active' | 'stopped' | 'offline'
 }
-const icons = Object.fromEntries(['pickup', 'dropoff', 'fresh', 'stale'].map(kind => [kind, divIcon({
-  className: 'tracking-pin-shell', html: `<span class="tracking-pin tracking-pin--${kind}"></span>`,
-  iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14],
-})]))
+function createPinIcons(active = false) {
+  return Object.fromEntries(['pickup', 'dropoff', 'fresh', 'stale'].map(kind => [kind, divIcon({
+    className: 'tracking-pin-shell', html: `<span class="tracking-pin tracking-pin--${kind}${active ? ' tracking-pin--active' : ''}"></span>`,
+    iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14],
+  })]))
+}
+const icons = createPinIcons()
+const activeIcons = createPinIcons(true)
 const vehicleImages = { active: activeVehicle, stopped: stoppedVehicle, offline: offlineVehicle }
 const vehicleIcons = Object.fromEntries(Object.entries(vehicleImages).map(([state, src]) => [state, divIcon({
   className: 'tracking-pin-shell', html: `<span class="fleet-vehicle-pin fleet-vehicle-pin--${state}"><img src="${src}" alt="" aria-hidden="true" width="40" height="46" draggable="false" /></span>`,
@@ -41,18 +45,22 @@ function Frame({ pins, scope, selectedId }: { pins: TrackingPin[]; scope: string
   return null
 }
 
-export function TrackingMap({ pins, scope, selectedId, onSelect }: {
+export function TrackingMap({ pins, scope, selectedId, activeId, onSelect, showPopups = true, children }: {
   pins: TrackingPin[]; scope: string; selectedId?: string; onSelect?: (id: string) => void
+  activeId?: string; showPopups?: boolean; children?: ReactNode
 }) {
   const first = pins[0]?.position
   return <MapContainer center={first ? [first.lat, first.lng] : [21.0285, 105.8342]} zoom={12}
     minZoom={1} maxZoom={20} zoomControl={false} scrollWheelZoom={false} className="tracking-leaflet-map">
     <ZoomControl position="bottomright" />
     <Frame pins={pins} scope={scope} selectedId={selectedId} />
-    {pins.map(pin => <Marker key={pin.id} position={[pin.position.lat, pin.position.lng]} icon={pin.vehicleState ? vehicleIcons[pin.vehicleState] : icons[pin.kind]}
+    {pins.map(pin => <Marker key={pin.id} position={[pin.position.lat, pin.position.lng]}
+      icon={pin.vehicleState ? vehicleIcons[pin.vehicleState] : (pin.id === activeId ? activeIcons : icons)[pin.kind]}
+      zIndexOffset={pin.id === activeId ? 500 : 0}
       alt={pin.label} title={pin.label} eventHandlers={{ click: () => onSelect?.(pin.id) }}>
-      <Popup>{pin.label}</Popup>
+      {showPopups && <Popup>{pin.label}</Popup>}
     </Marker>)}
+    {children}
   </MapContainer>
 }
 

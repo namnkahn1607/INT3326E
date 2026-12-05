@@ -32,7 +32,10 @@ export function DriverShipmentDetailPage() {
 
 function DriverShipmentDetail({ id }: { id: string }) {
   const { observeShipment, getDirectionsOrigin } = useOutletContext<DriverGpsOutlet | null>() ?? {}
-  const fromHistory = useLocation().state?.fromHistory === true
+  const { state } = useLocation()
+  const fromHistory = state?.fromHistory === true
+  const fromMap = state?.fromMap === true
+  const backTo = fromMap ? '/driver?view=map&shipmentId=' + encodeURIComponent(id) : fromHistory ? '/driver?view=history' : '/driver'
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [notes, setNotes] = useState('')
@@ -154,8 +157,8 @@ function DriverShipmentDetail({ id }: { id: string }) {
 
   return <div className="driver-dashboard driver-detail-layout">
     <div className="driver-detail-topbar">
-      <Link className="driver-back" to={fromHistory ? '/driver?view=history' : '/driver'}>
-        <span aria-hidden="true">←</span> {fromHistory ? 'Về lịch sử' : 'Về trang chủ'}
+      <Link className="driver-back" to={backTo}>
+        <span aria-hidden="true">←</span> {fromMap ? 'Về bản đồ' : fromHistory ? 'Về lịch sử' : 'Về trang chủ'}
       </Link>
       <button ref={refreshButton} type="button" className="btn btn-outline driver-detail-refresh" disabled={busy || phase === 'review'}
         aria-label="Đọc lại thông tin đơn" title="Đọc lại thông tin đơn" onClick={() => void readLatest()}>

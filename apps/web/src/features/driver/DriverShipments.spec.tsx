@@ -22,6 +22,7 @@ vi.mock('../../api/endpoints/driver-avatar', () => ({
 }))
 vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 vi.mock('../../api/endpoints/pricing', () => ({ getShipmentPrice: async () => null }))
+vi.mock('../../components/map/OpenFreeMapBaseLayer', () => ({ OpenFreeMapBaseLayer: () => null }))
 const driver: UserProfile = { id: 'firebase-uid', displayName: 'An', email: 'an@example.test', role: 'DRIVER' }
 const assigned: ShipmentDetail = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED', statusHistory: [] }
 const activeShipments = [assigned, ...Array.from({ length: 20 }, (_, index) => ({ ...assigned, id: 'assigned-' + index }))]
@@ -120,13 +121,54 @@ describe('Driver assigned shipments (mock API)', () => {
     })
 
     expect([...node.querySelectorAll('.driver-navigation a')].map(link => link.textContent))
-      .toEqual(['Lịch sử', 'Đơn mới', 'Trang chủ', 'Cài đặt'])
+      .toEqual(['Lịch sử', 'Đơn mới', 'Trang chủ', 'Bản đồ', 'Cài đặt'])
     expect(currentTab()).toBe('/driver')
     await swipeLeft(map)
     expect(currentTab()).toBe('/driver')
     await swipeLeft(content)
+    expect(currentTab()).toBe('/driver?view=map')
+    await swipeLeft(content)
     expect(currentTab()).toBe('/driver?view=profile')
     expect(node.querySelector('main h1')?.textContent).toBe('Cài đặt')
+  })
+
+  it('shows one actionable stop per active shipment and chooses the earliest delivery across pages', async () => {
+    const early = { ...picked, id: 'early-delivery', trackingNumber: 'PF20261205ABC235',
+      dropoffAddress: '55 Trần Hưng Đạo, Hà Nội', expectedDeliveryAt: '2026-12-05T07:00:00.000Z' }
+    const later = { ...picked, id: 'later-delivery', trackingNumber: 'PF20261205ABC236',
+      dropoffAddress: '90 Kim Mã, Hà Nội', expectedDeliveryAt: '2026-12-05T08:00:00.000Z' }
+    vi.mocked(getShipments).mockImplementation(async query => query?.cursor
+      ? { data: [early], pagination: { limit: 100, hasMore: false, nextCursor: null } }
+      : { data: [assigned, later, delivered], pagination: { limit: 100, hasMore: true, nextCursor: 'page-2' } })
+    await mount('/driver?view=map', driver, true)
+    await act(async () => { await import('./DriverMapPage') })
+    const selected = () => node.querySelector('#driver-map-stop-title')?.textContent
+    expect(selected()).toBe('55 Trần Hưng Đạo')
+    expect(node.querySelectorAll('.tracking-pin-shell')).toHaveLength(3)
+    expect(node.querySelectorAll('.driver-map-stops li')).toHaveLength(3)
+    expect(getShipments).toHaveBeenCalledWith({ cursor: 'page-2', limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(node.querySelector('.driver-navigation [aria-current="page"]')?.textContent).toBe('Bản đồ')
+
+    const pickupPin = node.querySelector<HTMLElement>('.tracking-pin-shell[title="Điểm lấy · ' + assigned.trackingNumber + '"]')!
+    await act(async () => pickupPin.click())
+    expect(selected()).toBe(assigned.pickupAddress)
+    const detail = node.querySelector<HTMLAnchorElement>('.driver-map-actions a')!
+    expect(detail.getAttribute('href')).toBe('/driver/shipments/' + assigned.id)
+    await act(async () => detail.click())
+    const back = node.querySelector<HTMLAnchorElement>('.driver-back')!
+    expect(back.getAttribute('href')).toBe('/driver?view=map&shipmentId=' + assigned.id)
+    await act(async () => back.click())
+    expect(selected()).toBe(assigned.pickupAddress)
+  })
+
+  it('keeps the selected delivery visible when GPS is unavailable', async () => {
+    vi.mocked(getShipments).mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await mount('/driver?view=map', driver, true)
+    await act(async () => { await import('./DriverMapPage') })
+    await click('Chỉ đường')
+    expect(node.querySelector('#driver-map-directions')?.textContent).toContain('Chưa có vị trí mới')
+    expect(node.querySelector('#driver-map-stop-title')?.textContent).toBe(picked.dropoffAddress)
+    expect(node.querySelectorAll('.tracking-pin-shell')).toHaveLength(1)
   })
 
   it('updates the greeting and active shipments when the driver returns', async () => {

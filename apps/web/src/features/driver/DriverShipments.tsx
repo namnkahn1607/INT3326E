@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getShipments, isTrackingNumber, type ShipmentQuery } from '../../api/endpoints/shipments'
+import { getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
@@ -9,6 +9,7 @@ import { characterCount, formatDateTime } from '../../utils'
 import { DriverGreeting } from './DriverGreeting'
 import { DriverAssignmentList } from './DriverAssignmentList'
 import { DriverOrderCard } from './DriverOrderCard'
+import { readActiveShipments } from './driver-active-shipments'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
@@ -164,26 +165,6 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
       </>}
     </section>
   </>
-}
-
-function shipmentDeadline(shipment: ShipmentResponse) {
-  return shipment.expectedDeliveryAt ? Date.parse(shipment.expectedDeliveryAt) : Number.MAX_SAFE_INTEGER
-}
-
-async function readActiveShipments(query: ShipmentQuery, signal: AbortSignal) {
-  const shipments = new Map<string, ShipmentResponse>()
-  let cursor: string | undefined
-  do {
-    const page = await getShipments({ ...query, cursor, limit: 100 }, signal)
-    signal.throwIfAborted()
-    for (const shipment of page.data) {
-      if (shipment.status === 'ASSIGNED' || shipment.status === 'PICKED_UP') shipments.set(shipment.id, shipment)
-    }
-    cursor = page.pagination.nextCursor ?? undefined
-  } while (cursor)
-  // The API paginates by creation time, so deadline priority requires all matching active pages.
-  return [...shipments.values()].sort((a, b) => Number(b.status === 'PICKED_UP') - Number(a.status === 'PICKED_UP') ||
-    shipmentDeadline(a) - shipmentDeadline(b))
 }
 
 function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {

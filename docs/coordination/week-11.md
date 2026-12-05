@@ -1,5 +1,17 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## TV4 — Bản đồ điểm dừng cho tài xế, 05/12
+
+- Thêm `/driver?view=map` sau **Trang chủ**, dùng danh sách đơn đang xử lý và
+  API chỉ đường hiện có. Hỗ trợ chọn ghim, xem tuyến của một đơn và quay lại
+  bản đồ từ chi tiết đơn.
+- Đã kiểm Edge local với Auth/API giả lập và nền OpenFreeMap thật ở 320, 375,
+  390 và 1440 px. Bộ Edge đạt 72/72 kịch bản, gồm cả luồng chỉ đường trong
+  chi tiết đơn với fixture VIETMAP đã cập nhật. `npm run check` local đạt
+  1.986 test, 137 ca bỏ qua theo môi trường. Cloud và điện thoại thật còn
+  chờ nghiệm thu.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md#bản-đồ-điểm-dừng).
+
 ## Nhận diện tab trình duyệt — 05/12/2026
 
 Đổi tên tab từ `frontend` thành `ParcelFlow`; favicon SVG dùng biểu tượng

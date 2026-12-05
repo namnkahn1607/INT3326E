@@ -17,6 +17,7 @@ const web = path.join(repo, 'apps/web')
 const fixture = path.join(web, '.vitest/driver-dashboard-review')
 const output = path.resolve(process.env.DRIVER_REVIEW_OUTPUT || path.join(repo, '.vitest/driver-dashboard-review'))
 const filter = process.env.DRIVER_REVIEW_FILTER
+const usePublicMap = process.env.DRIVER_REVIEW_PUBLIC_MAP === '1'
 const origin = 'http://127.0.0.1:5179'
 const errors = []
 const externalRequests = []
@@ -146,6 +147,11 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
       const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=', 'base64')
       return route.fulfill({ contentType: 'image/png', body: pixel })
     }
+    if (url.origin === 'https://tiles.openfreemap.org') {
+      if (usePublicMap) return route.continue()
+      return route.fulfill({ json: { version: 8, sources: {},
+        layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#eaf1ed' } }] } })
+    }
     if (url.origin !== origin) { externalRequests.push(url.origin); await route.abort(); return }
     if (url.pathname === '/v1/driver-trust/config') return route.fulfill({ json: { enabled: false } })
     if (/^\/v1\/shipments\/[^/]+\/pricing$/.test(url.pathname)) {
@@ -193,6 +199,14 @@ async function reviewPage({ width = 390, height = 844, query = '', mode = 'accep
         const data = shipments.filter(item => [item.trackingNumber, item.pickupAddress, item.dropoffAddress, item.recipientName]
           .some(value => value.toLowerCase().includes(search.toLowerCase())))
         body = { data, pagination: { limit, hasMore: false, nextCursor: null } }
+      } else if (request.method() === 'POST' && url.pathname.endsWith('/directions')) {
+        const id = url.pathname.split('/').at(-2)
+        const shipment = shipments.find(item => item.id === id)
+        assert.ok(shipment && ['ASSIGNED', 'PICKED_UP'].includes(shipment.status))
+        const start = request.postDataJSON()
+        assert.deepEqual(Object.keys(start).sort(), ['lat', 'lng'])
+        const destination = shipment.status === 'ASSIGNED' ? shipment.pickupLocation : shipment.dropoffLocation
+        body = { distanceMeters: 4800, durationSeconds: 780, points: [start, destination] }
       } else if (request.method() === 'GET') {
         if (failReads || shipmentMode === 'read-error') { status = 503; body = { code: 'SERVICE_UNAVAILABLE' } }
         else if (url.pathname === '/v1/shipments') {
@@ -266,7 +280,6 @@ try {
   server = await createServer({ root: web, configFile: path.join(web, 'vite.config.ts'),
     clearScreen: false, logLevel: 'error', define: {
       'import.meta.env.VITE_API_URL': JSON.stringify(`${origin}/v1`),
-      'import.meta.env.VITE_GOOGLE_MAPS_EMBED_API_KEY': JSON.stringify('maps-review-key'),
     },
     server: { host: '127.0.0.1', port: 5179, strictPort: true } })
   await server.listen()
@@ -294,13 +307,13 @@ try {
   }
 
   for (const width of [320, 375, 390, 1440]) {
-    await check(`four Driver sections and GPS placement at ${width}px`, async () => {
+    await check(`five Driver sections and GPS placement at ${width}px`, async () => {
       const { page, context, sent } = await reviewPage({ width, query: width < 390 ? '?long=1&automatic=1' : '?automatic=1' })
       try {
         await page.getByRole('region', { name: 'Đơn đang xử lý' }).getByRole('link', { name: /^Xem đơn lấy hàng/ }).waitFor()
         const nav = page.getByRole('navigation', { name: 'Cổng tài xế' })
         const links = nav.getByRole('link')
-        assert.deepEqual(await links.allTextContents(), ['Lịch sử', 'Đơn mới', 'Trang chủ', 'Cài đặt'])
+        assert.deepEqual(await links.allTextContents(), ['Lịch sử', 'Đơn mới', 'Trang chủ', 'Bản đồ', 'Cài đặt'])
         assert.equal(await driverTab(page, 'Trang chủ').getAttribute('aria-current'), 'page')
         await noOverflow(page)
         const gps = page.getByRole('button', { name: 'Chia sẻ GPS', exact: true })
@@ -320,7 +333,7 @@ try {
           assert.equal(historyBox.y, assignedBox.y)
           assert.ok(historyBox.width >= 44 && historyBox.height >= 44)
           const iconTops = await nav.locator('a > svg').evaluateAll(icons => icons.map(icon => icon.getBoundingClientRect().top))
-          assert.deepEqual(iconTops, Array(4).fill(iconTops[0]))
+          assert.deepEqual(iconTops, Array(5).fill(iconTops[0]))
           const topbarBox = await page.locator('.driver-topbar').boundingBox()
           const wordmarkBox = await page.locator('.driver-wordmark').boundingBox()
           assert.ok(topbarBox.y <= 1)
@@ -368,6 +381,53 @@ try {
       } finally { await context.close() }
     })
   }
+  for (const width of [320, 375, 390, 1440]) {
+    await check(`Driver map selects stops and draws a route at ${width}px`, async () => {
+      const extraShipment = { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW',
+        trackingNumber: 'PF20261205ABC235', driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED',
+        pickupAddress: '144 Xuân Thủy, Cầu Giấy, Hà Nội', pickupLocation: { lat: 21.0366, lng: 105.7826 } }
+      const { page, context, sent, shipmentRequests } = await reviewPage({ width, query: '?automatic=1',
+        shipmentMode: 'picked', extraShipment, geolocation: { latitude: 21.0305, longitude: 105.8151, accuracy: 10 },
+        permissions: ['geolocation'] })
+      try {
+        await driverTab(page, 'Bản đồ').click()
+        await page.clock.resume()
+        const map = page.getByRole('region', { name: 'Bản đồ', exact: true })
+        const stops = page.getByRole('region', { name: /^Điểm dừng/ })
+        const selected = page.locator('#driver-map-stop-title')
+        const routeRequests = () => shipmentRequests.filter(request => request.path.endsWith('/directions'))
+        await stops.waitFor()
+        assert.equal(await stops.getByRole('button').count(), 2)
+        assert.equal(await driverTab(page, 'Bản đồ').getAttribute('aria-current'), 'page')
+        assert.equal(await selected.textContent(), shipmentFixture.dropoffAddress)
+        assert.equal(await map.locator('.tracking-pin-shell').count(), 2)
+        assert.deepEqual(routeRequests(), [])
+        if (usePublicMap) await page.locator('.driver-map-canvas .interactive-map-status').waitFor({ state: 'hidden' })
+        await noOverflow(page)
+        await page.screenshot({ path: path.join(output, `map-stops-${width}.png`) })
+
+        await map.locator(`[title="Điểm lấy · ${extraShipment.trackingNumber}"]`).click()
+        assert.equal(await selected.textContent(), '144 Xuân Thủy')
+        assert.equal(await stops.getByRole('button', { name: /PF20261205ABC235/ }).getAttribute('aria-pressed'), 'true')
+        await eventually(() => assert.ok(sent.length > 0))
+        await page.getByRole('button', { name: 'Chỉ đường', exact: true }).click()
+        await page.getByText('4,8 km · khoảng 13 phút bằng xe máy').waitFor()
+        await map.locator('.leaflet-overlay-pane path[stroke="#ea580c"]').waitFor()
+        assert.deepEqual(routeRequests(), [{ method: 'POST', path: `/v1/shipments/${extraShipment.id}/directions`,
+          body: { lat: 21.0305, lng: 105.8151 } }])
+        await page.evaluate(() => window.scrollTo(0, 0))
+        await page.screenshot({ path: path.join(output, `map-route-${width}.png`) })
+        await page.getByRole('link', { name: 'Xem chi tiết' }).click()
+        await page.getByRole('link', { name: 'Về bản đồ' }).click()
+        await stops.waitFor()
+        assert.equal(await selected.textContent(), '144 Xuân Thủy')
+        await noOverflow(page)
+      } catch (error) {
+        await page.screenshot({ path: path.join(output, `map-failure-${width}.png`) })
+        throw error
+      } finally { await context.close() }
+    })
+  }
   await check('Driver swipes between tabs on mobile and chooses three dispatch modes', async () => {
     const { page, context, availabilityUpdates } = await reviewPage({ query: '?automatic=1',
       geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 12 }, permissions: ['geolocation'] })
@@ -391,7 +451,11 @@ try {
       }
       await page.waitForLoadState('networkidle')
       await swipeFromHeading('Đơn đang xử lý', -1)
+      await page.waitForLoadState('networkidle')
+      await page.clock.runFor(500)
+      await swipeFromHeading('Bản đồ', -1)
       await swipeFromHeading('Cài đặt', 1)
+      await swipeFromHeading('Bản đồ', 1)
       await swipeFromHeading('Đơn đang xử lý', 1)
       await page.getByRole('heading', { name: 'Đơn mới', exact: true }).waitFor()
       const newOrders = page.getByRole('region', { name: 'Đơn mới', exact: true })
@@ -1044,27 +1108,24 @@ try {
     } finally { await context.close() }
   })
   for (const sharing of [false, true]) {
-    await check(`Driver views embedded pickup directions at 320px with GPS sharing ${sharing ? 'on' : 'off'}`, async () => {
+    await check(`Driver views pickup directions at 320px with GPS sharing ${sharing ? 'on' : 'off'}`, async () => {
       const extraShipment = sharing ? { ...shipmentFixture, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAW',
         trackingNumber: 'PF20261204ABC235', driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'PICKED_UP' } : null
       const { page, context, sent, shipmentRequests } = await reviewPage({ width: 320, query: '?automatic=1&detail=1',
         extraShipment, geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
       try {
-        const mapRequests = []
-        await context.route('https://www.google.com/maps/embed/v1/directions?*', async route => {
-          mapRequests.push(new URL(route.request().url()))
-          await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Điểm lấy thử nghiệm</h1>' })
-        })
+        const mapRequests = () => shipmentRequests.filter(request => request.path.endsWith('/directions'))
         const status = sharing ? 'Đang chia sẻ vị trí' : 'Chưa chia sẻ vị trí'
         await gpsStatus(page, status)
-        assert.deepEqual(mapRequests, [])
+        assert.deepEqual(mapRequests(), [])
         await page.getByRole('button', { name: 'Chỉ đường đến điểm lấy', exact: true }).click()
-        await page.frameLocator('iframe[title="Google Maps chỉ đường đến điểm lấy"]').getByText('Điểm lấy thử nghiệm').waitFor()
+        await page.waitForLoadState('networkidle')
+        await page.clock.runFor(500)
+        await page.locator('.driver-directions .leaflet-overlay-pane path[stroke="#ea580c"]').waitFor()
         await noOverflow(page)
         assert.equal(context.pages().length, 1)
-        assert.equal(mapRequests.length, 1)
-        assert.equal(mapRequests[0].searchParams.get('origin'), '10.762622,106.660172')
-        assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.pickupLocation.lat},${shipmentFixture.pickupLocation.lng}`)
+        assert.deepEqual(mapRequests(), [{ method: 'POST', path: `/v1/shipments/${shipmentFixture.id}/directions`,
+          body: { lat: 10.762622, lng: 106.660172 } }])
         await context.setGeolocation({ latitude: 10.77, longitude: 106.66, accuracy: 10 })
         await page.clock.runFor(8000)
         await gpsStatus(page, status)
@@ -1074,34 +1135,31 @@ try {
         } else {
           assert.deepEqual(sent, [])
         }
-        assert.equal(mapRequests.length, 1)
-        assert.equal(shipmentRequests.some(request => request.method === 'POST'), false)
+        assert.equal(mapRequests().length, 1)
+        assert.equal(shipmentRequests.some(request => request.method === 'POST' && !request.path.endsWith('/directions')), false)
       } finally { await context.close() }
     })
   }
-  await check('Driver views embedded directions at 320px while GPS continues sharing', async () => {
-    const { page, context, sent } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
+  await check('Driver views delivery directions at 320px while GPS continues sharing', async () => {
+    const { page, context, sent, shipmentRequests } = await reviewPage({ width: 320, query: '?automatic=1&detail=1', shipmentMode: 'picked',
       geolocation: { latitude: 10.762622, longitude: 106.660172, accuracy: 10 }, permissions: ['geolocation'] })
     try {
-      const mapRequests = []
-      await context.route('https://www.google.com/maps/embed/v1/directions?*', async route => {
-        mapRequests.push(new URL(route.request().url()))
-        await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>Tuyến thử nghiệm</h1>' })
-      })
+      const mapRequests = () => shipmentRequests.filter(request => request.path.endsWith('/directions'))
       await gpsStatus(page, 'Đang chia sẻ vị trí')
       await eventually(() => assert.equal(sent.length, 1))
-      assert.deepEqual(mapRequests, [])
+      assert.deepEqual(mapRequests(), [])
       await page.getByRole('button', { name: 'Xem đường đến điểm giao', exact: true }).click()
-      await page.frameLocator('iframe[title="Google Maps chỉ đường đến điểm giao"]').getByText('Tuyến thử nghiệm').waitFor()
+      await page.waitForLoadState('networkidle')
+      await page.clock.runFor(500)
+      await page.locator('.driver-directions .leaflet-overlay-pane path[stroke="#ea580c"]').waitFor()
       await noOverflow(page)
-      assert.equal(mapRequests.length, 1)
-      assert.equal(mapRequests[0].searchParams.get('origin'), '10.762622,106.660172')
-      assert.equal(mapRequests[0].searchParams.get('destination'), `${shipmentFixture.dropoffLocation.lat},${shipmentFixture.dropoffLocation.lng}`)
+      assert.deepEqual(mapRequests(), [{ method: 'POST', path: `/v1/shipments/${shipmentFixture.id}/directions`,
+        body: { lat: 10.762622, lng: 106.660172 } }])
       await context.setGeolocation({ latitude: 10.77, longitude: 106.66, accuracy: 10 })
       await page.clock.runFor(8000)
       await eventually(() => assert.equal(sent.length, 2))
       assert.equal(sent[1].lat, 10.77)
-      assert.equal(mapRequests.length, 1)
+      assert.equal(mapRequests().length, 1)
       assert.equal(context.pages().length, 1)
     } finally { await context.close() }
   })
@@ -1191,6 +1249,8 @@ try {
     'apps/web/src/features/driver/DriverPendingStats.tsx', 'apps/web/src/features/driver/useDriverAssignmentNotices.ts',
     'apps/web/src/features/driver/DriverAssignmentList.tsx', 'apps/web/src/features/driver/DriverShipmentDetailPage.tsx',
     'apps/web/src/features/driver/DriverShipmentDirections.tsx',
+    'apps/web/src/features/driver/DriverMapPage.tsx', 'apps/web/src/features/driver/driver-map.css',
+    'apps/web/src/features/driver/useDriverDirections.ts', 'apps/web/src/components/map/TrackingMap.tsx',
     'apps/web/src/features/customer/pricing-fixture.ts',
     'apps/web/src/features/driver/driver-shipment-error.ts', 'apps/web/src/api/endpoints/shipments.ts', 'apps/web/src/App.tsx']
   const sourceSha256 = Object.fromEntries(await Promise.all(sourceFiles.map(async file =>
