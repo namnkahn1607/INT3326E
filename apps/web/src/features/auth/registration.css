@@ -1,0 +1,29 @@
+.auth-page.pf-dark { background: var(--dashboard-bg); color: var(--dashboard-text); }
+.auth-register { font-family: 'Segoe UI', system-ui, sans-serif; }
+.auth-register .auth-login-shell { align-items: center; gap: clamp(32px, 5vw, 72px); }
+.auth-register .auth-story { min-height: 540px; }
+.auth-register .auth-login-card { max-width: 420px; margin-block: 12px; }
+.auth-register .auth-card form { margin-top: 24px; gap: 14px; }
+.auth-register .auth-field { gap: 6px; }
+.auth-register .auth-card input { min-height: 44px; padding: 10px 12px; border-radius: 8px; }
+.auth-register .auth-field small { font-size: 12px; line-height: 1.5; color: var(--dashboard-muted); }
+.registration-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.registration-heading h1 { margin: 0 0 8px; }
+.auth-card .registration-theme { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding: 8px; background: transparent; border: 1px solid var(--dashboard-control-line); color: var(--dashboard-text); }
+.registration-theme svg { width: 20px; height: 20px; }
+.auth-register .registration-show-password { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.auth-register .registration-show-password input { width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--dashboard-brand); }
+.registration-progress { min-height: 20px; color: var(--dashboard-muted); font-size: 13px; }
+.registration-progress:empty { display: none; }
+.auth-register.pf-dark .auth-card .auth-submit { min-height: 44px; }
+.auth-register .auth-login-card .auth-help { margin-top: 16px; padding-top: 16px; }
+.auth-page a { color: var(--dashboard-text); text-underline-offset: 4px; }
+.auth-page a:focus-visible { outline: 3px solid var(--dashboard-accent); outline-offset: 4px; }
+.auth-page.pf-dark[data-theme=light] .auth-story { background: var(--dashboard-card); }
+.auth-page.pf-dark[data-theme=light] .auth-help { border-color: var(--dashboard-line); }
+.auth-page .registration-success { padding: 12px; border: 1px solid var(--dashboard-success); border-radius: 8px; color: var(--dashboard-success); font-size: 14px; }
+@media (max-width: 900px) {
+  .auth-register .auth-story { display: none; }
+  .auth-register .auth-login-shell { max-width: 420px; grid-template-columns: minmax(0, 1fr); }
+  .auth-register .auth-login-card { margin-inline: auto; }
+}

@@ -4,6 +4,10 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AuthContext, type AuthContextType, type UserProfile } from './context'
 import { LoginPage } from './LoginPage'
+import { setLoginTheme } from './login-theme'
+const methods = vi.hoisted(() => ({ persistence: vi.fn(), provider: vi.fn(), reset: vi.fn() }))
+vi.mock('./login-methods', async importOriginal => ({ ...await importOriginal<typeof import('./login-methods')>(),
+  setLoginPersistence: methods.persistence, loginWithProvider: methods.provider, requestPasswordReset: methods.reset }))
 
 let root: Root
 let node: HTMLDivElement
@@ -29,21 +33,50 @@ async function fill() { await change('#auth-email', 'test@example.com'); await c
 const submit = () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
 
 beforeEach(() => {
+  methods.persistence.mockReset().mockResolvedValue(undefined); methods.provider.mockReset().mockResolvedValue(undefined); methods.reset.mockReset().mockResolvedValue(undefined)
+  setLoginTheme('dark')
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   node = document.createElement('div'); document.body.append(node); root = createRoot(node)
   auth = { user: null, token: null, loading: false, error: null, login: vi.fn().mockResolvedValue(undefined), refresh: vi.fn().mockResolvedValue(undefined), logout: vi.fn() }
   from = undefined
 })
-afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals() })
+afterEach(async () => {
+  await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals(); vi.restoreAllMocks()
+  setLoginTheme('dark'); localStorage.removeItem('parcelflow:login-theme')
+})
 
 describe('ParcelFlow login', () => {
+  it('uses the requested white screen without changing existing Admin/Customer theme preferences', async () => {
+    localStorage.setItem('parcelflow:admin-theme', 'dark'); localStorage.setItem('parcelflow:customer-theme', 'light')
+    await render(); await fill()
+    expect(node.querySelector('.delivery-auth')?.getAttribute('data-theme')).toBe('light')
+    expect(node.querySelector('.auth-theme-toggle')).toBeNull()
+    expect(node.querySelector<HTMLInputElement>('#auth-password')?.value).toBe('test-password')
+    expect(localStorage.getItem('parcelflow:admin-theme')).toBe('dark')
+    expect(localStorage.getItem('parcelflow:customer-theme')).toBe('light')
+    await act(async () => root.render(<></>)); await render()
+    expect(node.querySelector('.delivery-auth')?.getAttribute('data-theme')).toBe('light')
+    expect(auth.login).not.toHaveBeenCalled()
+    localStorage.removeItem('parcelflow:admin-theme'); localStorage.removeItem('parcelflow:customer-theme')
+  })
+  it('keeps the form usable when browser storage is blocked and delegates remember-me to Firebase', async () => {
+    await render()
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    await act(async () => node.querySelector<HTMLInputElement>('input[type=checkbox]')!.click())
+    await fill(); await act(async () => { submit() })
+    expect(methods.persistence).toHaveBeenCalledWith(true)
+    expect(auth.login).toHaveBeenCalledWith('test@example.com', 'test-password')
+  })
   it('provides Vietnamese labels and only supported actions', async () => {
     await render()
-    expect(node.querySelector('h1')?.textContent).toBe('Chào mừng trở lại')
+    expect(node.querySelector('h1')?.textContent).toBe('Đăng nhập')
     expect(node.querySelector('label[for="auth-email"]')).not.toBeNull()
     expect(node.querySelector('label[for="auth-password"]')).not.toBeNull()
-    expect(node.textContent).not.toMatch(/Quên mật khẩu|Ghi nhớ đăng nhập|Google|Đăng ký/)
-    expect(node.querySelector('.auth-story svg')).not.toBeNull()
+    expect(node.textContent).toMatch(/Quên mật khẩu/); expect(node.textContent).toMatch(/Ghi nhớ đăng nhập/)
+    expect(node.textContent).toMatch(/Google/); expect(node.textContent).toMatch(/Facebook/)
+    expect(node.querySelector('a[href="/register"]')?.textContent).toBe('Đăng ký ngay')
+    expect(node.querySelector<HTMLImageElement>('.delivery-auth-art img')?.src).toContain('login_delivery_hero.png')
   })
   it('validates missing fields, focuses the first invalid input, and does not call auth', async () => {
     await render(); await act(async () => { submit() })
@@ -52,12 +85,12 @@ describe('ParcelFlow login', () => {
     expect(document.activeElement?.id).toBe('auth-email')
     expect(node.querySelector('#auth-password-error')?.textContent).toBe('Vui lòng nhập mật khẩu.')
   })
-  it('rejects malformed email without imposing an unsupported password length', async () => {
+  it('rejects malformed email and a password shorter than the requested six characters', async () => {
     await render(); await change('#auth-email', 'invalid'); await change('#auth-password', 'short')
     await act(async () => { submit() })
     expect(auth.login).not.toHaveBeenCalled()
     expect(node.querySelector('#auth-email-error')?.textContent).toContain('email hợp lệ')
-    expect(node.querySelector('#auth-password-error')).toBeNull()
+    expect(node.querySelector('#auth-password-error')?.textContent).toContain('6 ký tự')
   })
   it('toggles password visibility without submitting the form', async () => {
     await render(); await fill()

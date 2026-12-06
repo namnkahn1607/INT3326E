@@ -10,6 +10,7 @@ import { useTrackingDetailSync } from '../../hooks/useTrackingDetailSync'
 import { formatDateTime, formatNumber } from '../../utils'
 import type { ShipmentDetail } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
+import { ShipmentEvidenceGallery } from '../driver-trust/ShipmentEvidenceGallery'
 import { shipmentErrorMessage } from './shipment-form'
 import './customer-api.css'
 
@@ -19,7 +20,7 @@ export function CustomerShipmentDetailPage() {
   const [reload, setReload] = useState(0)
   return <div className="page-container customer-api-page">
     <div className="page-header"><div><h1 className="page-title">Chi tiết đơn hàng</h1>
-      <p className="page-subtitle">Thông tin hiện hành từ hệ thống giao nhận.</p></div>
+      <p className="page-subtitle">Thông tin và hành trình giao nhận mới nhất của đơn hàng.</p></div>
       <Link className="btn btn-secondary" to="/customer/shipments">Về danh sách đơn</Link></div>
     <DetailData key={user?.id + ':' + id + ':' + reload} id={id} onRetry={() => setReload(value => value + 1)} />
   </div>
@@ -57,11 +58,12 @@ function DetailData({ id, onRetry }: { id: string; onRetry: () => void }) {
     {updating ? <DataSkeleton label="Đang cập nhật chi tiết đơn…" detail /> : <>
     <StatusBadge status={shipment.status} /> <ShipmentLateBadge isLate={shipment.isLate} /><h2 className="customer-tracking-number">{shipment.trackingNumber}</h2>
     <dl className="customer-detail-grid">{rows.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    <ShipmentLifecycleDetails shipment={shipment} />
+    <ShipmentLifecycleDetails shipment={shipment} showAccountIds={false} />
+    <ShipmentEvidenceGallery shipmentId={shipment.id} status={shipment.status} />
     </>}
     <ShipmentTracking id={shipment.id} status={shipment.status} onStateChange={onStateChange}
       pickupLocation={shipment.pickupLocation} dropoffLocation={shipment.dropoffLocation} />
-    <p className="customer-helper">“—” là thông tin chưa có. Hạn giao dự kiến không phải ETA hoặc cam kết giao đúng giờ.</p>
+    <p className="customer-helper">“—” là thông tin chưa có. Thời gian giao dự kiến có thể thay đổi theo hành trình.</p>
     <div className="form-actions"><button type="button" className="btn btn-outline" onClick={onRetry}>Tải lại thông tin</button>
       <Link className="btn btn-primary" to="/customer/create">Tạo đơn mới</Link></div>
   </section>

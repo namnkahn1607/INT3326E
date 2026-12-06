@@ -11,6 +11,7 @@ export interface CreateShipmentPayload {
   notes?: string
   packageDescription?: string
   packageWeightKg?: number
+  packageDimensionsCm?: { length: number; width: number; height: number }
   expectedDeliveryAt?: string
 }
 export interface ShipmentResponse {

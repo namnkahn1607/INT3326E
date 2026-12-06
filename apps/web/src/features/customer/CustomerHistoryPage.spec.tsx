@@ -8,7 +8,7 @@ import { CustomerShipmentDetailPage } from './CustomerShipmentDetailPage'
 import { shipmentFixture } from './shipment-fixture'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn(), user: { id: 'customer-a' } }))
-vi.mock('../../api/endpoints/shipments', () => ({ getShipments: api.list, getShipmentById: api.detail }))
+vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<typeof import('../../api/endpoints/shipments')>(), getShipments: api.list, getShipmentById: api.detail }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: api.user }) }))
 vi.mock('../../components/shipment/ShipmentTracking', () => ({ ShipmentTracking: () => null }))
 

@@ -7,6 +7,7 @@ import type { ShipmentDetail, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { adminErrorMessage } from './admin-errors'
 import { AdminShipmentDetail } from './AdminShipmentDetail'
+import { ShipmentEvidenceGallery } from '../driver-trust/ShipmentEvidenceGallery'
 import { ShipmentTracking } from '../../components/shipment/ShipmentTracking'
 import { useTrackingDetailSync } from '../../hooks/useTrackingDetailSync'
 import './admin-api.css'
@@ -113,6 +114,7 @@ function Detail({ id }: { id: string }) {
     {phase === 'loading' && <DataSkeleton label="Đang tải chi tiết đơn…" detail />}
     {phase === 'reconciling' && <DataSkeleton label="Đang cập nhật chi tiết đơn…" detail />}
     {shipment && phase !== 'reconciling' && <AdminShipmentDetail shipment={shipment} />}
+    {shipment && <ShipmentEvidenceGallery shipmentId={shipment.id} status={shipment.status} />}
     {shipment && <ShipmentTracking id={shipment.id} status={shipment.status} onStateChange={onStateChange}
       pickupLocation={shipment.pickupLocation} dropoffLocation={shipment.dropoffLocation} />}
     {notice && <p className="shipment-action-notice" role="status">{notice}</p>}

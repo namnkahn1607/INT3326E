@@ -10,6 +10,7 @@ import type { ShipmentPage } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { shipmentErrorMessage } from './shipment-form'
 import './customer-api.css'
+import { customerSearch } from './customer-search'
 
 const historyStatuses: ShipmentStatus[] = ['DELIVERED', 'DELIVERY_FAILED']
 
@@ -22,16 +23,17 @@ function CustomerList({ history }: { history: boolean }) {
   const [params, setParams] = useSearchParams()
   const searchForm = useRef<HTMLFormElement>(null)
   const trackingNumber = params.get('trackingNumber')?.trim() || undefined
+  const search = params.get('search')?.trim() || undefined
   const rawStatus = params.get('status') ?? ''
   const statuses = history ? historyStatuses : Object.keys(SHIPMENT_STATUS_MAP) as ShipmentStatus[]
   const filter = statuses.includes(rawStatus as ShipmentStatus) ? rawStatus as ShipmentStatus : history ? 'DELIVERED' : ''
-  const scope = JSON.stringify([trackingNumber, filter])
+  const scope = JSON.stringify([trackingNumber, search, filter])
   const [paging, setPaging] = useState<{ scope: string; cursors: (string | undefined)[] }>({ scope, cursors: [undefined] })
   // A cursor belongs to its filter set, including when browser Back changes the URL.
   const cursors = paging.scope === scope ? paging.cursors : [undefined]
   const [reload, setReload] = useState(0)
   const cursor = cursors.at(-1)
-  function update(filters: { status?: string; trackingNumber?: string }) {
+  function update(filters: { status?: string; trackingNumber?: string; search?: string }) {
     const next = new URLSearchParams(params)
     for (const [key, value] of Object.entries(filters)) {
       if (value) next.set(key, value)
@@ -42,25 +44,27 @@ function CustomerList({ history }: { history: boolean }) {
   }
   function clear() {
     searchForm.current?.reset()
-    update({ status: '', trackingNumber: '' }); document.getElementById('customer-status')?.focus()
+    update({ status: '', trackingNumber: '', search: '' }); document.getElementById('customer-status')?.focus()
   }
   const applied: AppliedFilter[] = []
   if (filter && (!history || filter !== 'DELIVERED')) applied.push({ key: 'status', label: 'Trạng thái', value: SHIPMENT_STATUS_MAP[filter].label,
     onRemove: () => { update({ status: '' }); document.getElementById('customer-status')?.focus() } })
   if (trackingNumber) applied.push({ key: 'tracking', label: 'Mã vận đơn', value: trackingNumber,
     onRemove: () => { update({ trackingNumber: '' }); document.getElementById('customer-status')?.focus() } })
+  if (search) applied.push({ key: 'search', label: 'Từ khóa', value: search,
+    onRemove: () => { update({ search: '' }); document.getElementById('customer-tracking')?.focus() } })
   return <div className={'page-container customer-api-page' + (history ? ' customer-history-page' : '')}>
     <div className="page-header"><div>
       <h1 className="page-title">{history ? 'Lịch sử giao hàng' : 'Đơn hàng của tôi'}</h1>
-      <p className="page-subtitle">{history ? 'Đơn đã giao thành công hoặc giao thất bại.' : 'Tra cứu thông tin và trạng thái mới nhất từ hệ thống.'}</p>
+      <p className="page-subtitle">{history ? 'Đơn đã giao thành công hoặc giao thất bại.' : 'Tra cứu đơn hàng và theo dõi tình trạng giao nhận.'}</p>
     </div></div>
     <form ref={searchForm} className="ui-search-form" onSubmit={event => {
       event.preventDefault()
-      update({ trackingNumber: String(new FormData(event.currentTarget).get('trackingNumber') ?? '').trim() })
+      update(customerSearch(String(new FormData(event.currentTarget).get('trackingNumber') ?? '')))
     }}>
-      <div className="ui-search-field"><label htmlFor="customer-tracking">Mã vận đơn</label>
-        <input key={trackingNumber ?? ''} id="customer-tracking" name="trackingNumber" defaultValue={trackingNumber ?? ''}
-          placeholder="Nhập chính xác mã vận đơn…" spellCheck={false} autoComplete="off" /></div>
+      <div className="ui-search-field"><label htmlFor="customer-tracking">Tìm đơn hàng</label>
+        <input key={trackingNumber ?? search ?? ''} id="customer-tracking" name="trackingNumber" defaultValue={trackingNumber ?? search ?? ''}
+          maxLength={100} placeholder="Mã vận đơn, tên hoặc SĐT người nhận…" spellCheck={false} autoComplete="off" /></div>
       <button type="submit" className="btn btn-outline">Tra cứu</button>
     </form>
     <div className="filter-toolbar" role="group" aria-label="Lọc đơn hàng">
@@ -76,16 +80,16 @@ function CustomerList({ history }: { history: boolean }) {
     </div>
     <AppliedFilters filters={applied} onClear={clear} />
     <ShipmentListData key={scope + ':' + cursor + ':' + reload} history={history} status={filter || undefined} cursor={cursor}
-      trackingNumber={trackingNumber}
+      trackingNumber={trackingNumber} search={search}
       onClear={clear} pageNumber={cursors.length} onPrevious={() => setPaging({ scope, cursors: cursors.slice(0, -1) })}
       onNext={next => setPaging({ scope, cursors: [...cursors, next] })} onRetry={() => setReload(value => value + 1)} />
   </div>
 }
 
-function ShipmentListData({ history, status, cursor, trackingNumber, pageNumber, onPrevious, onNext, onRetry, onClear }: {
+function ShipmentListData({ history, status, cursor, trackingNumber, search, pageNumber, onPrevious, onNext, onRetry, onClear }: {
   history: boolean
   status?: ShipmentStatus; cursor?: string; pageNumber: number
-  trackingNumber?: string
+  trackingNumber?: string; search?: string
   onPrevious: () => void; onNext: (cursor: string) => void; onRetry: () => void
   onClear: () => void
 }) {
@@ -93,11 +97,11 @@ function ShipmentListData({ history, status, cursor, trackingNumber, pageNumber,
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     const controller = new AbortController()
-    getShipments({ status, cursor, ...(trackingNumber ? { trackingNumber } : {}) }, controller.signal).then(value => {
+    getShipments({ status, cursor, ...(trackingNumber ? { trackingNumber } : {}), ...(search ? { search, searchMode: 'query' as const } : {}) }, controller.signal).then(value => {
       if (!controller.signal.aborted) setPage(value)
     }).catch(cause => { if (!controller.signal.aborted) setError(shipmentErrorMessage(cause)) })
     return () => controller.abort()
-  }, [status, cursor, trackingNumber])
+  }, [status, cursor, trackingNumber, search])
 
   if (error) return <div className="customer-error" role="alert"><h2>Chưa tải được danh sách</h2><p>{error}</p>
     <button type="button" className="btn btn-outline" onClick={onRetry}>Thử lại</button></div>
@@ -129,6 +133,5 @@ function ShipmentListData({ history, status, cursor, trackingNumber, pageNumber,
         onClick={() => { if (page.pagination.nextCursor) onNext(page.pagination.nextCursor) }}>Trang tiếp</button>
     </nav>
     <p id="customer-page-boundary" className={history ? 'sr-only' : 'ui-disabled-reason'}>{pageNumber === 1 ? 'Bạn đang ở trang đầu. ' : ''}{!page.pagination.hasMore ? 'Không còn trang tiếp theo trong kết quả hiện tại.' : ''}</p>
-    {!history && <p className="data-note">Không phải tổng số đơn của tài khoản; số hiển thị chỉ thuộc trang hiện tại.</p>}
   </>
 }

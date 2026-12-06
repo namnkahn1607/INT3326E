@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useOutletContext, useParams } from 'react-router'
+import { Link, useLocation, useOutletContext, useParams } from 'react-router'
 import { ApiError } from '../../api/client'
+import { confirmHandoverReceipt } from '../../api/endpoints/driver-trust'
 import { deliverShipment, failShipment, getShipmentById, normalizeDeliveryNotes, normalizeFailureReason, pickupShipment } from '../../api/endpoints/shipments'
 import { ShipmentLifecycleDetails } from '../../components/shipment/ShipmentLifecycleDetails'
+import { ShipmentPriceDetails } from '../../components/shipment/ShipmentPriceDetails'
+import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import type { ShipmentDetail, ShipmentResponse } from '../../types/shipment-api'
+import { formatDateTime, formatNumber } from '../../utils'
 import { useAuth } from '../auth/useAuth'
-import { DriverDeliveryDirections } from './DriverDeliveryDirections'
+import { DriverEvidencePanel } from '../driver-trust/DriverEvidencePanel'
+import { useShipmentEvidence } from '../driver-trust/useDriverTrust'
+import { driverShipmentError, splitAddressLine } from './driver-shipment-error'
 import type { DriverGpsOutlet } from './DriverGpsSession'
-import { driverShipmentError } from './driver-shipment-error'
+import { DriverShipmentDirections } from './DriverShipmentDirections'
 import './driver.css'
 
 type Phase = 'loading' | 'ready' | 'review' | 'submitting' | 'reconciling' | 'blocked'
@@ -25,7 +31,13 @@ export function DriverShipmentDetailPage() {
 }
 
 function DriverShipmentDetail({ id }: { id: string }) {
-  const { observeShipment, gpsPanel, getDirectionsOrigin } = useOutletContext<DriverGpsOutlet | null>() ?? {}
+  const { observeShipment, getDirectionsOrigin } = useOutletContext<DriverGpsOutlet | null>() ?? {}
+  const { state } = useLocation()
+  const fromHistory = state?.fromHistory === true
+  const fromMap = state?.fromMap === true
+  // Giữ đúng điểm vào: tab Lịch sử hiện tại hoặc trang lịch sử riêng.
+  const historyPath = state?.historyPath === '/driver/history' ? '/driver/history' : '/driver?view=history'
+  const backTo = fromMap ? '/driver?view=map&shipmentId=' + encodeURIComponent(id) : fromHistory ? historyPath : '/driver'
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [notes, setNotes] = useState('')
@@ -35,6 +47,11 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const [fieldError, setFieldError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [proofBusy, setProofBusy] = useState(false)
+  const proof = useShipmentEvidence(shipment?.id, shipment?.status)
+  const receiptRequired = proof.data?.receiptRequired === true
+  const proofReady = !proofBusy && (proof.enabled === false || !!proof.data && proof.data.requiredKinds.every(kind =>
+    proof.data!.evidence.some(photo => photo.referenceId === proof.data!.referenceId && photo.kind === kind)))
   const reading = useRef<AbortController | null>(null)
   const writing = useRef<AbortController | null>(null)
   const posting = useRef(false)
@@ -101,6 +118,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   async function submit() {
     if (posting.current || phase !== 'review' || !shipment || !['ASSIGNED', 'PICKED_UP'].includes(shipment.status)) return
     if (failure && shipment.status !== 'PICKED_UP') return
+    if (!failure && !proofReady) return
     posting.current = true
     const controller = new AbortController()
     writing.current = controller
@@ -108,6 +126,14 @@ function DriverShipmentDetail({ id }: { id: string }) {
     setPhase('submitting'); setError(''); setNotice('')
     const attemptedPickup = shipment.status === 'ASSIGNED'
     try {
+      if (receiptRequired && !failure) {
+        await confirmHandoverReceipt(id, controller.signal)
+        if (controller.signal.aborted) return
+        proof.refresh()
+        await readLatest()
+        if (!controller.signal.aborted) setNotice('Đã xác nhận nhận bàn giao. Tiếp tục giao đơn và chụp ảnh khi bàn giao cho người nhận.')
+        return
+      }
       const result = attemptedPickup
         ? await pickupShipment(id, controller.signal) : failure
           ? await failShipment(id, failureReason, controller.signal) : await deliverShipment(id, notes, controller.signal)
@@ -123,112 +149,182 @@ function DriverShipmentDetail({ id }: { id: string }) {
 
   const busy = phase === 'loading' || phase === 'submitting' || phase === 'reconciling'
   const pickup = shipment?.status === 'ASSIGNED'
-  const actionable = pickup || shipment?.status === 'PICKED_UP'
-  const label = pickup ? 'Xác nhận đã lấy hàng' : failure ? 'Xác nhận giao thất bại' : 'Xác nhận giao thành công'
+  const delivering = shipment?.status === 'PICKED_UP'
+  const actionable = pickup || delivering
+  const pickedOrDone = !!shipment && shipment.status !== 'ASSIGNED' && shipment.status !== 'CREATED'
+  const terminal = shipment?.status === 'DELIVERED' || shipment?.status === 'DELIVERY_FAILED'
+  const dropoff = shipment ? splitAddressLine(shipment.dropoffAddress?.trim() || '...') : null
+  const showSideActions = actionable || phase === 'review' || phase === 'submitting'
+  const label = receiptRequired && !failure ? 'Xác nhận nhận bàn giao' : pickup ? 'Xác nhận đã lấy hàng' : failure ? 'Xác nhận giao thất bại' : 'Xác nhận giao thành công'
+
   return <div className="driver-dashboard driver-detail-layout">
-    <Link className="driver-back" to="/driver">← Về đơn được phân công</Link>
-    {gpsPanel}
-    <section className="driver-panel driver-shipment-detail" aria-busy={busy} aria-labelledby="driver-detail-title">
-      <h1 id="driver-detail-title">Chi tiết đơn tài xế</h1>
-      {phase === 'loading' && <p role="status">Đang tải chi tiết đơn…</p>}
-      {shipment && <>
-        <div className="driver-detail-identity">
-          <h2 translate="no">{shipment.trackingNumber}</h2><StatusBadge status={shipment.status} />
-        </div>
-        <dl className="driver-stops">
-          <div><dt>Địa chỉ lấy hàng</dt><dd>{shipment.pickupAddress}</dd></div>
-          <div><dt>Địa chỉ giao hàng</dt><dd>{shipment.dropoffAddress}</dd></div>
-        </dl>
-        {shipment.status === 'ASSIGNED' && (
-          <a className="btn btn-outline" target="_blank" rel="noreferrer"
-            href={`https://www.google.com/maps/dir/?${new URLSearchParams({
-              api: '1',
-              destination: `${shipment.pickupLocation.lat},${shipment.pickupLocation.lng}`,
-              dir_action: 'navigate',
-            })}`}>
-            Chỉ đường đến điểm lấy
-          </a>
-        )}
-        {shipment.status === 'PICKED_UP' && getDirectionsOrigin &&
-          <DriverDeliveryDirections destination={shipment.dropoffLocation} getOrigin={() => getDirectionsOrigin(shipment.id)} />}
-        <dl className="driver-detail-fields">
-          <div><dt>Người nhận</dt><dd>{shipment.recipientName}</dd></div>
-          <div>
-            <dt>Điện thoại</dt>
-            <dd className="driver-recipient-phone">
-              <span>{shipment.recipientPhone}</span>
-              {shipment.status === 'PICKED_UP' && (
-                <a className="btn btn-outline" href={`tel:${shipment.recipientPhone}`}>Gọi người nhận</a>
-              )}
-            </dd>
+    <div className="driver-detail-topbar">
+      <Link className="driver-back" to={backTo}>
+        <span aria-hidden="true">←</span> {fromMap ? 'Về bản đồ' : fromHistory ? 'Về lịch sử' : 'Về trang chủ'}
+      </Link>
+      <button ref={refreshButton} type="button" className="btn btn-outline driver-detail-refresh" disabled={busy || phase === 'review'}
+        aria-label="Đọc lại thông tin đơn" title="Đọc lại thông tin đơn" onClick={() => void readLatest()}>
+        <Icon name="refresh" />
+        <span aria-hidden="true">Làm mới</span>
+        <span className="ui-visually-hidden">Đọc lại thông tin đơn</span>
+      </button>
+    </div>
+
+    <section className="driver-shipment-detail" aria-busy={busy} aria-labelledby="driver-detail-title">
+      {!shipment && <h1 id="driver-detail-title" className="driver-detail-fallback-title">Chi tiết đơn tài xế</h1>}
+      {phase === 'loading' && <p className="driver-detail-callout" role="status">Đang tải chi tiết đơn…</p>}
+      {notice && <p className="driver-detail-callout" role="status">{notice}</p>}
+      {error && <p className="driver-detail-callout driver-detail-callout--alert" role="alert">{error}</p>}
+      {phase === 'submitting' && <p className="driver-detail-callout" role="status">Đang gửi xác nhận…</p>}
+      {phase === 'reconciling' && <p className="driver-detail-callout" role="status">Đang tải lại thông tin đơn…</p>}
+
+      {shipment && <div className="driver-detail-grid" data-terminal={(!showSideActions) || undefined}>
+        <article className="driver-detail-card">
+          <div className="driver-home-card-head">
+            <div className="driver-home-card-identity">
+              <span className="driver-home-card-icon" aria-hidden="true"><Icon name="box" /></span>
+              <div className="driver-detail-heading">
+                <h1 id="driver-detail-title" className="driver-detail-kicker">Chi tiết đơn tài xế</h1>
+                <h2 translate="no">{shipment.trackingNumber}</h2>
+              </div>
+            </div>
+            <div className="driver-home-card-badges">
+              {shipment.isLate && <span className="driver-card-late">Quá hạn</span>}
+              <StatusBadge status={shipment.status} />
+            </div>
           </div>
-          {shipment.notes && <div><dt>Ghi chú đơn hàng</dt><dd>{shipment.notes}</dd></div>}
-          {shipment.packageDescription && <div><dt>Kiện hàng</dt><dd>{shipment.packageDescription}</dd></div>}
-        </dl>
-      </>}
-      {notice && <p role="status">{notice}</p>}
-      {error && <p className="driver-send-error" role="alert">{error}</p>}
-      {phase === 'submitting' && <p role="status">Đang gửi xác nhận…</p>}
-      {phase === 'reconciling' && <p role="status">Đang tải lại thông tin đơn…</p>}
-      <button ref={refreshButton} type="button" className="btn btn-outline" disabled={busy || phase === 'review'}
-        onClick={() => void readLatest()}>Đọc lại thông tin đơn</button>
-      {actionable && phase === 'ready' && <form className="driver-shipment-form" noValidate onSubmit={event => {
-        event.preventDefault()
-        if (failure && !failureChoice) {
-          setFieldError('Chọn lý do giao thất bại.'); firstFailureChoice.current?.focus()
-          return
-        }
-        try {
-          if (!failure) setNotes(pickup ? '' : normalizeDeliveryNotes(notes))
-          else if (customReasonSelected) setCustomReason(normalizeFailureReason(customReason))
-          setFieldError(''); setError(''); setPhase('review')
-        } catch { setFieldError(failure ? 'Nhập lý do từ 5 đến 500 ký tự.' : 'Ghi chú giao hàng tối đa 255 ký tự.'); notesInput.current?.focus() }
-      }}>
-        {failure ? <>
-          <fieldset className="driver-failure-choices" aria-invalid={!!fieldError && !failureChoice}
-            aria-describedby={fieldError && !failureChoice ? 'driver-failure-error' : undefined}>
-            <legend>Lý do giao thất bại <span className="shipment-required" aria-hidden="true">*</span></legend>
-            {FAILURE_REASON_CHOICES.map((choice, index) => <label key={choice}>
-              <input ref={index === 0 ? firstFailureChoice : undefined} type="radio" name="failureReason" value={choice}
-                checked={failureChoice === choice} required onChange={() => { setFailureChoice(choice); setFieldError('') }} />
-              {choice}
-            </label>)}
-          </fieldset>
-          {customReasonSelected && <>
-            <label htmlFor="driver-failure-reason">Nhập lý do <span className="shipment-required" aria-hidden="true">*</span></label>
-            <textarea ref={notesInput} id="driver-failure-reason" rows={3} value={customReason} required aria-invalid={!!fieldError}
-              aria-describedby={fieldError ? 'driver-failure-error' : undefined}
-              onChange={event => { setCustomReason(event.target.value); setFieldError('') }} />
-          </>}
-          {fieldError && <p id="driver-failure-error" role="alert">{fieldError}</p>}
-        </> : !pickup && <>
-          <label htmlFor="driver-delivery-notes">Ghi chú giao hàng (không bắt buộc)</label>
-          <textarea ref={notesInput} id="driver-delivery-notes" rows={3} value={notes} aria-invalid={!!fieldError}
-            aria-describedby={fieldError ? 'driver-delivery-notes-error' : 'driver-delivery-notes-help'}
-            onChange={event => { setNotes(event.target.value); setFieldError('') }} />
-          <p id="driver-delivery-notes-help">Tối đa 255 ký tự.</p>
-          {fieldError && <p id="driver-delivery-notes-error" role="alert">{fieldError}</p>}
-        </>}
-        <button ref={reviewButton} type="submit" className="btn btn-primary">{pickup ? 'Đã lấy hàng' : failure ? 'Xem lại báo cáo' : 'Giao thành công'}</button>
-        {failure && <button type="button" className="btn btn-outline" onClick={() => {
-          setFailure(false); setFailureChoice(''); setCustomReason(''); setFieldError('')
-        }}>Hủy báo cáo</button>}
-      </form>}
-      {!pickup && actionable && phase === 'ready' && !failure && <button type="button" className="btn btn-outline driver-failure-toggle"
-        onClick={() => { setFailure(true); setFieldError('') }}>Báo giao thất bại</button>}
-      {(phase === 'review' || phase === 'submitting') && <section ref={reviewPanel} className="driver-shipment-review"
-        tabIndex={-1} aria-labelledby="driver-confirm-title">
-        <h2 id="driver-confirm-title">{label}</h2>
-        <p>Đơn: <strong>{shipment?.trackingNumber}</strong></p>
-        {!failure && <p>{pickup ? 'Chỉ xác nhận khi bạn đã nhận kiện hàng.' : 'Chỉ xác nhận sau khi hàng đã được giao cho người nhận.'}</p>}
-        {pickup && <p>App sẽ chia sẻ vị trí của bạn trong lúc giao hàng.</p>}
-        {failure ? <p>Lý do: {failureReason}</p> : notes && <p>Ghi chú: {notes}</p>}
-        <div className="driver-shipment-actions">
-          <button type="button" className="btn btn-primary" disabled={phase === 'submitting'} onClick={() => void submit()}>{label}</button>
-          <button type="button" className="btn btn-outline" disabled={phase === 'submitting'} onClick={() => setPhase('ready')}>Hủy xác nhận</button>
+
+          <div className="driver-detail-card-body">
+            <dl className="driver-home-stops driver-detail-stops">
+              <div className="driver-home-stop" data-stop="pickup" data-done={pickedOrDone || undefined}>
+                <span className="driver-home-stop-icon" aria-hidden="true">
+                  <Icon name={pickedOrDone ? 'check' : 'box'} />
+                </span>
+                <dt>{pickedOrDone ? 'Đã lấy hàng' : 'Địa chỉ lấy hàng'}</dt>
+                <dd>{shipment.pickupAddress?.trim() || '...'}</dd>
+                {pickup && <DriverShipmentDirections shipmentId={shipment.id} key="pickup" stop="pickup" destination={shipment.pickupLocation}
+                  getOrigin={() => getDirectionsOrigin?.() ?? null} />}
+              </div>
+
+              <div className="driver-home-stop" data-stop="dropoff" data-done={shipment.status === 'DELIVERED' || undefined}>
+                <span className="driver-home-stop-icon" aria-hidden="true">
+                  <Icon name={shipment.status === 'DELIVERED' ? 'check' : 'pin'} />
+                </span>
+                <dt>Địa chỉ giao hàng</dt>
+                <dd className="driver-home-dropoff">
+                  <strong className="driver-home-dropoff-primary">{dropoff?.primary}</strong>
+                  {dropoff?.secondary && <span className="driver-home-dropoff-secondary">{dropoff.secondary}</span>}
+                </dd>
+                {delivering && getDirectionsOrigin &&
+                  <DriverShipmentDirections shipmentId={shipment.id} key="dropoff" stop="dropoff" destination={shipment.dropoffLocation}
+                    getOrigin={() => getDirectionsOrigin(shipment.id)} />}
+              </div>
+            </dl>
+
+            <div className="driver-detail-recipient">
+              <div className="driver-detail-recipient-info">
+                <span className="driver-detail-field-label">Người nhận</span>
+                <strong>{shipment.recipientName}</strong>
+                <span className="driver-detail-phone">{shipment.recipientPhone}</span>
+              </div>
+              {delivering && (
+                <a className="btn driver-call-btn" href={`tel:${shipment.recipientPhone}`}>
+                  <Icon name="phone" />Gọi người nhận
+                </a>
+              )}
+            </div>
+
+            {(shipment.packageDescription || shipment.packageWeightKg != null || shipment.expectedDeliveryAt || shipment.notes) && (
+              <div className="driver-detail-extra">
+                {(shipment.packageDescription || shipment.packageWeightKg != null || shipment.expectedDeliveryAt) && (
+                  <dl className="driver-detail-meta">
+                    {shipment.packageDescription && <div><dt>Kiện hàng</dt><dd>{shipment.packageDescription}</dd></div>}
+                    {shipment.packageWeightKg != null && <div><dt>Khối lượng</dt><dd>{formatNumber(shipment.packageWeightKg, 3)} kg</dd></div>}
+                    {shipment.expectedDeliveryAt && <div><dt>Hạn giao</dt><dd>{formatDateTime(shipment.expectedDeliveryAt)}</dd></div>}
+                  </dl>
+                )}
+                {shipment.notes && (
+                  <p className="driver-detail-note"><strong>Ghi chú đơn hàng:</strong> {shipment.notes}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </article>
+
+        {showSideActions && <div className="driver-detail-side">
+          {actionable && !failure && <DriverEvidencePanel key={shipment.id + ':' + shipment.status} shipmentId={shipment.id}
+            proof={proof} disabled={phase !== 'ready'} onBusy={setProofBusy} />}
+
+          {actionable && phase === 'ready' && <div className="driver-panel driver-action-card">
+            <form className="driver-shipment-form" noValidate onSubmit={event => {
+              event.preventDefault()
+              if (!failure && !proofReady) return
+              if (failure && !failureChoice) {
+                setFieldError('Chọn lý do giao thất bại.'); firstFailureChoice.current?.focus()
+                return
+              }
+              try {
+                if (!failure) setNotes(pickup ? '' : normalizeDeliveryNotes(notes))
+                else if (customReasonSelected) setCustomReason(normalizeFailureReason(customReason))
+                setFieldError(''); setError(''); setPhase('review')
+              } catch { setFieldError(failure ? 'Nhập lý do từ 5 đến 500 ký tự.' : 'Ghi chú giao hàng tối đa 255 ký tự.'); notesInput.current?.focus() }
+            }}>
+              {failure ? <>
+                <fieldset className="driver-failure-choices" aria-invalid={!!fieldError && !failureChoice}
+                  aria-describedby={fieldError && !failureChoice ? 'driver-failure-error' : undefined}>
+                  <legend>Lý do giao thất bại <span className="shipment-required" aria-hidden="true">*</span></legend>
+                  {FAILURE_REASON_CHOICES.map((choice, index) => <label key={choice}>
+                    <input ref={index === 0 ? firstFailureChoice : undefined} type="radio" name="failureReason" value={choice}
+                      checked={failureChoice === choice} required onChange={() => { setFailureChoice(choice); setFieldError('') }} />
+                    {choice}
+                  </label>)}
+                </fieldset>
+                {customReasonSelected && <>
+                  <label htmlFor="driver-failure-reason">Nhập lý do <span className="shipment-required" aria-hidden="true">*</span></label>
+                  <textarea ref={notesInput} id="driver-failure-reason" rows={3} value={customReason} required aria-invalid={!!fieldError}
+                    aria-describedby={fieldError ? 'driver-failure-error' : undefined}
+                    onChange={event => { setCustomReason(event.target.value); setFieldError('') }} />
+                </>}
+                {fieldError && <p id="driver-failure-error" role="alert">{fieldError}</p>}
+              </> : !pickup && !receiptRequired && <>
+                <label htmlFor="driver-delivery-notes">Ghi chú giao hàng (không bắt buộc)</label>
+                <textarea ref={notesInput} id="driver-delivery-notes" rows={3} value={notes} aria-invalid={!!fieldError}
+                  aria-describedby={fieldError ? 'driver-delivery-notes-error' : 'driver-delivery-notes-help'}
+                  onChange={event => { setNotes(event.target.value); setFieldError('') }} />
+                <p id="driver-delivery-notes-help">Tối đa 255 ký tự.</p>
+                {fieldError && <p id="driver-delivery-notes-error" role="alert">{fieldError}</p>}
+              </>}
+              <button ref={reviewButton} type="submit" className="btn btn-primary driver-detail-cta" disabled={!failure && !proofReady}>{receiptRequired && !failure ? 'Đã nhận bàn giao' : pickup ? 'Đã lấy hàng' : failure ? 'Xem lại báo cáo' : 'Giao thành công'}</button>
+              {!failure && !proofReady && !proofBusy && (
+                <p className="driver-action-hint">Chụp đủ ảnh minh chứng phía trên để mở khóa xác nhận.</p>
+              )}
+              {failure && <button type="button" className="btn btn-outline" onClick={() => {
+                setFailure(false); setFailureChoice(''); setCustomReason(''); setFieldError('')
+              }}>Hủy báo cáo</button>}
+            </form>
+            {!pickup && !failure && <button type="button" className="btn btn-outline driver-failure-toggle"
+              onClick={() => { setFailure(true); setFieldError('') }}>Báo giao thất bại</button>}
+          </div>}
+
+          {(phase === 'review' || phase === 'submitting') && <section ref={reviewPanel} className="driver-shipment-review"
+            tabIndex={-1} aria-labelledby="driver-confirm-title">
+            <h2 id="driver-confirm-title">{label}</h2>
+            <p>Đơn: <strong>{shipment.trackingNumber}</strong></p>
+            {!failure && <p>{pickup || receiptRequired ? 'Chỉ xác nhận khi bạn đã nhận kiện hàng và chụp đủ ảnh minh chứng.' : 'Chỉ xác nhận sau khi hàng đã được giao cho người nhận.'}</p>}
+            {pickup && <p>App sẽ chia sẻ vị trí của bạn trong lúc giao hàng.</p>}
+            {failure ? <p>Lý do: {failureReason}</p> : notes && <p>Ghi chú: {notes}</p>}
+            <div className="driver-shipment-actions">
+              <button type="button" className="btn btn-primary" disabled={phase === 'submitting'} onClick={() => void submit()}>{label}</button>
+              <button type="button" className="btn btn-outline" disabled={phase === 'submitting'} onClick={() => setPhase('ready')}>Hủy xác nhận</button>
+            </div>
+          </section>}
+        </div>}
+
+        <div className="driver-detail-secondary">
+          <ShipmentPriceDetails key={shipment.id} shipmentId={shipment.id} compact />
+          <ShipmentLifecycleDetails shipment={shipment} hidePrice collapsibleHistory historyDefaultOpen={terminal} />
         </div>
-      </section>}
-      {shipment && <ShipmentLifecycleDetails shipment={shipment} />}
+      </div>}
     </section>
   </div>
 }

@@ -1,15 +1,21 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FocusEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { createShipment } from '../../api/endpoints/shipments'
+import { ShipmentQuoteReceipt } from './ShipmentQuoteReceipt'
+import { useAutomaticShipmentQuote } from './useAutomaticShipmentQuote'
 import { ApiError } from '../../api/client'
 import type { ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { ShipmentAddressModal, type ShipmentAddressValue } from './ShipmentAddressModal'
 import { CustomerHomeIcon } from './CustomerHomeIcon'
+import { getCustomerDefaultAddress } from '../../api/endpoints/customer-account'
 import type { AdministrativeSelection } from './administrative-areas'
 import { canRetryIntent, classifyCreateFailure, emptyShipmentDraft, shipmentErrorMessage, validateShipmentDraft,
   type CreateIntent, type CreateRequestIssue, type FieldErrors, type ShipmentDraft } from './shipment-form'
+import { PartyQuickFill } from './PartyQuickFill'
+import type { QuickPartyInfo } from './quick-party-info'
 import './customer-api.css'
+import './shipment-create.css'
 
 const labels: Record<keyof ShipmentDraft, string> = {
   pickupAddress: 'Tên đường / tòa nhà lấy hàng', pickupLat: 'Vị trí lấy hàng', pickupLng: 'Vị trí lấy hàng',
@@ -20,26 +26,33 @@ const labels: Record<keyof ShipmentDraft, string> = {
   senderName: 'Họ tên người gửi / Cửa hàng', senderPhone: 'Số điện thoại người gửi / Cửa hàng',
   packageDescription: 'Mô tả bưu kiện', packageWeightKg: 'Khối lượng (kg)', notes: 'Ghi chú',
   expectedDeliveryAt: 'Hạn giao dự kiến',
+  packageLengthCm: 'Chiều dài (cm)', packageWidthCm: 'Chiều rộng (cm)', packageHeightCm: 'Chiều cao (cm)',
 }
 
 const hints: Partial<Record<keyof ShipmentDraft, string>> = {
-  packageWeightKg: 'Số lớn hơn 0, đơn vị kg. Để trống nếu chưa có.',
+  packageWeightKg: 'Nhập cân nặng thực của kiện hàng, đơn vị kg.',
   packageDescription: 'Tối đa 500 ký tự.', notes: 'Tối đa 500 ký tự.',
 }
 
 function startIntent(payload: CreateIntent['payload']): CreateIntent {
   return { key: crypto.randomUUID(), payload, startedAt: Date.now() }
 }
+const quoteStillValid = (expiresAt: string, now = Date.now()) => Date.parse(expiresAt) > now
 
 const fieldId = (name: keyof ShipmentDraft) => 'shipment-' + (/^(pickup|dropoff)/.test(name) ? name.startsWith('pickup') ? 'pickupLocation' : 'dropoffLocation' : name)
 
 export function CustomerCreatePage() {
   const { user } = useAuth()
-  return <ShipmentCreateForm key={user?.id ?? 'signed-out'} senderName={user?.displayName ?? ''} />
+  return <ShipmentCreateForm key={user?.id ?? 'signed-out'} senderName={user?.displayName ?? ''} userId={user?.id} />
 }
 
-function ShipmentCreateForm({ senderName }: { senderName: string }) {
-  const [draft, setDraft] = useState<ShipmentDraft>({ ...emptyShipmentDraft, senderName })
+function ShipmentCreateForm({ senderName, userId }: { senderName: string; userId?: string }) {
+  const [defaultAddressError, setDefaultAddressError] = useState(false)
+  const [addressRevision, setAddressRevision] = useState(0)
+  const pickupTouched = useRef(false)
+  const initialDraft = () => ({ ...emptyShipmentDraft, senderName, packageWeightKg: '1',
+    packageLengthCm: '1', packageWidthCm: '1', packageHeightCm: '1' })
+  const [draft, setDraft] = useState<ShipmentDraft>(initialDraft)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -48,6 +61,19 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
   const [divisions, setDivisions] = useState<Record<'pickup' | 'dropoff', AdministrativeSelection | null>>({ pickup: null, dropoff: null })
   const [intent, setIntent] = useState<CreateIntent | null>(null)
   const [created, setCreated] = useState<ShipmentResponse | null>(null)
+  const quoteInput = validateShipmentDraft(draft, 0, true)
+  const automaticQuote = useAutomaticShipmentQuote(Object.keys(quoteInput.errors).length ? undefined : JSON.stringify(quoteInput.payload),
+    userId, locked || !!created || !!editing)
+  const currentQuote = automaticQuote.quote
+  const missingQuoteFields = [
+    [!!(quoteInput.errors.senderName || quoteInput.errors.senderPhone), 'tên và SĐT bên gửi'],
+    [!!(quoteInput.errors.pickupAddress || quoteInput.errors.pickupLat || quoteInput.errors.pickupLng), 'địa chỉ lấy hàng'],
+    [!!(quoteInput.errors.recipientName || quoteInput.errors.recipientPhone), 'tên và SĐT bên nhận'],
+    [!!(quoteInput.errors.dropoffAddress || quoteInput.errors.dropoffLat || quoteInput.errors.dropoffLng), 'địa chỉ giao hàng'],
+    [!!(quoteInput.errors.packageWeightKg || quoteInput.errors.packageLengthCm || quoteInput.errors.packageWidthCm || quoteInput.errors.packageHeightCm), 'số đo kiện hàng'],
+    [!!(quoteInput.errors.notes || quoteInput.errors.packageDescription), 'mô tả hoặc ghi chú'],
+    [!!quoteInput.errors.expectedDeliveryAt, 'hạn giao dự kiến'],
+  ].filter(([missing]) => missing).map(([, label]) => label as string)
   const [focusRequest, setFocusRequest] = useState<{ name: keyof ShipmentDraft } | null>(null)
   const [requestIssue, setRequestIssue] = useState<CreateRequestIssue | null>(null)
   const reviewed = useRef(new Set<keyof ShipmentDraft>())
@@ -56,7 +82,23 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
   const alive = useRef(true)
   const summary = useRef<HTMLDivElement>(null)
   const success = useRef<HTMLHeadingElement>(null)
-  const hasDraft = !created && Object.values(draft).some(value => value.trim())
+  const defaults = initialDraft()
+  const hasDraft = !created && (Object.keys(draft) as (keyof ShipmentDraft)[]).some(name => draft[name].trim() !== defaults[name].trim())
+
+  useEffect(() => {
+    if (!userId) return
+    const controller = new AbortController()
+    getCustomerDefaultAddress(controller.signal).then(value => {
+      if (controller.signal.aborted) return
+      setDefaultAddressError(false)
+      if (!value?.point || pickupTouched.current) return
+      setDraft(previous => previous.pickupAddress || previous.pickupLat || previous.pickupLng ? previous : ({ ...previous,
+        pickupAddress: value.street, pickupArea: value.area, pickupDetails: value.details,
+        pickupLat: String(value.point!.lat), pickupLng: String(value.point!.lng) }))
+      setDivisions(previous => ({ ...previous, pickup: value.divisions }))
+    }).catch(() => { if (!controller.signal.aborted) setDefaultAddressError(true) })
+    return () => controller.abort()
+  }, [userId, addressRevision])
 
   useEffect(() => {
     alive.current = true
@@ -82,7 +124,7 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
         return
       }
     } else {
-      const result = validateShipmentDraft(draft)
+      const result = validateShipmentDraft(draft, undefined, true)
       for (const name of Object.keys(draft) as (keyof ShipmentDraft)[]) reviewed.current.add(name)
       setErrors(result.errors)
       const first = (Object.keys(result.errors) as (keyof ShipmentDraft)[])[0]
@@ -96,21 +138,29 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
       }
     }
     if (!nextIntent) return
+    if (!locked && (!currentQuote || !quoteStillValid(currentQuote.expiresAt))) {
+      if (!automaticQuote.loading) automaticQuote.refresh()
+      return
+    }
+    if (!locked && currentQuote) nextIntent = { ...nextIntent, quoteId: currentQuote.id }
+    if (!nextIntent.quoteId) return
     sending.current = true
     setBusy(true); setLocked(true); setError(null); setIntent(nextIntent); setRequestIssue(null)
     const controller = new AbortController()
     currentRequest.current = controller
     try {
-      const shipment = await createShipment(nextIntent.payload, nextIntent.key, controller.signal)
+      const shipment = await createShipment({ quoteId: nextIntent.quoteId }, nextIntent.key, controller.signal)
       if (alive.current) { setCreated(shipment); setErrors({}) }
     } catch (cause) {
       if (!alive.current) return
       setError(cause instanceof ApiError && cause.status === 404
-        ? 'Máy chủ chưa tìm thấy API tạo đơn (POST /v1/shipments, HTTP 404).'
+        ? 'Dịch vụ tạo đơn đang tạm gián đoạn. Vui lòng thử lại sau.'
         : shipmentErrorMessage(cause))
       setRequestIssue(classifyCreateFailure(cause))
+      if (cause instanceof ApiError && cause.code === 'QUOTE_EXPIRED') { setLocked(false); automaticQuote.refresh() }
       if (cause instanceof ApiError && cause.status === 404) setLocked(false)
       if (cause instanceof ApiError && cause.status === 400) {
+        automaticQuote.refresh()
         setLocked(false)
         const fields: Record<string, keyof ShipmentDraft> = {
           pickupAddress: 'pickupAddress', 'pickupLocation.lat': 'pickupLat', 'pickupLocation.lng': 'pickupLng',
@@ -134,7 +184,7 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
   }
 
   function reviewField(name: keyof ShipmentDraft, value: string) {
-    const message = validateShipmentDraft({ ...draft, [name]: value }).errors[name]
+    const message = validateShipmentDraft({ ...draft, [name]: value }, undefined, true).errors[name]
     setErrors(previous => {
       const next = { ...previous }
       if (message) next[name] = message
@@ -143,23 +193,27 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
     })
   }
 
-  function field(name: keyof ShipmentDraft, required = false, placeholder?: string) {
-    const numeric = /Lat$|Lng$/.test(name) || name === 'packageWeightKg'
+  function field(name: keyof ShipmentDraft, required = false, placeholder?: string, label = labels[name]) {
+    const numeric = /Lat$|Lng$|Cm$/.test(name) || name === 'packageWeightKg'
     const id = 'shipment-' + name
+    const multiline = name === 'notes' || name === 'packageDescription'
+    const controlProps = {
+      id, name, value: draft[name], required, disabled: locked || busy, placeholder,
+      autoComplete: name === 'recipientName' ? 'section-recipient name' : name === 'recipientPhone' ? 'section-recipient tel' : name === 'senderName' ? 'section-sender name' : name === 'senderPhone' ? 'section-sender tel' : 'off',
+      'aria-invalid': !!errors[name],
+      'aria-describedby': [name.endsWith('Cm') ? 'shipment-dimension-unit' : '', hints[name] ? id + '-hint' : '', errors[name] ? id + '-error' : ''].filter(Boolean).join(' ') || undefined,
+      onBlur: (event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => { reviewed.current.add(name); reviewField(name, event.currentTarget.value) },
+      onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const value = event.target.value
+        setDraft(previous => ({ ...previous, [name]: value }))
+        if (reviewed.current.has(name)) reviewField(name, value)
+      },
+    }
     return <div className={'form-group' + (name.endsWith('Address') ? ' full-width' : '')} key={name}>
-      <label htmlFor={id}>{labels[name]}{required ? <span className="shipment-required"> *</span> : ' (không bắt buộc)'}</label>
-      <input id={id} name={name} value={draft[name]} required={required} disabled={locked || busy}
+      <label htmlFor={id}>{label}{required ? <span className="shipment-required"> *</span> : ' (không bắt buộc)'}</label>
+      {multiline ? <textarea {...controlProps} rows={2} maxLength={500} /> : <input {...controlProps}
         type={name === 'expectedDeliveryAt' ? 'datetime-local' : name.endsWith('Phone') ? 'tel' : numeric ? 'number' : 'text'}
-        step={numeric ? 'any' : undefined} inputMode={numeric ? 'decimal' : undefined}
-        autoComplete={name === 'recipientName' ? 'section-recipient name' : name === 'recipientPhone' ? 'section-recipient tel' : name === 'senderName' ? 'section-sender name' : name === 'senderPhone' ? 'section-sender tel' : 'off'}
-        placeholder={placeholder} aria-invalid={!!errors[name]}
-        aria-describedby={[hints[name] ? id + '-hint' : '', errors[name] ? id + '-error' : ''].filter(Boolean).join(' ') || undefined}
-        onBlur={event => { reviewed.current.add(name); reviewField(name, event.currentTarget.value) }}
-        onChange={event => {
-          const value = event.target.value
-          setDraft(previous => ({ ...previous, [name]: value }))
-          if (reviewed.current.has(name)) reviewField(name, value)
-        }} />
+        step={numeric ? 'any' : undefined} inputMode={numeric ? 'decimal' : undefined} />}
       {hints[name] && <span id={id + '-hint'} className="customer-field-hint">{hints[name]}</span>}
       {errors[name] && <span id={id + '-error'} className="customer-field-error" role="alert">{errors[name]}</span>}
     </div>
@@ -179,12 +233,26 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
       <label id={id + '-label'} htmlFor={id}>{kind === 'pickup' ? 'Địa chỉ gửi / cửa hàng' : 'Địa chỉ người nhận'}<span className="shipment-required"> *</span></label>
       <button type="button" id={id} className={'shipment-address-trigger' + (text ? ' has-address' : '')}
         disabled={locked || busy} aria-haspopup="dialog" aria-invalid={!!message} title={text || undefined}
-        aria-labelledby={id + '-label ' + id + '-value'} aria-describedby={message ? id + '-error' : id + '-hint'} onClick={() => setEditing(kind)}>
+        aria-labelledby={id + '-label ' + id + '-value'} aria-describedby={message ? id + '-error' : id + '-hint'} onClick={() => { if (kind === 'pickup') pickupTouched.current = true; setEditing(kind) }}>
         <CustomerHomeIcon name="pin" /><span id={id + '-value'}>{text || 'Nhập địa chỉ ' + (kind === 'pickup' ? 'gửi hàng' : 'người nhận')}</span><CustomerHomeIcon name="chevron" />
       </button>
       <span className="customer-field-hint" id={id + '-hint'}>{value.point ? 'Đã lưu địa chỉ và điểm trên bản đồ. Bấm để chỉnh sửa.' : 'Chọn quận/huyện, phường/xã tại Hà Nội và xác nhận vị trí.'}</span>
       {message && <span id={id + '-error'} className="customer-field-error" role="alert">{message}</span>}
     </div>
+  }
+
+  function applyQuickInfo(kind: 'pickup' | 'dropoff', info: QuickPartyInfo) {
+    if (locked || busy) return
+    if (kind === 'pickup') pickupTouched.current = true
+    const party = kind === 'pickup' ? 'sender' : 'recipient'
+    const addressChanged = draft[`${kind}Address`].trim() !== info.address
+    setDraft(previous => ({ ...previous, [`${party}Name`]: info.name, [`${party}Phone`]: info.phone,
+      [`${kind}Address`]: info.address, ...(info.details ? { [`${kind}Details`]: info.details } : {}),
+      // Địa chỉ khác phải chọn lại vị trí; không gắn tọa độ cũ vào địa chỉ mới.
+      ...(addressChanged ? { [`${kind}Lat`]: '', [`${kind}Lng`]: '', [`${kind}Area`]: '' } : {}) }))
+    if (addressChanged) setDivisions(previous => ({ ...previous, [kind]: null }))
+    setErrors(previous => Object.fromEntries(Object.entries(previous).filter(([field]) => !field.startsWith(kind) && !field.startsWith(party))))
+    setEditing(kind)
   }
 
   function saveAddress(value: ShipmentAddressValue) {
@@ -208,8 +276,10 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
   }
 
   return <div className="page-container customer-api-page shipment-create-page">
+    {defaultAddressError && <p role="status">Chưa tải được địa chỉ mặc định. Bạn có thể nhập địa chỉ lấy hàng hoặc <button type="button" className="btn btn-outline" onClick={() => setAddressRevision(value => value + 1)}>Thử tải lại</button>.</p>}
     <div className="page-header">
-      <h1 className="page-title">Tạo đơn giao hàng</h1>
+      <div className="shipment-page-heading"><h1 className="page-title shipment-page-title">Tạo đơn giao hàng</h1>
+        <p>Các mục <span className="shipment-required">*</span> là bắt buộc</p></div>
       <Link to="/customer/shipments" className="btn btn-secondary">Danh sách đơn</Link>
     </div>
     {created ? <section className="customer-result">
@@ -220,46 +290,57 @@ function ShipmentCreateForm({ senderName }: { senderName: string }) {
       <div className="form-actions">
         <Link className="btn btn-primary" to={'/customer/shipments/' + created.id}>Xem đơn vừa tạo</Link>
         <button type="button" className="btn btn-outline" onClick={() => {
-          setCreated(null); setIntent(null); setLocked(false); setDraft({ ...emptyShipmentDraft, senderName }); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: null, dropoff: null })
+          setCreated(null); automaticQuote.refresh(); setIntent(null); setLocked(false); setDraft(initialDraft()); setError(null); setErrors({}); reviewed.current.clear(); setFocusRequest(null); setRequestIssue(null); setDivisions({ pickup: null, dropoff: null }); pickupTouched.current = false; setAddressRevision(value => value + 1)
         }}>Tạo đơn khác</button>
       </div>
     </section> : <form onSubmit={submit} className="shipment-create-card shipment-create-workspace" noValidate aria-busy={busy}>
-      <div className="form-card shipment-party-card">
-      {(error || Object.keys(errors).length > 0) && <div className="customer-error" role="alert" tabIndex={-1} ref={summary}>
-        <h2>{error ?? 'Kiểm tra lại thông tin'}</h2>
-        {Object.keys(errors).length > 0 && <ul>{(Object.keys(errors) as (keyof ShipmentDraft)[])
-          .filter(name => !name.endsWith('Lng') || !errors[name.replace('Lng', 'Lat') as keyof ShipmentDraft]).map(name =>
-          <li key={name}><a href={'#' + fieldId(name)}>{labels[name]}: {errors[name]}</a></li>)}</ul>}
+      <div className="shipment-form-main">
+      {error && <div className="customer-error" role="alert" tabIndex={-1} ref={summary}>
+        <h2>{error}</h2>
         {error && requestIssue === 'uncertain' && <p>Chưa xác định được kết quả. Nếu thử lại, hệ thống giữ nguyên mã yêu cầu và thông tin đã gửi; không tạo đơn khác trước khi đối chiếu.</p>}
         {error && requestIssue === 'rejected' && <p>Yêu cầu bị từ chối. Kiểm tra thông tin hoặc liên hệ quản trị viên theo thông báo trên.</p>}
-        {error && requestIssue === 'unavailable' && <p>Đơn chưa được tạo. Thông tin đã nhập vẫn được giữ lại. API trên máy chủ cần được cập nhật; sửa địa chỉ không giải quyết lỗi này.</p>}
+        {error && requestIssue === 'unavailable' && <p>Đơn chưa được tạo. Thông tin đã nhập vẫn được giữ lại. Dịch vụ tạo đơn đang tạm gián đoạn; vui lòng thử lại sau.</p>}
         {requestIssue === 'auth' && <Link to="/login">Kiểm tra phiên đăng nhập</Link>}
       </div>}
-      <p className="customer-form-intro">Các mục có dấu <span className="shipment-required">*</span> là bắt buộc. Bấm vào địa chỉ để chọn vị trí giao nhận.</p>
-      <fieldset className="form-section shipment-party-section"><legend>Bên gửi</legend><div className="shipment-party-grid">
-        <div className="shipment-recipient-fields">{field('senderPhone', true)}{field('senderName', true)}</div>
+      <div className="shipment-party-card shipment-parties">
+      <fieldset className="form-card form-section shipment-party-section shipment-contact-card" data-party="pickup"><legend>Bên gửi</legend><PartyQuickFill kind="pickup" compact disabled={locked || busy} onApply={info => applyQuickInfo('pickup', info)} /><div className="shipment-party-grid">
+        <div className="shipment-recipient-fields">{field('senderName', true, 'Tên người gửi / Cửa hàng', 'Họ tên / Cửa hàng')}{field('senderPhone', true, '09xx xxx xxx', 'Số điện thoại')}</div>
         {addressField('pickup')}
-      </div><p className="customer-helper" id="shipment-sender-notice">Tên/SĐT bên gửi chỉ giữ trong bản nháp, chưa được gửi lên máy chủ; đang chờ API hỗ trợ.</p></fieldset>
-      <fieldset className="form-section shipment-party-section"><legend>Bên nhận</legend><div className="shipment-party-grid">
-        <div className="shipment-recipient-fields">{field('recipientPhone', true)}{field('recipientName', true)}</div>
+      </div></fieldset>
+      <fieldset className="form-card form-section shipment-party-section shipment-contact-card" data-party="dropoff"><legend>Bên nhận</legend><PartyQuickFill kind="dropoff" compact disabled={locked || busy} onApply={info => applyQuickInfo('dropoff', info)} /><div className="shipment-party-grid">
+        <div className="shipment-recipient-fields">{field('recipientName', true, 'Tên người nhận')}{field('recipientPhone', true, '09xx xxx xxx', 'Số điện thoại')}</div>
         {addressField('dropoff')}
       </div></fieldset>
       </div>
       <div className="form-card shipment-extra-card">
-      <fieldset className="form-section"><legend>Thông tin bổ sung</legend><div className="form-grid">
-        {field('packageDescription')}{field('packageWeightKg')}{field('notes')}{field('expectedDeliveryAt')}
-      </div><p className="customer-helper">Hạn giao dùng giờ trên thiết bị, được gửi dưới dạng UTC. Đây không phải ETA.</p></fieldset>
+      <fieldset className="form-section"><legend>Thông tin kiện hàng</legend><div className="form-grid">
+        <div className="shipment-package-row">
+        <div className="shipment-measurements">
+          <div className="shipment-dimension-fields" role="group" aria-label="Kích thước kiện hàng, đơn vị cm">
+            {field('packageLengthCm', true, undefined, 'Dài')}<span className="shipment-dimension-times" aria-hidden="true">×</span>
+            {field('packageWidthCm', true, undefined, 'Rộng')}<span className="shipment-dimension-times" aria-hidden="true">×</span>
+            {field('packageHeightCm', true, undefined, 'Cao')}
+            <span className="shipment-dimension-unit" id="shipment-dimension-unit">cm</span>
+          </div>
+          {field('packageWeightKg', true)}
+        </div>
+        {field('expectedDeliveryAt')}
+        </div>
+        {field('packageDescription', false, 'VD: Quần áo, sách, mỹ phẩm…')}{field('notes', false, 'VD: Gọi trước khi đến, giao tại lễ tân…', 'Ghi chú tài xế')}
+      </div><p className="customer-helper">Chọn hạn giao theo giờ trên thiết bị. Thời gian giao thực tế có thể thay đổi theo hành trình.</p></fieldset>
+      </div>
       </div>
       <aside className="shipment-submit-panel" aria-label="Thao tác tạo đơn">
       <div className="shipment-submit-footer">
+      <ShipmentQuoteReceipt quote={currentQuote} draft={draft} missingFields={missingQuoteFields} loading={automaticQuote.loading} error={automaticQuote.error} onRetry={automaticQuote.refresh} />
       {locked && <p className="customer-pending-note" role="status">Thông tin đã khóa cho lần gửi này. Giữ trang để thử lại cùng yêu cầu; không tạo đơn khác trước khi đối chiếu nếu kết quả chưa xác định.</p>}
       <div className="form-actions">
-        <button type="submit" disabled={busy} aria-busy={busy} aria-describedby={busy ? 'shipment-sending' : undefined} className="btn btn-primary ui-submit">
-          {busy && <span className="ui-button-spinner" aria-hidden="true" />}{busy ? 'Đang tạo đơn…' : locked ? 'Thử lại cùng yêu cầu' : 'Xác nhận tạo đơn'}</button>
+        <button type="submit" disabled={busy || (!locked && (!currentQuote || automaticQuote.loading || !!editing))} aria-busy={busy} aria-describedby={busy ? 'shipment-sending' : undefined} className="btn btn-primary ui-submit">
+          {busy && <span className="ui-button-spinner" aria-hidden="true" />}{busy ? 'Đang gửi đơn…' : locked ? 'Thử lại cùng yêu cầu' : 'Xác nhận và gửi đơn'}</button>
         {!locked && <Link to="/customer/shipments" className="btn btn-outline">Để sau</Link>}
       </div>
       {busy && <p className="ui-disabled-reason" id="shipment-sending" role="status">Đang gửi thông tin đến máy chủ. Vui lòng chờ kết quả trước khi gửi lại.</p>}
-      <p className="customer-helper">Thông tin nhập chỉ giữ trên trang này. Rời trang hoặc tải lại sẽ mất bản nháp.</p>
+      <p className="customer-helper" id="shipment-sender-notice">Thông tin bên gửi chỉ lưu tạm; rời trang sẽ mất bản nháp.</p>
       </div>
       </aside>
     </form>}

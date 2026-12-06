@@ -9,7 +9,7 @@ import { shipmentFixture } from './shipment-fixture'
 import { ApiError } from '../../api/client'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), detail: vi.fn() }))
-vi.mock('../../api/endpoints/shipments', () => ({ getShipments: api.list, getShipmentById: api.detail }))
+vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(), getShipments: api.list, getShipmentById: api.detail }))
 vi.mock('../auth/useAuth', () => ({ useAuth: () => ({ user: { id: 'customer-a' } }) }))
 vi.mock('../../components/shipment/ShipmentTracking', () => ({ ShipmentTracking: () => null }))
 let node: HTMLDivElement
@@ -41,7 +41,7 @@ describe('Customer reads (mock only)', () => {
       </Route>
     </Routes></MemoryRouter>))
     expect(node.querySelectorAll('a[href="/customer/create"]')).toHaveLength(1)
-    expect(node.querySelector('header .pf-header-send')?.textContent).toBe('Tạo đơn mới')
+    expect(node.querySelector('header .pf-header-send')?.textContent).toBe('+Tạo đơn mới')
     expect(node.querySelector('main a[href="/customer/create"]')).toBeNull()
     if (data.length) expect(node.textContent).toContain(shipmentFixture.trackingNumber)
     else if (!path.includes('?')) expect(node.querySelector('.customer-empty p')?.textContent).toContain('trên thanh điều hướng')
@@ -99,7 +99,8 @@ describe('Customer reads (mock only)', () => {
     expect(node.querySelector('.customer-empty h2')?.textContent).toBe('Không có kết quả phù hợp')
     expect(node.querySelector('.customer-empty a[href="/customer/create"]')).toBeNull()
     expect(node.querySelector('.customer-empty button')?.textContent).toBe('Xóa bộ lọc')
-    expect(node.querySelector('.data-note')?.textContent).toContain('Không phải tổng số')
+    expect(node.querySelector('.ui-result-count')?.textContent).toContain('0 đơn trên trang 1')
+    expect(node.querySelector('.data-note')).toBeNull()
   })
   it('submits exact tracking search while preserving the active status', async () => {
     api.list.mockResolvedValue(page([])); await mount('/customer/shipments?status=ASSIGNED')
@@ -109,6 +110,15 @@ describe('Customer reads (mock only)', () => {
       node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
     })
     expect(api.list.mock.calls.at(-1)![0]).toEqual({ status: 'ASSIGNED', cursor: undefined, trackingNumber: 'PF20261018ABC234' })
+  })
+  it('uses recipient search from the URL and preserves status when submitting a phone', async () => {
+    api.list.mockResolvedValue(page([])); await mount('/customer/shipments?status=ASSIGNED&search=Nguyen')
+    expect(api.list.mock.calls.at(-1)![0]).toEqual({ status: 'ASSIGNED', cursor: undefined, search: 'Nguyen', searchMode: 'query' })
+    await act(async () => {
+      node.querySelector<HTMLInputElement>('[name="trackingNumber"]')!.value = '0901234567'
+      node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(api.list.mock.calls.at(-1)![0]).toEqual({ status: 'ASSIGNED', cursor: undefined, search: '0901234567', searchMode: 'query' })
   })
   it('shows a layout skeleton while loading and recovers from a failed request', async () => {
     let fail!: (cause: Error) => void
@@ -142,6 +152,7 @@ describe('Customer reads (mock only)', () => {
     expect(node.querySelector('.shipment-history li')?.textContent).toContain('Giao thất bại')
     expect(node.textContent).toContain('Người nhận từ chối')
     expect(node.textContent).toContain('Quản trị viên')
+    expect(node.querySelector('.shipment-lifecycle')?.textContent).not.toContain(shipmentFixture.customerId)
     expect(node.querySelector('textarea')).toBeNull()
     expect(node.textContent).not.toContain('Xác nhận giao thất bại')
   })

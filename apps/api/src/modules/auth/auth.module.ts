@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 
 import { AuthController } from './auth.controller';
+import { UsersModule } from '../users/users.module';
+import { CustomerRegistrationService } from './customer-registration.service';
+import { DriverSessionsController } from '../driver-sessions/driver-sessions.controller';
+import { DriverSessionGuard } from '../driver-sessions/driver-session.guard';
+import { DriverSessionsService, driverSessionEnabledProvider } from '../driver-sessions/driver-sessions.service';
 
 import { FirebaseAuthGuard } from './guards/firebase-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -10,8 +15,13 @@ import { firebaseAuthProvider } from './providers/firebase-auth.provider';
 import { FirebaseTokenVerifierService } from './services/firebase-token-verifier.service';
 
 @Module({
-  controllers: [AuthController],
+  imports: [UsersModule],
+  controllers: [AuthController, DriverSessionsController],
   providers: [
+    CustomerRegistrationService,
+    driverSessionEnabledProvider,
+    DriverSessionsService,
+    DriverSessionGuard,
     firebaseAuthProvider,
     FirebaseTokenVerifierService,
     {
@@ -22,6 +32,7 @@ import { FirebaseTokenVerifierService } from './services/firebase-token-verifier
     RolesGuard,
     { provide: APP_GUARD, useExisting: FirebaseAuthGuard },
     { provide: APP_GUARD, useExisting: RolesGuard },
+    { provide: APP_GUARD, useExisting: DriverSessionGuard },
   ],
   exports: [
     TOKEN_VERIFIER,

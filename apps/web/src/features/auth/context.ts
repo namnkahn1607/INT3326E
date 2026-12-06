@@ -5,6 +5,8 @@ export interface UserProfile {
   email: string
   role: 'CUSTOMER' | 'DRIVER' | 'ADMIN'
   displayName: string
+  fullName?: string
+  photoURL?: string
 }
 
 export interface AuthContextType {

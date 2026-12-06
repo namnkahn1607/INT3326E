@@ -1,5 +1,17 @@
 # Bàn giao GPS cổng Driver
 
+## Nút chia sẻ GPS ở góc dưới trái (04/12/2026)
+
+- Khi không có đơn đang giao, bấm nút ghim để bật hoặc tắt chia sẻ vị trí
+  trên trang tổng quan hoặc chi tiết đơn. Lần bật có thể cần cấp quyền cho
+  trình duyệt. Tắt GPS dừng lấy mẫu, hủy request đang gửi và xóa hàng đợi.
+- Khi còn ít nhất một đơn `PICKED_UP`, GPS tự bật và nút ghim hiển thị khóa.
+  Sau khi đơn đang giao cuối cùng kết thúc, nút dùng được trở lại. Nếu tài xế
+  đã tự bật GPS trước đó, GPS tiếp tục chạy đến khi tài xế tắt hoặc rời cổng Driver.
+- Nút ghim cho biết GPS bật hay tắt. Nút nằm ở cuối thanh bên desktop và góc
+  trên phải của thanh đầu trang trên điện thoại. Lỗi, mất mạng và thao tác **Thử lại định vị**
+  hiện ở đầu nội dung khi cần, trên cả tổng quan và chi tiết đơn.
+
 ## Chia sẻ vị trí tự động (02/12/2026)
 
 - GPS thật bắt đầu sau khi API xác nhận lấy hàng (`PICKED_UP`). Trình duyệt
@@ -11,20 +23,30 @@
 - Trạng thái **Đang chia sẻ vị trí** cần một mẫu được API xác nhận. Trong lúc
   chờ xác nhận mẫu đầu tiên, app báo đang gửi hoặc đang chờ gửi. Khi gửi lỗi
   hoặc mất mạng, app hiển thị tình trạng tương ứng cho tài xế.
-- Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản và tự tiếp
-  tục nếu trình duyệt xác nhận quyền đã cấp. Khi chưa có quyền, bị từ chối hoặc
-  trình duyệt không báo được trạng thái quyền, tài xế có thể dùng **Thử lại định vị**.
+- Khi mở lại app, cổng Driver đọc các đơn `PICKED_UP` của tài khoản rồi tự gọi
+  định vị, kể cả khi trình duyệt không báo trước được trạng thái quyền. Nếu
+  cần cấp quyền, trình duyệt sẽ hỏi trực tiếp. Nếu đã chặn vị trí, tài xế cần
+  cho phép ParcelFlow dùng vị trí trong cài đặt trình duyệt rồi thử lại.
+- Biểu tượng ghim bật/tắt GPS. Vùng thông báo dưới thanh đầu trang chỉ hiện một nút thử lại
+  tại một thời điểm. Nếu xác nhận đơn đang giao đã hết hạn, tài xế có thể thử
+  kiểm tra đơn trong khi app tiếp tục kiểm tra tự động.
 - Phiên gửi GPS dùng chung cho trang tổng quan và chi tiết. Cổng Driver tự dừng
   sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
+
+- Mô tả nút cho trình đọc màn hình báo **Đang chia sẻ vị trí** khi API đã xác
+  nhận một mẫu. Khi gửi lỗi hoặc mất mạng, thanh đầu trang hiển thị tình trạng
+  tương ứng cho tài xế.
+- Phiên gửi GPS dùng chung cho trang tổng quan và chi tiết. GPS được bật tự động
+  sẽ dừng sau khi máy chủ xác nhận đơn đang giao cuối cùng đã giao hoặc giao thất bại.
   Khi đang giao, app đối chiếu trạng thái mỗi 30 giây, khi lấy lại focus hoặc
   khi có mạng trở lại để phát hiện cập nhật từ phiên khác.
 - Nếu đã 60 giây kể từ lần máy chủ xác nhận còn đơn `PICKED_UP`, cổng Driver tạm
   dừng lấy và gửi GPS, đồng thời hủy request GPS đang gửi. App vẫn đối chiếu
   đơn và chỉ tiếp tục khi máy chủ xác nhận còn đơn đang giao.
-- Hàng đợi giữ mẫu trong RAM. Sau khi kết nối lại, app kiểm tra còn đơn đang
-  giao trước khi gửi bù. Kết thúc lượt giao, đăng xuất hoặc rời cổng Driver xóa
-  mẫu đang chờ. Khi tab chạy nền hoặc bị trình duyệt tạm dừng, nhịp lấy mẫu có
-  thể chậm lại. Mô phỏng vị trí chạy trong bộ kiểm thử local.
+- Hàng đợi giữ mẫu trong RAM. Nếu có đơn đang giao, app kiểm tra lại đơn khi
+  kết nối trở lại rồi mới gửi bù. Dừng chia sẻ, đăng xuất hoặc rời cổng Driver
+  xóa mẫu đang chờ. Khi tab chạy nền hoặc bị trình duyệt tạm dừng, nhịp lấy mẫu
+  có thể chậm lại. Mô phỏng vị trí chạy trong bộ kiểm thử local.
 
 Kiểm local bằng `npm test --workspace=@parcelflow/web -- DriverGpsSession GpsEmitter DriverPlaceholderPage DriverShipments gps-delivery`
 và `node apps/web/scripts/verify-driver-dashboard.mjs` với Edge, API giả lập

@@ -69,6 +69,39 @@ Luồng trạng thái dùng chung là CREATED → ASSIGNED → PICKED_UP → DEL
 DELIVERY_FAILED. Không thêm DISPATCHER, CANCELLED hoặc thao tác sửa enum tùy ý.
 Tuần 4 phản ánh vòng đời; polling/tracking đầu cuối thuộc tuần 5 theo nguồn.
 
+## Giao diện đăng nhập — 27/11/2026
+
+`/login` dùng ảnh xe giao bưu kiện nền trong suốt đã có trong repo qua
+`DeliveryRider.tsx`, dùng chung giữa intro và vùng thương hiệu. Không thêm
+dependency hoặc tải hình từ dịch vụ ngoài. Intro giữ timeline 1,6 giây, chạy
+một lần mỗi phiên tab, bỏ qua khi có phiên hợp lệ hoặc giảm chuyển động.
+Xe trượt vào vùng minh họa một lượt rồi dừng; không chạy vòng lặp khi nhập form.
+
+Nút mặt trời bên phải “Chào mừng trở lại” chuyển sáng/tối, giữ nguyên dữ liệu
+đang nhập. Lựa chọn lưu riêng tại `parcelflow:login-theme`; intro và màn hình
+xác minh phiên dùng cùng lựa chọn, không đổi theme Customer/Admin/Driver.
+Nếu storage bị chặn, vẫn đổi được trong lần mở hiện tại. Không thêm dependency.
+
+Desktop có hai cột gần nhau, form tối đa 380px; mobile xếp thương hiệu trước
+form. Font Segoe UI/system có hỗ trợ tiếng Việt, tiêu đề form 26px, khoảng cách
+form 16px. Nút tím chỉ ghi “Đăng nhập” màu trắng, không có mũi tên; lỗi hiển thị
+gọn bằng chữ. CSS riêng tại `features/auth/login-experience.css` và
+`delivery-rider.css`; bỏ style quay bánh/recolor SVG cũ đã không dùng.
+
+Giữ nguyên xác thực, kiểm tra trường, hiện/ẩn mật khẩu, chặn gửi lặp, chờ
+backend xác định role và điều hướng. 37 test login/intro/motion/navigation
+local đạt. Edge headless với Auth/HTTP fixture local đạt 390/768/1440px:
+ảnh thật, timeline intro, không phát lại khi reload, validation/lỗi/thử lại,
+chờ role, phiên hợp lệ, xác minh chậm, reduced motion và theme sáng/tối,
+lưu lựa chọn/giữ input/thao tác bàn phím. Không kết luận
+Firebase/Cloud thật từ fixture này; ảnh và JSON giữ local trong
+`specs/004-dark-dashboard/login-evidence/`.
+
+`npm run check` cuối đạt: lint, typecheck, build và test toàn repo
+(198 Worker/shared/load, 2 health, 487 API, 648 web; 137 ca cần môi trường
+riêng bỏ qua theo điều kiện hiện có). Chạy một worker test local do giới hạn
+RAM, không nới test. Cảnh báo bundle trên 500kB vẫn còn. Chưa deploy UI mới.
+
 ## Kiểm tra
 
 Từ gốc repo: `npm run lint:web`, `npm run build:web`,

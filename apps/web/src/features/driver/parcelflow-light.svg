@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 453 76" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">ParcelFlow</title>
+  <g fill-rule="evenodd" transform="translate(6 -3)">
+    <g fill="#17181D">
+      <path transform="translate(0 0)" d="M0 72V9H24C39 9 48 17 48 30C48 43 39 51 24 51H11V72Z M11 19V41H23C32 41 37 37 37 30C37 23 32 19 23 19Z"/>
+      <path transform="translate(51 0)" d="M33 72V67C29 71 24 73 17 73C7 73 0 67 0 58C0 48 8 43 21 43H33V42C33 36 29 34 23 34C17 34 12 36 8 39L3 32C9 27 16 25 24 25C37 25 44 31 44 42V72Z M33 51H22C14 51 11 53 11 58C11 62 14 65 20 65C26 65 31 62 33 58Z"/>
+      <path transform="translate(103 0)" d="M0 72V26H11V33C14 28 19 25 26 25C28 25 30 25.5 32 26L29 36C27 35.5 25 35 23 35C15 35 11 41 11 51V72Z"/>
+      <path transform="translate(136 0)" d="M43 32L37 40C33 36 29 34 24 34C16 34 11 40 11 49C11 58 16 64 24 64C29 64 33 62 37 58L43 66C38 71 32 73 24 73C10 73 0 63 0 49C0 35 10 25 24 25C32 25 38 27 43 32Z"/>
+      <path transform="translate(181 0)" d="M45 53H11C12.5 60 17 64 25 64C30 64 34 62 38 59L44 66C39 71 32 73 25 73C10 73 0 63 0 49C0 35 10 25 23 25C37 25 46 35 46 49C46 50.5 45.5 52 45 53Z M11 45H35C34 38 30 34 23 34C17 34 12.5 38 11 45Z"/>
+      <path transform="translate(235 0)" d="M0 9H11V72H0Z"/>
+    </g>
+    <g fill="#C91545">
+      <path transform="translate(256 0)" d="M0 72V9H45L42 19H11V36H37L34 46H11V72Z"/>
+      <path transform="translate(305 0)" d="M0 9H11V72H0Z"/>
+      <path transform="translate(323 0)" d="M24 73C10 73 0 63 0 49C0 35 10 25 24 25C38 25 48 35 48 49C48 63 38 73 24 73Z M24 64C32 64 37 58 37 49C37 40 32 34 24 34C16 34 11 40 11 49C11 58 16 64 24 64Z"/>
+      <path transform="translate(373 0)" d="M0 26H11L20 57L29 26H39L48 57L57 26H68L54 72H43L34 43L25 72H14Z"/>
+    </g>
+  </g>
+</svg>

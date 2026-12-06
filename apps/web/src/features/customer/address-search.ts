@@ -1,3 +1,5 @@
+import { ApiError, apiClient } from '../../api/client'
+
 export interface AddressSuggestion {
   id: string
   label: string
@@ -19,25 +21,29 @@ const finite = (value: unknown): value is number => typeof value === 'number' &&
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : ''
 const hanoi = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^thanh pho\s+/, '').replace(/\s+/g, '') === 'hanoi'
 
-function parseResults(value: unknown, operation: 'search' | 'reverse' | 'place', reference?: string): AddressSuggestion[] {
-  if (operation === 'place' ? !object(value) : !Array.isArray(value)) throw new AddressSearchError('Dữ liệu địa chỉ không hợp lệ.')
-  const items: unknown[] = operation === 'place' ? [value] : value as unknown[]
+function parseResults(value: unknown, operation: 'search' | 'reverse' | 'place'): AddressSuggestion[] {
+  let items: unknown[]
+  if (operation === 'search') {
+    if (!Array.isArray(value)) throw new AddressSearchError('Dữ liệu địa chỉ không hợp lệ.')
+    items = value
+  } else if (operation === 'reverse') {
+    if (!object(value) || !Object.hasOwn(value, 'result') || (value.result !== null && !object(value.result))) throw new AddressSearchError('Dữ liệu địa chỉ không hợp lệ.')
+    items = value.result === null ? [] : [value.result]
+  } else {
+    if (!object(value)) throw new AddressSearchError('Dữ liệu địa chỉ không hợp lệ.')
+    items = [value]
+  }
   return items.flatMap((item): AddressSuggestion[] => {
-    if (!object(item)) return []
-    const boundaries = Array.isArray(item.boundaries) ? item.boundaries.filter(object) : []
-    const city = operation === 'place' ? text(item.city) : text(boundaries.find(region => region.type === 0)?.full_name)
-    if (!hanoi(city)) return []
-    const regions = operation === 'place' ? [text(item.ward), text(item.district), city].filter(Boolean)
-      : boundaries.map(region => text(region.full_name)).filter(Boolean)
-    const street = operation === 'place' ? text(item.street) || text(item.name) || text(item.address) : text(item.name)
-    const label = text(item.display) || [street, ...regions].filter(Boolean).join(', ')
-    const ref = reference || text(item.ref_id)
-    const point = finite(item.lat) && finite(item.lng) && Math.abs(item.lat) <= 90 && Math.abs(item.lng) <= 180
-      ? { lat: item.lat, lng: item.lng } : undefined
-    if ((item.lat !== undefined || item.lng !== undefined) && !point) return []
-    if (!label || (operation === 'search' ? !ref : !point)) return []
-    return [{ id: ref || label, label, ...(point ? { point } : {}), ...(ref ? { reference: ref } : {}),
-      address: { street, area: regions.join(', '), regions } }]
+    if (!object(item) || !object(item.address) || !Array.isArray(item.address.regions)) return []
+    const regions = item.address.regions.filter((name): name is string => typeof name === 'string')
+    if (!regions.some(hanoi)) return []
+    const label = text(item.label), id = text(item.id), reference = text(item.reference)
+    const location = object(item.point) ? item.point : null
+    const point = location && finite(location.lat) && finite(location.lng) && Math.abs(location.lat) <= 90 && Math.abs(location.lng) <= 180
+      ? { lat: location.lat, lng: location.lng } : undefined
+    if (!id || !label || (item.point !== undefined && !point) || (operation !== 'search' && !point)) return []
+    return [{ id, label, ...(reference ? { reference } : {}), ...(point ? { point } : {}),
+      address: { street: text(item.address.street), area: text(item.address.area), regions } }]
   }).slice(0, 5)
 }
 
@@ -82,8 +88,6 @@ function waitFor(promise: Promise<void>, signal?: AbortSignal): Promise<void> {
 
 async function fetchAddress(operation: 'search' | 'reverse' | 'place', body: Record<string, string | number>, key: string, signal?: AbortSignal, waitForSlot = false): Promise<AddressSuggestion[]> {
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-  const apiKey = import.meta.env.VITE_VIETMAP_API_KEY?.trim()
-  if (!apiKey) throw new AddressSearchError('Chưa cấu hình khóa tra địa chỉ VIETMAP.')
   const saved = cache.get(key)
   if (saved && Date.now() - saved.at < 300_000 && Date.now() >= saved.at) return saved.results
   if (waitForSlot) while (inFlight) await waitFor(requestDone, signal)
@@ -104,25 +108,10 @@ async function fetchAddress(operation: 'search' | 'reverse' | 'place', body: Rec
     if (pause) await waitFor(new Promise(resolve => { delay = setTimeout(resolve, pause) }), controller.signal)
     if (signal?.aborted || controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
     lastRequest = Date.now()
-    const url = new URL('https://maps.vietmap.vn/api/' + (operation === 'search' ? 'autocomplete' : operation) + '/v4')
-    url.searchParams.set('apikey', apiKey)
-    if (operation === 'search') {
-      url.searchParams.set('text', String(body.query)); url.searchParams.set('focus', '21.0369,105.7906')
-      url.searchParams.set('display_type', '2')
-    } else if (operation === 'reverse') {
-      url.searchParams.set('lat', Number(body.lat).toFixed(6)); url.searchParams.set('lng', Number(body.lng).toFixed(6))
-      url.searchParams.set('display_type', '2')
-    } else url.searchParams.set('refid', String(body.reference))
     timeout = setTimeout(() => controller.abort(), 12_000)
-    // Temporary user-approved demo: the browser key is public; never forward the Firebase token.
-    const response = await fetch(url.href, { method: 'GET', credentials: 'omit', redirect: 'error',
-      headers: { Accept: 'application/json' }, signal: controller.signal })
-    if (response.status === 401 || response.status === 403) throw new AddressSearchError('Khóa tra địa chỉ VIETMAP không hợp lệ hoặc chưa được cấp quyền.')
-    if (response.status === 423 || response.status === 429) throw new AddressSearchError('Đã đạt giới hạn tra địa chỉ. Vui lòng thử lại sau.')
-    if (!response.ok) throw new AddressSearchError('Chưa kết nối được dịch vụ địa chỉ VIETMAP. Vui lòng thử lại.')
-    let value: unknown
-    try { value = await response.json() } catch { throw new AddressSearchError('Dữ liệu địa chỉ không hợp lệ.') }
-    const results = parseResults(value, operation, operation === 'place' ? String(body.reference) : undefined)
+    const value = await apiClient<unknown>('/geocoding/' + operation, { method: 'POST', body: JSON.stringify(body),
+      signal: controller.signal, timeoutMs: 12000, expectedStatus: 200 })
+    const results = parseResults(value, operation)
     if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
     if (cache.size >= 30) cache.delete(cache.keys().next().value!)
     cache.set(key, { results, at: Date.now() })
@@ -130,7 +119,12 @@ async function fetchAddress(operation: 'search' | 'reverse' | 'place', body: Rec
   } catch (error) {
     if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
     if (error instanceof AddressSearchError) throw error
-    throw new AddressSearchError('Chưa kết nối được dịch vụ địa chỉ VIETMAP. Vui lòng thử lại.')
+    if (error instanceof ApiError && error.status === 401) throw new AddressSearchError('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.')
+    if (error instanceof ApiError && error.status === 403) throw new AddressSearchError('Tài khoản không có quyền tra địa chỉ.')
+    if (error instanceof ApiError && [423, 429].includes(error.status)) throw new AddressSearchError('Đã đạt giới hạn tra địa chỉ. Vui lòng thử lại sau.')
+    if (error instanceof ApiError && error.code === 'INVALID_RESPONSE') throw new AddressSearchError('Dữ liệu địa chỉ không hợp lệ.')
+    throw new AddressSearchError('Chưa kết nối được dịch vụ địa chỉ. Vui lòng thử lại.')
+
   } finally {
     clearTimeout(delay); clearTimeout(timeout); signal?.removeEventListener('abort', abort); inFlight = false; release()
   }

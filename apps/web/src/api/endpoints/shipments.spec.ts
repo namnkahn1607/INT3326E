@@ -1,8 +1,60 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { assignShipment, createShipment, failShipment, getShipmentById, getShipments } from './shipments'
+import { assignShipment, createShipment, failShipment, getDriverHistorySummary, getShipmentById, getShipments } from './shipments'
 import { shipmentFixture } from '../../features/customer/shipment-fixture'
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('uses the Customer GET search contract without sending the Driver-only POST', async () => {
+  const fetcher = vi.fn().mockResolvedValue(Response.json({ data: [], pagination: { limit: 20, hasMore: false, nextCursor: null } }))
+  vi.stubGlobal('fetch', fetcher)
+  await getShipments({ search: 'Nguyễn Văn An', searchMode: 'query', status: 'ASSIGNED' })
+  const [url, options] = fetcher.mock.calls[0]
+  expect(new URL(url).searchParams.get('search')).toBe('Nguyễn Văn An')
+  expect(new URL(url).pathname).toMatch(/\/shipments$/)
+  expect(options.method).toBeUndefined()
+})
+
+describe('Driver history summary compatibility', () => {
+  const driverId = 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX'
+  const delivered = { ...shipmentFixture, driverId, status: 'DELIVERED' }
+  const failed = { ...delivered, status: 'DELIVERY_FAILED', failureReason: 'Không liên hệ được',
+    failedByRole: 'DRIVER', failedByUserId: driverId }
+
+  it.each([
+    { status: 404, body: { code: 'RESOURCE_NOT_FOUND' } },
+    { status: 400, body: { code: 'VALIDATION_ERROR', errors: [{ field: 'shipmentId', message: 'Invalid ID' }] } },
+  ])('counts all matching pages when the older API returns $status', async ({ status, body }) => {
+    const fetcher = vi.fn(async (input: string) => {
+      const url = new URL(input)
+      if (url.pathname.endsWith('/history-summary')) return Response.json(body, { status })
+      expect(url.pathname).toMatch(/\/shipments$/)
+      expect(url.searchParams.get('limit')).toBe('100')
+      if (url.searchParams.get('status') === 'DELIVERY_FAILED') {
+        return Response.json({ data: [failed], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+      }
+      expect(url.searchParams.get('status')).toBe('DELIVERED')
+      if (!url.searchParams.has('cursor')) {
+        return Response.json({ data: [delivered], pagination: { limit: 100, hasMore: true, nextCursor: 'next+/=' } })
+      }
+      expect(url.searchParams.get('cursor')).toBe('next+/=')
+      return Response.json({ data: [delivered, { ...delivered, id: 'sh_01ARZ3NDEKTSV4RRFFQ69G5FAY' }],
+        pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    })
+    vi.stubGlobal('fetch', fetcher)
+    await expect(getDriverHistorySummary()).resolves.toEqual({ delivered: 2, failed: 1 })
+    expect(fetcher).toHaveBeenCalledTimes(4)
+  })
+
+  it('keeps scoped access and service errors visible to the caller', async () => {
+    const fetcher = vi.fn()
+    vi.stubGlobal('fetch', fetcher)
+    for (const status of [401, 403, 503]) {
+      fetcher.mockResolvedValueOnce(Response.json({}, { status }))
+      await expect(getDriverHistorySummary()).rejects.toMatchObject({ status })
+    }
+    expect(fetcher).toHaveBeenCalledTimes(3)
+  })
+})
 
 describe('Admin Fail contract', () => {
   const failed = { ...shipmentFixture, status: 'DELIVERY_FAILED', driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX',

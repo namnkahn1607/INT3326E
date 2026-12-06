@@ -63,9 +63,6 @@
 .auth-intro-brand span, .auth-intro-brand i { color: #6d28d9; font-style: normal; }
 .auth-intro-brand p { margin-top: 12px; color: #6c6078; font-size: 15px; text-wrap: balance; }
 .auth-intro-skip { position: absolute; bottom: max(24px, env(safe-area-inset-bottom)); right: 24px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: #6d28d9; font: inherit; font-size: 14px; }
-.auth-intro .delivery-wheel { animation: auth-wheel 1600ms linear both; }
-.auth-intro .delivery-wheel-back { transform-origin: 178px 277px; }
-.auth-intro .delivery-wheel-front { transform-origin: 398px 277px; }
 .auth-arrival { animation: auth-arrive 320ms cubic-bezier(.2, .8, .2, 1) both; }
 html.auth-navigating { background: #faf8fe; }
 html.auth-navigating::view-transition-old(root) { animation: auth-leave 260ms ease both; }
@@ -73,7 +70,6 @@ html.auth-navigating::view-transition-new(root) { animation: auth-arrive 320ms c
 html.auth-navigating::view-transition-group(root) { animation-duration: 320ms; }
 @keyframes auth-enter { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes auth-spin { to { transform: rotate(360deg); } }
-@keyframes auth-wheel { 0% { transform: rotate(-180deg); } 31.25%, 68.75% { transform: rotate(0); } 100% { transform: rotate(230deg); } }
 @keyframes auth-leave { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes auth-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @media (hover: hover) and (pointer: fine) {

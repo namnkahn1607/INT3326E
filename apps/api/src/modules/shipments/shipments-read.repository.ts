@@ -5,7 +5,7 @@ import { ApiProblem } from '../../common/api-problem';
 import type { ShipmentTrackingResponse } from '../location/dto/tracking-response.dto';
 import type { BusinessUser } from '../users/entities/user.entity';
 import { USER_DATABASE } from '../users/user-database.provider';
-import { encodeShipmentCursor, shipmentScope, type ShipmentListQuery } from './dto/shipment-list-query';
+import { driverShipmentSearchClause, encodeShipmentCursor, shipmentScope, type ShipmentListQuery } from './dto/shipment-list-query';
 import type { ShipmentDetailDto } from './dto/shipment-response.dto';
 import { SHIPMENT_PROJECTION, shipmentResponse, shipmentTrackingResponse, type ShipmentRow, type ShipmentTrackingRow } from './shipment-response.mapper';
 
@@ -28,14 +28,36 @@ export class ShipmentsReadRepository {
           AND ($3::text IS NULL OR s.status::text = $3::text)
           AND ($4::text IS NULL OR s."trackingCode" = $4)
           AND ($5::timestamptz IS NULL OR (s."createdAt", s.id) < ($5::timestamptz, $6::text))
+          AND ($8::text IS NULL OR strpos(lower(s."trackingCode"), lower($8)) > 0
+            OR strpos(lower(s."recipientName"), lower($8)) > 0
+            OR ($9::text IS NOT NULL AND strpos(s."recipientPhone", $9) > 0))
+          AND ${driverShipmentSearchClause('$10')}
+          AND ($11::text IS NULL OR ($11 = 'active' AND s.status IN ('ASSIGNED', 'PICKED_UP'))
+            OR ($11 = 'history' AND s.status IN ('DELIVERED', 'DELIVERY_FAILED')))
         ORDER BY s."createdAt" DESC, s.id DESC LIMIT $7`,
       [...shipmentScope(actor), query.status, query.trackingNumber, query.after?.createdAt ?? null,
-        query.after?.id ?? null, query.limit + 1]);
+        query.after?.id ?? null, query.limit + 1, query.search ?? null,
+        query.search && /^\+?[\d\s().-]+$/.test(query.search) ? query.search.replace(/\D/g, '') || null : null,
+        query.driverSearch ?? null, query.driverView ?? null]);
       const hasMore = result.rows.length > query.limit;
       const page = result.rows.slice(0, query.limit);
       const last = page.at(-1);
       return { data: page.map(shipmentResponse), pagination: { limit: query.limit, hasMore,
         nextCursor: hasMore && last ? encodeShipmentCursor(actor, query, { createdAt: last.cursorCreatedAt, id: last.id }) : null } };
+    } catch {
+      throw new ServiceUnavailableException();
+    }
+  }
+
+  async historySummary(driverId: string) {
+    if (!this.pool) throw new ServiceUnavailableException();
+    try {
+      const { rows } = await this.pool.query<{ delivered: number; failed: number }>(`
+        SELECT (COUNT(*) FILTER (WHERE status = 'DELIVERED'))::int AS delivered,
+          (COUNT(*) FILTER (WHERE status = 'DELIVERY_FAILED'))::int AS failed
+        FROM shipments
+        WHERE "driverId" = $1 AND status IN ('DELIVERED', 'DELIVERY_FAILED')`, [driverId]);
+      return rows[0];
     } catch {
       throw new ServiceUnavailableException();
     }

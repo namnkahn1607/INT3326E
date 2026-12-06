@@ -5,7 +5,7 @@
 Ngày: 2026-10-24. Bản nền đã kiểm tra: a2c245f trên feature/frontend (thay đổi đang làm,
 chưa commit). Không thay AGENTS.md hoặc source backend/Worker/Driver/Customer.
 
-Trạng thái mới nhất: xem mục **Tích hợp tuần lịch 6 — 02/11/2026** ở cuối file.
+Trạng thái mới nhất: xem mục **Giao diện phân công gọn — 27/11/2026** ở cuối file.
 Các nhận định backend còn thiếu bên dưới chỉ áp dụng snapshot lịch sử được ghi ngày.
 
 ## Kết quả
@@ -158,3 +158,56 @@ Bản sửa chưa deploy trong lượt này. Cần triển khai backend chứa h
 query rồi kiểm tra GET List/Detail và Assign với tài khoản thật trên cùng
 revision. Không chạy migration hoặc đổi enum để áp dụng bản sửa. Hiệu năng
 Cloud chưa được đo lại; gate nghiệm thu thật T017/T026 vẫn mở.
+
+## Giao diện phân công gọn — 27/11/2026
+
+Yêu cầu trực tiếp: chọn tài xế trước, chọn đơn rồi mới mở xác nhận; thu gọn
+header, đưa nút xác nhận lên đầu cột đơn; cuộn tải thêm và xếp gần nhất trong
+các đơn đã tải. Giao diện mới thay phần mở rộng chi tiết ngay trong thẻ đơn.
+Không thay backend, contract, auth, role hoặc quy tắc gán/gán lại.
+
+- `AdminAssignmentPage.tsx`, `admin-assignment.css`: hai cột và dialog native
+  giữa màn hình; chi tiết đơn/tài xế tách vùng, chân dialog luôn có hành động.
+  Chặn gửi lặp, Escape/đóng trả focus; rời route hủy request và bỏ kết quả cũ.
+- `useAdminFeed.ts`: cursor thêm vào danh sách, chống tải đồng thời/cursor lặp,
+  giữ dữ liệu khi lỗi trang sau và cho thử lại rõ ràng. Hai danh sách độc lập.
+- `assignment-order-sort.ts`: dùng Haversine chung để xếp **đơn đã tải** theo
+  điểm lấy hàng từ GPS còn mới của tài xế. GPS cũ/thiếu giữ thứ tự server;
+  không có thay đổi ETA, truy vấn khoảng cách hay sắp xếp toàn bộ trên backend.
+- `Icon.tsx`: thêm icon đóng dialog. `TrackingMap.tsx`: bổ sung dependency
+  `fixed.length` vào effect để hết cảnh báo lint, giữ chức năng bản đồ hiện có.
+- Chỉnh nhãn Admin thành “Khách hàng” ở menu và tiêu đề, giữ route
+  `/admin/accounts`; bỏ mô tả kỹ thuật dưới “Đơn hàng”. Bộ lọc trạng thái
+  phân công và nút “Phân công tài xế” căn theo mép phải vùng nội dung.
+  Đã kiểm Edge 390/1440px với fixture local, không tràn ngang.
+- Test phân công/feed/sort: 30/30 đạt (local/mock). Integration toàn web:
+  17/17 đạt với Nest và PGlite cô lập, gồm SQL effects, gán lại, conflict,
+  rollback/mất response, GET đối chiếu và không tự phát lại POST.
+- Edge headless: đạt 390/768/1440px, sáng/tối, không tràn ngang, nút mở ở
+  đầu cột, dialog nằm trong viewport, nút cuối luôn thấy; đã kiểm Tab/Escape,
+  trả focus, tải thêm hai danh sách, xếp lại khi thêm đơn và không đọc/ghi sớm.
+  Auth/HTTP là fixture local, không gửi thay đổi lên Cloud. Ảnh và JSON local
+  trong `specs/001-admin-assignment/dialog-evidence/`; script
+  `specs/001-admin-assignment/verify-assignment-dialog.mjs`.
+
+Chạy lại từ gốc:
+
+```powershell
+npm run check
+npm run test:integration --workspace=@parcelflow/web
+```
+
+- `npm run check` cuối đạt: lint, typecheck và build; 198 Worker/shared/load,
+  2 health, 487 API, 648 web. 137 ca cần môi trường riêng được bỏ qua theo
+  điều kiện sẵn có. Chạy một worker test local do giới hạn RAM, không nới test.
+  Cảnh báo bundle chính trên 500kB vẫn còn; không tăng ngưỡng để che cảnh báo.
+
+Chưa nghiệm thu UI mới với tài khoản/GPS thật trên Cloud, chưa commit/push
+hoặc deploy lượt UI này. Không dùng kết quả fixture để nâng checkpoint Cloud.
+
+## Đề nghị phân công — 04/12/2026
+
+Nút **Xác nhận phân công** gửi đề nghị cho tài xế với hạn 30 giây. Thông báo
+trên Admin xác nhận đã gửi. Trạng thái đơn, lịch sử và thông báo Customer thay
+đổi sau khi tài xế chấp nhận. Nếu mất phản hồi khi gửi, cổng Admin đọc lại đề
+nghị đã lưu trước khi có thể tiếp tục. [Hợp đồng điều phối](auto-dispatch.md).

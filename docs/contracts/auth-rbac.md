@@ -1,5 +1,49 @@
 # Hợp đồng Auth và RBAC
 
+## Khóa phiên Driver — 04/12/2026
+
+Sau FirebaseAuthGuard và RolesGuard, DriverSessionGuard kiểm credential
+`X-Driver-Session` trên các API Driver khi `DRIVER_SINGLE_SESSION_ENABLED=true`.
+Phiên đầu tiên còn hạn được giữ; login khác nhận 409, không đẩy phiên đầu ra.
+Customer/Admin vẫn được dùng nhiều nơi. `/auth/me` miễn khóa phiên để xác định
+vai trò; POST/PATCH/DELETE `/auth/driver-session` yêu cầu DRIVER và business mapping.
+Chi tiết TTL, migration 006, quyền SQL và thứ tự triển khai tại
+[bàn giao phiên](../features/customer-session-fixes.md).
+Phần này không thay kiểm disabled/revoked của Firebase hay quyền trên từng đơn.
+
+`GET` và `PUT /v1/drivers/me/avatar` yêu cầu Firebase hợp lệ, role DRIVER
+và BusinessUserGuard. API lấy ID tài xế từ liên kết tài khoản nghiệp vụ và
+chỉ đọc hoặc ghi ảnh của tài xế đó.
+
+## Customer tự phục vụ — bổ sung 04/12/2026
+
+`/v1/customers/me`, `/v1/customers/me/settings`, `/v1/customers/me/avatar`, `/v1/customers/me/default-address`,
+`/v1/notifications/unread-count` và `/v1/notifications/read-receipts` đều yêu
+cầu Firebase hợp lệ, role CUSTOMER và BusinessUserGuard. UID/Customer ID lấy
+từ phiên đã xác minh; không nhận tham số chọn người dùng khác. Body chỉ cho
+phép trường được công bố; PATCH hồ sơ không sửa email, UID hoặc role.
+Ảnh chỉ đọc/thay/xóa qua tài khoản hiện tại, không có URL công khai. Mật khẩu
+được xác thực lại và đổi trực tiếp qua Firebase; API không lưu mật khẩu.
+
+Receipt chỉ được tạo cho thông báo thuộc Customer hiện tại. Một batch chứa
+ID ngoài quyền hoặc không tồn tại trả cùng 404, không ghi phần hợp lệ còn lại.
+Filter `search` của danh sách đơn giữ phạm vi Customer chủ đơn/Driver hiện hành/Admin.
+Không thay guard đăng nhập, đăng ký hoặc quyền phân công/tự động gán đơn.
+
+## Đăng ký Customer — bổ sung theo yêu cầu 03/12/2026
+
+`POST /v1/auth/register-customer` yêu cầu Firebase ID token đã xác minh và body
+`{name, phone}`; trả 200 `{uid, email, role: "CUSTOMER"}` khi cả bản ghi nghiệp vụ
+và custom claim đã hoàn tất. Không nhận password, email, UID hay role từ body.
+Chỉ route này cho phép token chưa có role; FirebaseAuthGuard vẫn xác minh chữ ký,
+thu hồi và tài khoản hiện tại, RolesGuard giới hạn CUSTOMER. Các API khác tiếp tục
+từ chối token thiếu role. Không đăng ký lại Admin/Driver thành Customer.
+
+SQL ghi trước, claim cập nhật sau; lỗi tạm thời trả 503 và có thể thử lại cùng
+danh tính mà không nhân đôi bản ghi. Profile hiện có không bị sửa khi retry.
+UID/email/role nghiệp vụ xung đột trả 409 `REGISTRATION_CONFLICT`. Client refresh
+token trước khi dùng API thường. Xem [đặc tả và kiểm chứng](../features/customer-registration.md).
+
 Trạng thái: hợp đồng đang áp dụng cho Auth/RBAC. Kết quả kiểm tra, hướng dẫn cấp claims và ghi nhận theo ngày nằm ở [Bàn giao Auth và RBAC](../tv6/auth-rbac-handoff.md). Báo cáo đó là bằng chứng tại thời điểm viết, không thay cho hợp đồng này.
 
 ## 1. Phạm vi
@@ -335,3 +379,28 @@ Bản tích hợp tuần 2 trong [bàn giao](../tv6/auth-rbac-handoff.md) bổ s
 - `FIREBASE_PROJECT_ID`: project Firebase cần xác thực, ví dụ `int3326e`; SDK dùng cấu hình ADC nếu không khai báo.
 - Role custom claim chỉ nhận `CUSTOMER`, `DRIVER`, `ADMIN`. Claim `DISPATCHER` cũ bị từ chối. Nếu đã có tài khoản điều phối dùng claim này, người có quyền quản lý Firebase phải cập nhật custom claim thành `ADMIN` và refresh ID Token; client không tự cấp quyền.
 - Tuần 2 bổ sung phần nối Auth của frontend và giữ giao diện hiện có. Không đổi Prisma hoặc worker. Cấp claims/cloud login cần nghiệm thu trên Firebase thật (xem bàn giao); đồng bộ dữ liệu nghiệp vụ và ProblemDetails cần phối hợp API contract của nhóm.
+
+Đề nghị phân công thủ công `GET/POST /v1/shipments/:id/assignment-offers` yêu
+cầu ADMIN đã liên kết tài khoản nghiệp vụ. Hai thao tác đọc và phản hồi đề nghị
+dưới `/v1/driver/dispatch-availability/offers` yêu cầu DRIVER và giới hạn theo
+tài xế đăng nhập. Lượt đã đóng chỉ trả mã vận đơn, trạng thái và mốc thời gian
+trong lịch sử Driver. Tài xế được đề nghị có quyền mở chi tiết đơn sau khi
+chấp nhận và trở thành tài xế hiện hành.
+
+## Bổ sung Driver trust — 04/12/2026 (local)
+
+Khi bật `DRIVER_TRUST_ENABLED`, guard toàn API kiểm tra Driver bị hạn chế trong
+SQL; health công khai vẫn hoạt động. Firebase Auth/RolesGuard và liên kết user
+nghiệp vụ vẫn áp dụng. Quyền ảnh: Admin xem phục vụ xác minh; Driver chỉ ảnh
+của mình trên đơn hiện còn được giao; Customer chỉ ảnh đã xác nhận và avatar
+đã duyệt được tham chiếu bởi đơn của mình. Không có URL ảnh công khai.
+
+Admin được duyệt/từ chối avatar, xử lý báo cáo, khóa/mở và bàn giao đơn. Customer
+gửi báo cáo không tự thay quyền Driver. Khóa ghi SQL trước, gọi Firebase disable
+và revoke; mở chỉ xong sau Firebase đồng bộ. Lỗi IAM/kết nối giữ chặn và cho
+Admin thử đồng bộ. Cần `firebaseauth.users.update`; chưa thay IAM trong lượt này.
+Khi một phiên Driver đang bật, khóa/mở xóa lease `driver_auth_sessions` trong
+cùng transaction; trình duyệt cũ bị từ chối và Driver có thể claim phiên mới
+sau khi mở khóa hoàn tất. Không đổi giao thức claim/renew của tính năng phiên.
+Xem [quy trình và giới hạn](../features/driver-trust.md), đặc biệt cảnh báo
+không tắt guard SQL khi còn trạng thái khóa chưa đồng bộ Firebase.

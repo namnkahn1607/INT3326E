@@ -47,6 +47,8 @@ function shipment(value: unknown, detail = false): ShipmentResponse {
   return value as unknown as ShipmentResponse
 }
 
+export function parseShipmentResponse(value: unknown): ShipmentResponse { return shipment(value) }
+
 function history(value: unknown, shipmentId: string): StatusEventResponse {
   const keys = ['id', 'shipmentId', 'action', 'fromStatus', 'toStatus', 'actorUserId', 'actorRole',
     'previousDriverId', 'newDriverId', 'reason', 'occurredAt']
@@ -60,20 +62,66 @@ function history(value: unknown, shipmentId: string): StatusEventResponse {
   return value as unknown as StatusEventResponse
 }
 
-export interface ShipmentQuery { status?: ShipmentStatus; cursor?: string; limit?: number; trackingNumber?: string }
+export interface ShipmentQuery {
+  status?: ShipmentStatus; cursor?: string; limit?: number; trackingNumber?: string; search?: string; driverView?: 'active' | 'history'; searchMode?: 'query'
+}
 
 export async function getShipments(query: ShipmentQuery = {}, signal?: AbortSignal): Promise<ShipmentPage> {
   const params = new URLSearchParams({ limit: String(query.limit ?? 20) })
   if (query.status) params.set('status', query.status)
   if (query.cursor) params.set('cursor', query.cursor)
   if (query.trackingNumber) params.set('trackingNumber', query.trackingNumber)
-  const value = await apiClient<unknown>('/shipments?' + params, { signal, expectedStatus: 200 })
+  if (query.driverView) params.set('driverView', query.driverView)
+  if (query.search && query.searchMode === 'query') params.set('search', query.search)
+  const value = query.search && query.searchMode !== 'query'
+    ? await apiClient<unknown>('/shipments/search?' + params, { method: 'POST', body: JSON.stringify({ search: query.search }), signal, expectedStatus: 200 })
+    : await apiClient<unknown>('/shipments?' + params, { signal, expectedStatus: 200 })
   if (!object(value) || !exact(value, ['data', 'pagination']) || !Array.isArray(value.data) || !object(value.pagination)) throw invalid()
   const p = value.pagination
   if (!exact(p, ['limit', 'hasMore', 'nextCursor']) || typeof p.limit !== 'number' || !Number.isInteger(p.limit) ||
     p.limit < 1 || p.limit > 100 || value.data.length > p.limit || typeof p.hasMore !== 'boolean' ||
     !(p.hasMore ? typeof p.nextCursor === 'string' && p.nextCursor.length > 0 && value.data.length > 0 : p.nextCursor === null)) throw invalid()
   return { data: value.data.map(item => shipment(item)), pagination: p as unknown as ShipmentPage['pagination'] }
+}
+
+export async function getDriverHistorySummary(signal?: AbortSignal) {
+  let value: unknown
+  try {
+    value = await apiClient<unknown>('/shipments/history-summary', { signal, expectedStatus: 200 })
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error
+    // An older API can route history-summary through the shipment detail handler.
+    const legacyDetailError = error.status === 400 && error.code === 'VALIDATION_ERROR' &&
+      error.errors.some(({ field }) => field === 'shipmentId')
+    if (error.status !== 404 && !legacyDetailError) throw error
+    const [delivered, failed] = await Promise.all([
+      countDriverHistoryShipments('DELIVERED', signal),
+      countDriverHistoryShipments('DELIVERY_FAILED', signal),
+    ])
+    return { delivered, failed }
+  }
+  if (!object(value) || !exact(value, ['delivered', 'failed'])) throw invalid()
+  const { delivered, failed } = value
+  if (typeof delivered !== 'number' || !Number.isSafeInteger(delivered) || delivered < 0 ||
+    typeof failed !== 'number' || !Number.isSafeInteger(failed) || failed < 0) throw invalid()
+  return { delivered, failed }
+}
+
+async function countDriverHistoryShipments(status: 'DELIVERED' | 'DELIVERY_FAILED', signal?: AbortSignal) {
+  const ids = new Set<string>()
+  const seenCursors = new Set<string>()
+  let cursor: string | undefined
+  do {
+    const page = await getShipments({ status, limit: 100, cursor }, signal)
+    for (const item of page.data) {
+      if (item.status !== status) throw invalid()
+      ids.add(item.id)
+    }
+    cursor = page.pagination.nextCursor ?? undefined
+    if (cursor && seenCursors.has(cursor)) throw invalid()
+    if (cursor) seenCursors.add(cursor)
+  } while (cursor)
+  return ids.size
 }
 
 export async function getShipmentById(id: string, signal?: AbortSignal): Promise<ShipmentDetail> {
@@ -84,7 +132,7 @@ export async function getShipmentById(id: string, signal?: AbortSignal): Promise
   return { ...parsed, statusHistory: value.statusHistory.map(event => history(event, id)) }
 }
 
-export async function createShipment(payload: CreateShipmentPayload, idempotencyKey: string, signal?: AbortSignal): Promise<ShipmentResponse> {
+export async function createShipment(payload: CreateShipmentPayload | { quoteId: string }, idempotencyKey: string, signal?: AbortSignal): Promise<ShipmentResponse> {
   const value = await apiClient<unknown>('/shipments', { method: 'POST', body: JSON.stringify(payload),
     headers: { 'Idempotency-Key': idempotencyKey }, signal, expectedStatus: 201 })
   const result = shipment(value)

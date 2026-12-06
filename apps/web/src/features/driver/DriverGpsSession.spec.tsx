@@ -3,8 +3,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
+import { getDriverAvailability, setDriverAvailability } from '../../api/endpoints/auto-dispatch'
+import { getShipmentDirections } from '../../api/endpoints/directions'
 import { sendLocation } from '../../api/endpoints/locations'
+import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
 import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail } from '../../types/shipment-api'
 import { AuthContext, type UserProfile } from '../auth/context'
 import { ProtectedRoute } from '../auth/ProtectedRoute'
@@ -13,7 +17,13 @@ import { DriverGpsSession } from './DriverGpsSession'
 import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 
+vi.mock('../../api/endpoints/directions', () => ({ getShipmentDirections: vi.fn() }))
+vi.mock('./DriverRouteMap', () => ({ default: () => <div data-testid="route-map" /> }))
 vi.mock('../../api/endpoints/locations', () => ({ sendLocation: vi.fn() }))
+vi.mock('../../api/endpoints/auto-dispatch', async original => ({ ...await original<object>(),
+  getDriverAvailability: vi.fn(), setDriverAvailability: vi.fn(),
+}))
+vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn(),
 }))
@@ -36,11 +46,12 @@ function setShipment(shipment: ShipmentDetail) {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  vi.mocked(getDriverTrustConfig).mockResolvedValue({ enabled: false })
   vi.useFakeTimers()
   vi.setSystemTime(new Date('2026-10-26T03:00:00Z'))
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
-  vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', '')
+  vi.mocked(getShipmentDirections).mockResolvedValue({ distanceMeters: 2500, durationSeconds: 300, points: [assigned.pickupLocation, assigned.dropoffLocation] })
   online = true
   queryPermission = vi.fn().mockResolvedValue({ state: 'granted' })
   locate = vi.fn()
@@ -56,6 +67,8 @@ beforeEach(() => {
   vi.mocked(deliverShipment).mockImplementation(async id => setShipment({ ...shipments.get(id)!, status: 'DELIVERED' }))
   vi.mocked(failShipment).mockImplementation(async id => setShipment({ ...shipments.get(id)!, status: 'DELIVERY_FAILED' }))
   vi.mocked(sendLocation).mockResolvedValue(accepted)
+  vi.mocked(getDriverAvailability).mockResolvedValue({ mode: 'PAUSED', sharingLocation: false })
+  vi.mocked(setDriverAvailability).mockImplementation(async (mode, sharingLocation) => ({ mode, sharingLocation }))
   node = document.createElement('div')
   document.body.append(node)
   root = createRoot(node)
@@ -76,8 +89,10 @@ async function render(path = '/driver', user: UserProfile | null = driver, token
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route path="/login" element={<p>Đăng nhập</p>} />
       <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverGpsSession /></ProtectedRoute>}>
-        <Route index element={<DriverPlaceholderPage />} />
-        <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+        <Route element={<DriverLayout />}>
+          <Route index element={<DriverPlaceholderPage />} />
+          <Route path="shipments/:id" element={<DriverShipmentDetailPage />} />
+        </Route>
       </Route>
     </Routes><Link to={'/driver/shipments/' + assigned.id}>Mở chi tiết</Link></MemoryRouter>
   </AuthContext.Provider></StrictMode>))
@@ -90,6 +105,8 @@ function button(label: string) {
 }
 
 async function click(label: string) { await act(async () => button(label).click()) }
+function gpsButton() { return node.querySelector<HTMLButtonElement>('header button[aria-label="Chia sẻ GPS"]')! }
+async function toggleGps() { await act(async () => gpsButton().click()) }
 async function tick(ms: number) { await act(async () => vi.advanceTimersByTimeAsync(ms)) }
 async function navigate(label: string) {
   await act(async () => [...node.querySelectorAll('a')].find(element => element.textContent?.includes(label))!.click())
@@ -109,15 +126,117 @@ async function finishWithFailure() {
 }
 
 describe('automatic Driver GPS across the shipment lifecycle', () => {
+  it('chooses dispatch modes independently of the GPS switch and renews only while ready', async () => {
+    await render()
+    const menu = node.querySelector('#driver-dispatch-menu')!
+    expect(gpsButton().nextElementSibling?.getAttribute('popovertarget')).toBe(menu.id)
+    expect(button('Tạm ngừng nhận').getAttribute('aria-pressed')).toBe('true')
+    await click('Hỏi trước khi nhận')
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('CONFIRM', false, expect.any(AbortSignal))
+    expect(locate).not.toHaveBeenCalled()
+    await toggleGps()
+    await position()
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('CONFIRM', true, expect.any(AbortSignal))
+    await click('Tự động nhận')
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('AUTO', true, expect.any(AbortSignal))
+    await tick(15_000)
+    expect(setDriverAvailability).toHaveBeenCalledTimes(4)
+    await click('Tạm ngừng nhận')
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('PAUSED', true, expect.any(AbortSignal))
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    await tick(15_000)
+    expect(setDriverAvailability).toHaveBeenCalledTimes(5)
+  })
+
+  it('reports GPS off with the saved mode even when an availability renewal is still pending', async () => {
+    vi.mocked(getDriverAvailability).mockResolvedValue({ mode: 'AUTO', sharingLocation: false })
+    await render()
+    await toggleGps()
+    await position()
+    let finishRenewal!: () => void
+    vi.mocked(setDriverAvailability).mockImplementationOnce(() => new Promise(resolve => {
+      finishRenewal = () => resolve({ mode: 'AUTO', sharingLocation: true })
+    }))
+    await tick(15_000)
+    await toggleGps()
+    expect(setDriverAvailability).toHaveBeenCalledTimes(2)
+    await act(async () => finishRenewal())
+    expect(setDriverAvailability).toHaveBeenLastCalledWith('AUTO', false, expect.any(AbortSignal))
+    expect(button('Tự động nhận').getAttribute('aria-pressed')).toBe('true')
+    await tick(15_000)
+    expect(setDriverAvailability).toHaveBeenCalledTimes(3)
+  })
+
+  it('reads back a mode change after a lost response before showing the saved choice', async () => {
+    await render()
+    vi.mocked(setDriverAvailability).mockRejectedValueOnce(new ApiError(0, 'REQUEST_TIMEOUT'))
+    vi.mocked(getDriverAvailability).mockResolvedValueOnce({ mode: 'CONFIRM', sharingLocation: false })
+    await click('Hỏi trước khi nhận')
+    expect(button('Hỏi trước khi nhận').getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelector('#driver-dispatch-menu [role="alert"]')).toBeNull()
+    expect(setDriverAvailability).toHaveBeenCalledTimes(1)
+  })
+
   it('does not acquire or request permissions with assigned orders only', async () => {
     await render()
+    const topbar = node.querySelector('header.driver-topbar')!
+    expect(topbar.querySelector('a.driver-wordmark img[alt="ParcelFlow"]')).not.toBeNull()
+    expect(topbar.querySelector('nav.driver-navigation')).not.toBeNull()
+    expect(topbar.contains(gpsButton())).toBe(true)
+    expect(node.querySelector('main .driver-gps')).toBeNull()
     expect(node.textContent).toContain('Chưa chia sẻ vị trí')
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
+    expect(gpsButton().disabled).toBe(false)
     expect(getShipments).toHaveBeenCalledWith({ status: 'PICKED_UP', limit: 100, cursor: undefined }, expect.any(AbortSignal))
     await navigate('Mở chi tiết')
+    expect(node.querySelector('main .driver-gps')).toBeNull()
     await tick(32_000)
     expect(locate).not.toHaveBeenCalled()
     expect(queryPermission).not.toHaveBeenCalled()
     expect(sendLocation).not.toHaveBeenCalled()
+  })
+
+  it('starts GPS from the toolbar and aborts sending when switched off on another route', async () => {
+    vi.mocked(sendLocation).mockImplementationOnce(() => new Promise(() => {}))
+    await render()
+    await toggleGps()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    expect(queryPermission).not.toHaveBeenCalled()
+    await position()
+    const signal = vi.mocked(sendLocation).mock.calls[0][1]!
+    await navigate('Mở chi tiết')
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    await tick(8000)
+    const late = locate.mock.calls.at(-1)![0]
+    await toggleGps()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
+    expect(signal.aborted).toBe(true)
+    await position(late)
+    await tick(16_000)
+    expect(locate).toHaveBeenCalledTimes(2)
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+    await toggleGps()
+    await position()
+    expect(vi.mocked(sendLocation).mock.calls[1][0].seq).toBe(2)
+  })
+
+  it('locks manual sharing during delivery and unlocks it once the order is finished', async () => {
+    await render('/driver/shipments/' + assigned.id)
+    await toggleGps()
+    await click('Đã lấy hàng')
+    await click('Xác nhận đã lấy hàng')
+    expect(gpsButton().disabled).toBe(true)
+    await toggleGps()
+    await position()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    expect(locate).toHaveBeenCalledTimes(1)
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+    await click('Giao thành công')
+    await click('Xác nhận giao thành công')
+    expect(gpsButton().disabled).toBe(false)
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
+    await toggleGps()
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
   })
 
   it('starts after confirmed pickup, immediately sends measured coordinates and continues across routes', async () => {
@@ -130,6 +249,8 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await click('Xác nhận đã lấy hàng')
     expect(locate).not.toHaveBeenCalled()
     await act(async () => confirm(setShipment(picked)))
+    expect(gpsButton().disabled).toBe(true)
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('true')
     expect(locate).toHaveBeenCalledTimes(1)
     expect(node.textContent).toContain('Đang lấy vị trí')
     await tick(9000)
@@ -138,7 +259,8 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(sendLocation).toHaveBeenCalledWith({ lat: 10.76, lng: 106.66, seq: 1,
       clientTimestamp: new Date().toISOString() }, expect.any(AbortSignal), 'driver-token')
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
-    await navigate('Về đơn được phân công')
+    await navigate('Về trang chủ')
+    expect(gpsButton().disabled).toBe(true)
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
     await tick(7000)
     expect(locate).toHaveBeenCalledTimes(2)
@@ -159,66 +281,96 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(sendLocation).toHaveBeenCalledTimes(1)
   })
 
-  it('embeds delivery directions on demand and continues sharing GPS while the route is open', async () => {
-    vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', 'maps-test-key')
+  it('gets pickup directions without starting GPS sharing and clears the route after pickup', async () => {
+    await render('/driver/shipments/' + assigned.id)
+    expect(locate).not.toHaveBeenCalled()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
+    await click('Chỉ đường đến điểm lấy')
+    expect(button('Chỉ đường đến điểm lấy').disabled).toBe(true)
+    await act(async () => locate.mock.calls[0][1]!({ code: 1 } as GeolocationPositionError))
+    expect(node.textContent).toContain('Hãy cho phép ParcelFlow dùng vị trí')
+    await click('Chỉ đường đến điểm lấy')
+    await position()
+    expect(node.querySelector('[data-testid=route-map]')).not.toBeNull()
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(assigned.id, { lat: 10.76, lng: 106.66 }, expect.any(AbortSignal))
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
+    expect(sendLocation).not.toHaveBeenCalled()
+    expect(pickupShipment).not.toHaveBeenCalled()
+    await click('Đã lấy hàng')
+    await click('Xác nhận đã lấy hàng')
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
+    expect(button('Xem đường đến điểm giao').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('reuses GPS from another delivery and keeps sharing while pickup directions are open', async () => {
+    setShipment(second)
+    await render('/driver/shipments/' + assigned.id)
+    await position()
+    await click('Chỉ đường đến điểm lấy')
+    expect(locate).toHaveBeenCalledTimes(1)
+    const frame = node.querySelector('[data-testid=route-map]')!
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(assigned.id, { lat: 10.76, lng: 106.66 }, expect.any(AbortSignal))
+    await tick(8000)
+    await position(undefined, 10.77)
+    expect(vi.mocked(sendLocation).mock.calls[1][0]).toMatchObject({ seq: 2, lat: 10.77 })
+    expect(gpsButton().disabled).toBe(true)
+    expect(node.querySelector('[data-testid=route-map]')).toBe(frame)
+    expect(getShipmentDirections).toHaveBeenCalledTimes(1)
+    expect(pickupShipment).not.toHaveBeenCalled()
+  })
+
+  it('loads delivery directions on demand and continues sharing GPS while the route is open', async () => {
     await render('/driver/shipments/' + assigned.id)
     expect(node.textContent).not.toContain('Xem đường đến điểm giao')
     await click('Đã lấy hàng')
     await click('Xác nhận đã lấy hàng')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     await click('Xem đường đến điểm giao')
     expect(node.textContent).toContain('Chưa có vị trí mới')
     expect(locate).toHaveBeenCalledTimes(1)
 
     await position()
     await click('Xem đường đến điểm giao')
-    const frame = node.querySelector('iframe')!
-    const url = new URL(frame.src)
-    expect(url.origin + url.pathname).toBe('https://www.google.com/maps/embed/v1/directions')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      key: 'maps-test-key',
-      language: 'vi',
-      origin: '10.76,106.66',
-      destination: `${picked.dropoffLocation.lat},${picked.dropoffLocation.lng}`,
-    })
-    expect(frame.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin')
+    const frame = node.querySelector('[data-testid=route-map]')!
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(picked.id, { lat: 10.76, lng: 106.66 }, expect.any(AbortSignal))
     expect(node.textContent).not.toContain('Chưa có vị trí mới')
     await tick(8000)
     await position(undefined, 10.77)
     expect(vi.mocked(sendLocation).mock.calls[1][0]).toMatchObject({ seq: 2, lat: 10.77 })
     expect(locate).toHaveBeenCalledTimes(2)
-    expect(node.querySelector('iframe')).toBe(frame)
-    expect(frame.src).toBe(url.href)
+    expect(node.querySelector('[data-testid=route-map]')).toBe(frame)
+    expect(getShipmentDirections).toHaveBeenCalledTimes(1)
 
     await click('Ẩn đường đến điểm giao')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     await click('Xem đường đến điểm giao')
-    expect(new URL(node.querySelector('iframe')!.src).searchParams.get('origin')).toBe('10.77,106.66')
+    expect(getShipmentDirections).toHaveBeenLastCalledWith(picked.id, { lat: 10.77, lng: 106.66 }, expect.any(AbortSignal))
     await click('Giao thành công')
     await click('Xác nhận giao thành công')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(node.textContent).not.toContain('Xem đường đến điểm giao')
     await tick(8000)
     expect(locate).toHaveBeenCalledTimes(2)
   })
 
   it('waits for a new position when the latest GPS sample is stale', async () => {
-    vi.stubEnv('VITE_GOOGLE_MAPS_EMBED_API_KEY', 'maps-test-key')
     setShipment(picked)
     await render('/driver/shipments/' + picked.id)
     await position()
     vi.setSystemTime(Date.now() + 31_000)
     await click('Xem đường đến điểm giao')
-    expect(node.querySelector('iframe')).toBeNull()
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(node.textContent).toContain('Chưa có vị trí mới')
   })
 
-  it('keeps sharing GPS when the map key is not configured', async () => {
+  it('keeps sharing GPS when the routing service is unavailable', async () => {
+    vi.mocked(getShipmentDirections).mockRejectedValue(new ApiError(503, 'ROUTE_UNAVAILABLE'))
     setShipment(picked)
     await render('/driver/shipments/' + picked.id)
     await position()
-    expect(node.textContent).not.toContain('Xem đường đến điểm giao')
-    expect(node.querySelector('iframe')).toBeNull()
+    await click('Xem đường đến điểm giao')
+    expect(node.textContent).toContain('Chưa tải được tuyến đường')
+    expect(node.querySelector('[data-testid=route-map]')).toBeNull()
     expect(sendLocation).toHaveBeenCalledTimes(1)
   })
 
@@ -229,26 +381,58 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     expect(locate).toHaveBeenCalledTimes(1)
     await position()
     await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'DELIVERED'
-      select.dispatchEvent(new Event('change', { bubbles: true }))
+      node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="pickup"]')!.click()
     })
     await tick(8000)
     await position()
     expect(sendLocation).toHaveBeenCalledTimes(2)
   })
 
-  it('waits for an explicit retry on reopen without permission and reports a browser denial', async () => {
+  it.each(['prompt', 'unavailable'])('starts geolocation directly on reopen when permission is %s', async state => {
+    setShipment(picked)
+    if (state === 'prompt') queryPermission.mockResolvedValue({ state })
+    else queryPermission.mockRejectedValue(new TypeError('Permission unavailable'))
+    await render()
+    expect(locate).toHaveBeenCalledTimes(1)
+    expect(node.querySelector('.driver-gps button')).toBeNull()
+    expect(sendLocation).not.toHaveBeenCalled()
+    await position()
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports an existing browser block and allows retry after permission is restored', async () => {
+    setShipment(picked)
+    queryPermission.mockResolvedValue({ state: 'denied' })
+    await render()
+    expect(node.textContent).toContain('Chưa được cấp quyền')
+    expect(locate).not.toHaveBeenCalled()
+    await tick(32_000)
+    expect(locate).not.toHaveBeenCalled()
+    expect(sendLocation).not.toHaveBeenCalled()
+    await click('Thử lại định vị')
+    await position()
+    expect(sendLocation).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a browser denial and shows only the retry for the current blocker', async () => {
     setShipment(picked)
     queryPermission.mockResolvedValue({ state: 'prompt' })
     await render()
-    expect(locate).not.toHaveBeenCalled()
-    await click('Thử lại định vị')
+    expect(locate).toHaveBeenCalledTimes(1)
     await act(async () => locate.mock.calls[0][1]!({ code: 1 } as GeolocationPositionError))
     expect(node.textContent).toContain('Chưa được cấp quyền')
-    await tick(16_000)
+    const orders = vi.mocked(getShipments)
+    orders.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await tick(30_000)
+    expect([...node.querySelectorAll('.driver-gps-feedback button')].map(button => button.textContent)).toEqual(['Thử lại định vị'])
+    await tick(30_000)
+    expect([...node.querySelectorAll('.driver-gps-feedback button')].map(button => button.textContent)).toEqual(['Thử lại kiểm tra đơn'])
     expect(locate).toHaveBeenCalledTimes(1)
     expect(sendLocation).not.toHaveBeenCalled()
+
+    orders.mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    queryPermission.mockResolvedValue({ state: 'denied' })
+    await click('Thử lại kiểm tra đơn')
     await click('Thử lại định vị')
     await position()
     expect(sendLocation).toHaveBeenCalledTimes(1)
@@ -318,13 +502,16 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await click('Giao thành công')
     await click('Xác nhận giao thành công')
     expect(node.textContent).toContain('Đang chia sẻ vị trí')
+    expect(gpsButton().disabled).toBe(true)
     expect(locate).toHaveBeenCalledTimes(1)
-    await navigate('Về đơn được phân công')
+    await navigate('Về trang chủ')
     await navigate('Tiếp tục giao')
     await tick(8000)
     const late = locate.mock.calls.at(-1)![0]
     await finishWithFailure()
     expect(node.textContent).toContain('Chưa chia sẻ vị trí')
+    expect(gpsButton().disabled).toBe(false)
+    expect(gpsButton().getAttribute('aria-pressed')).toBe('false')
     await position(late)
     await tick(16_000)
     expect(locate).toHaveBeenCalledTimes(2)
@@ -355,6 +542,7 @@ describe('automatic Driver GPS across the shipment lifecycle', () => {
     await tick(1)
     expect(signal?.aborted).toBe(true)
     expect(node.textContent).toContain('Đã tạm dừng chia sẻ vị trí vì chưa xác nhận được đơn đang giao.')
+    expect(gpsButton().disabled).toBe(true)
 
     await tick(24_000)
     expect(locate).toHaveBeenCalledTimes(8)

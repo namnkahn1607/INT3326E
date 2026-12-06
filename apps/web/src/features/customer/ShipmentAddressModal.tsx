@@ -17,11 +17,13 @@ export interface ShipmentAddressValue {
   divisions: AdministrativeSelection | null
 }
 
-export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
+export function ShipmentAddressModal({ kind, value, onSave, onClose, saving = false, saveError = null }: {
   kind: 'pickup' | 'dropoff'
   value: ShipmentAddressValue
   onSave: (value: ShipmentAddressValue) => void
   onClose: () => void
+  saving?: boolean
+  saveError?: string | null
 }) {
   const theme = useContext(CustomerThemeContext)
   const initial = { ...value, divisions: value.divisions ?? { province: HANOI_PROVINCE, district: null, ward: null } }
@@ -48,7 +50,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     document.body.style.overflow = 'hidden'
     return () => { element.close(); document.body.style.overflow = overflow; previous?.focus() }
   }, [kind])
-  useEffect(() => { if (error) summary.current?.focus() }, [error])
+  useEffect(() => { if (error || saveError) summary.current?.focus() }, [error, saveError])
   useEffect(() => () => regionRequest.current?.abort(), [])
   useEffect(() => {
     if (!changed) return
@@ -57,6 +59,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     return () => window.removeEventListener('beforeunload', warn)
   }, [changed])
   function close() {
+    if (saving) return
     if (changed && !window.confirm('Bạn chưa lưu thay đổi địa chỉ. Bỏ các thay đổi này?')) return
     onClose()
   }
@@ -83,9 +86,9 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
       regionRequest.current?.abort()
       const previous = selectedPoint.current
       selectedPoint.current = point
-      setDraft(current => ({ ...current, point, ...(previous && (previous.lat !== point.lat || previous.lng !== point.lng)
-        ? { divisions: { province: HANOI_PROVINCE, district: null, ward: null } } : {}) }))
-      setNeedsReview(false)
+      // Giữ thông tin đã gõ trong lúc chờ tra ngược; đổi điểm không xóa quận/phường.
+      setDraft(current => ({ ...current, point }))
+      setNeedsReview(!!previous && (previous.lat !== point.lat || previous.lng !== point.lng))
       return
     }
     if (selectedPoint.current && (selectedPoint.current.lat !== point.lat || selectedPoint.current.lng !== point.lng)) return
@@ -96,17 +99,23 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     try {
       const divisions = await resolveAdministrativeSelection(address.regions ?? address.area.split(','), controller.signal)
       if (controller.signal.aborted || selectedPoint.current.lat !== point.lat || selectedPoint.current.lng !== point.lng) return
-      setDraft(current => ({ ...current, point, street: address.street, area: administrativeAddress(divisions), divisions }))
+      if (!divisions.district || !divisions.ward) {
+        // Kết quả thiếu cấp hành chính không đủ căn cứ để ghi đè lựa chọn của người dùng.
+        setDraft(current => ({ ...current, point, street: current.street.trim() ? current.street : address.street }))
+        throw new AddressSearchError('Chưa xác định đủ quận/phường. Thông tin đã nhập được giữ lại; hãy kiểm tra rồi xác nhận điểm.')
+      }
+      setDraft(current => ({ ...current, point, street: address.street.trim() || current.street, area: administrativeAddress(divisions), divisions }))
       setNeedsReview(false)
-    } catch {
+      setError(null)
+    } catch (cause) {
       if (controller.signal.aborted) return
       setNeedsReview(true)
-      throw new AddressSearchError('Chưa tải được quận/phường tại điểm đã chọn.')
+      throw cause instanceof AddressSearchError ? cause : new AddressSearchError('Chưa tải được quận/phường tại điểm đã chọn.')
     }
   }
   function save(event: FormEvent) {
     event.preventDefault(); event.stopPropagation()
-    if (resolving) return
+    if (resolving || saving) return
     if (!draft.street.trim()) {
       setError('Nhập tên đường/tòa nhà và khu vực tại Hà Nội trước khi lưu.'); return
     }
@@ -121,7 +130,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
     onSave({ ...draft, street: draft.street.trim(), area: administrativeAddress(draft.divisions), details: draft.details.trim() })
   }
   const divisions = draft.divisions ?? { province: null, district: null, ward: null }
-  return createPortal(<div className="pf-dark" data-theme={theme}><dialog ref={dialog} className="shipment-address-dialog customer-api-page" aria-labelledby="address-modal-title"
+  return createPortal(<div className="pf-dark customer-dialog-surface" data-theme={theme}><dialog ref={dialog} className="shipment-address-dialog customer-api-page" aria-labelledby="address-modal-title"
     onCancel={event => { event.preventDefault(); close() }} onKeyDown={containFocus}>
     <form onSubmit={save} noValidate>
       <header className="shipment-address-dialog-header"><div><p className="customer-section-kicker">{kind === 'pickup' ? 'Bên gửi' : 'Bên nhận'}</p>
@@ -129,7 +138,8 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
         <button type="button" className="btn btn-outline shipment-dialog-close" aria-label="Đóng cửa sổ địa chỉ" onClick={close}>×</button>
       </header>
       <div className="shipment-address-dialog-body">
-        {error && <p id="address-modal-error" className="customer-error" role="alert" tabIndex={-1} ref={summary}>{error}</p>}
+        {(error || saveError) && <p id="address-modal-error" className="customer-error" role="alert" tabIndex={-1} ref={summary}>{error || saveError}</p>}
+        {needsReview && draft.point && <p className="customer-field-hint" role="status">Kiểm tra quận/phường và xác nhận điểm trên bản đồ trước khi lưu. Thông tin đã nhập vẫn được giữ lại.</p>}
         <section className="shipment-address-editor" aria-label="Thông tin địa chỉ">
           <div className="shipment-address-directory-note"><span>Hà Nội · Danh mục cũ trước 07/2025</span></div>
           <div className="shipment-area-grid">
@@ -156,7 +166,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose }: {
           needsReview={needsReview} onResolvingChange={resolvingChange} onSelect={selectMapPoint} />}
       <footer className="shipment-address-dialog-footer">
         <div><button type="button" className="btn btn-outline" onClick={close}>Hủy</button>
-          <button type="submit" className="btn btn-primary" disabled={resolving}>{resolving ? 'Đang lấy địa chỉ…' : 'Xong'}</button></div></footer>
+          <button type="submit" className="btn btn-primary" disabled={resolving || saving}>{saving ? 'Đang lưu…' : resolving ? 'Đang lấy địa chỉ…' : 'Xong'}</button></div></footer>
     </form>
   </dialog></div>, document.body)
 }
