@@ -836,3 +836,28 @@ mặc định, cần migration/quyền trước khi bật.
   bản gốc lẫn bản sửa. Chưa nghiệm thu trên Cloud hoặc thiết bị thật.
 - `npm run check` đạt local với 1.915 test và 137 ca cần môi trường riêng
   được bỏ qua. Tích hợp trực tiếp vào `develop1` theo yêu cầu.
+
+## Phục hồi REC01, manifest LT06 và ADR module GPS ngày 03/12/2026 (TV2)
+
+- **Kịch bản REC01 (NF06):** Đã tạo tài liệu quy trình local & Cloud tại [worker-recovery-rec01.md](../features/worker-recovery-rec01.md) và script mô phỏng local [rec01-backlog-drain.mjs](../../infra/pubsub/rec01-backlog-drain.mjs). Chạy local với 3.750 mẫu / 500 Driver đạt 3.750/3.750 committed (`missingEvents: 0`, `nf06LocalPass: true`).
+- **Manifest & đối chiếu LT06 (NF08):** Đã tạo manifest [lt06-manifest.json](../../infra/load/lt06-manifest.json), test tự động [lt06-reconcile.spec.ts](../../infra/load/lt06-reconcile.spec.ts) và hướng dẫn đối chiếu SQL [lt06-manifest-guide.md](../features/lt06-manifest-guide.md). Chạy `lt06-reconcile.spec.ts` đạt 1/1 (giữ đúng 4 dòng `location_history` first-write-wins, `current_locations` tiến đúng tới mẫu mới nhất `evt_lt06_04_new`).
+- **ADR module GPS:** Đã chốt các quyết định kiến trúc (API08 tách ghi `202`, Streaming Pull, transaction + ACK sau commit, phân loại lỗi DLQ vs NACK, gộp ETA01 và `ETA_SPEED_KMH`) tại [adr-gps-module.md](../features/adr-gps-module.md).
+- **Còn thiếu trên Cloud:** Chưa chạy REC01 thực tế (dừng `worker-service` 60 giây trên GCP) và chưa chạy LT06 trên Cloud SQL; cần phối hợp TV5 khi bật DB.
+
+### Cập nhật tích hợp ngày 06/12/2026
+
+Giữ nguyên công việc Driver/Customer trên develop1 và bổ sung phần TV2 từ
+develop: manifest LT06, phép kiểm đối chiếu, script diễn tập local, ADR GPS
+và hai biên bản Cloud ngày 04/12. Các mục “còn thiếu trên Cloud” ở báo cáo
+ngày 03/12 là trạng thái tại thời điểm viết; kết quả sau đó xem
+[REC01](../evidence/rec01-cloud-2026-12-04.md) và
+[LT06](../evidence/lt06-cloud-2026-12-04.md).
+
+REC01 Cloud đối chiếu 46 mẫu và xả backlog trong khoảng 4,84 giây từ lúc
+container khởi động. Con số 3.750 mẫu trong script local là diễn tập dùng
+Map trong bộ nhớ, không thay cho phép đo năng lực Worker/SQL trên Cloud.
+
+Kiểm tra bản tích hợp ngày 06/12: `npm run check` đạt local với Worker 202,
+e2e 2, API 865 và web 958 test (tổng 2.027); 137 ca cần môi trường riêng
+được bỏ qua. Lint, typecheck và build đạt. Bản ghép không thay code ứng
+dụng; chưa dùng kết quả local này thay cho nghiệm thu Cloud của bản phát hành.
