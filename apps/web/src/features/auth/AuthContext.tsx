@@ -19,7 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const version = useRef(0)
   const lastIdentity = useRef<string | null>(null)
   const driverSession = useRef<DriverSession | null>(null)
-  const pendingDriver = useRef<{ uid: string; promise: Promise<DriverSession> } | null>(null)
+  const pendingDriver = useRef<{ uid: string; promise: Promise<DriverSession | null> } | null>(null)
   const wantedDriver = useRef<string | null>(null)
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const lease = await pending.promise
               if (pendingDriver.current === pending) pendingDriver.current = null
               if (!active || version.current !== currentVersion) {
-                if (!active || wantedDriver.current !== profile.id) lease.dispose()
+                if (!active || wantedDriver.current !== profile.id) lease?.dispose()
                 return
               }
               driverSession.current = lease

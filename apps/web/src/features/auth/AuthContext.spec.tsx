@@ -103,6 +103,19 @@ describe('Firebase session integration', () => {
     expect(sdk.claimDriver).toHaveBeenCalledWith('uid', 'id-token')
   })
 
+  it('opens Driver UI after legacy login and attempts a claim again on token refresh', async () => {
+    sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
+    sdk.claimDriver.mockResolvedValueOnce(null)
+    await mount()
+    await act(async () => sdk.change!(user()))
+    expect(node.querySelector('p')?.textContent).toBe('DRIVER')
+    expect(driverSessionHeader('id-token')).toBeUndefined()
+
+    await act(async () => sdk.change!({ uid: 'uid', getIdToken: async () => 'new-token' }))
+    expect(sdk.claimDriver).toHaveBeenLastCalledWith('uid', 'new-token')
+    expect(sdk.claimDriver).toHaveBeenCalledTimes(2)
+    expect(node.querySelector('p')?.textContent).toBe('DRIVER')
+  })
   it('reports a temporary outage and waits to open Driver UI until a retry claims the session', async () => {
     sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
     sdk.claimDriver.mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))

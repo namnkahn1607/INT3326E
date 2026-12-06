@@ -57,12 +57,18 @@ Guard toàn cục kiểm sau Firebase/Roles, áp dụng cả GPS và các API Dr
 `auth/me` và ba thao tác quản lý phiên được miễn kiểm khóa nhưng vẫn xác thực.
 Không sửa xử lý GPS, avatar hay minh chứng của agent khác.
 
-Web chỉ mở UI Driver sau khi claim thành công, thêm `X-Driver-Session` theo đúng
-token/tài khoản. Heartbeat 30 giây, TTL máy chủ 120 giây; đăng xuất giải phóng có
-điều kiện, trình duyệt bị đóng/mất mạng chờ hết hạn. Không tự đẩy phiên đầu ra.
+Với API có endpoint phiên, web chỉ mở UI Driver sau khi claim thành công và thêm
+`X-Driver-Session` theo đúng token/tài khoản khi khóa được bật. Heartbeat 30 giây,
+TTL máy chủ 120 giây. Đăng xuất giải phóng phiên của tài xế. Nếu đóng trình
+duyệt hoặc mất mạng, phiên tự hết hạn.
 Web Locks ngăn tab nhân bản dùng lại sessionStorage. Trình duyệt không hỗ trợ
 Web Locks dùng credential mới mỗi lần tải trang, cần chờ TTL khi reload.
 Đây là khóa phiên ứng dụng, không thay cơ chế thu hồi/disabled của Firebase.
+
+Khi chạy web mới với API cũ, web chỉ tiếp tục sau khi `/auth/me` xác minh tài xế
+và POST `/auth/driver-session` trả `404 RESOURCE_NOT_FOUND`. Nếu CORS chặn header
+phiên, web kiểm lại endpoint với Bearer token. Lỗi mạng, 401, xung đột phiên và
+lỗi dịch vụ vẫn chặn đăng nhập. Web thử claim lại khi Firebase làm mới token.
 
 ### Triển khai (chưa thực hiện trên Cloud)
 
@@ -101,7 +107,7 @@ có quyền xem log và kiểm tra DB.
 Client Driver ngoài web (Postman, script hoặc công cụ tải) cũng phải claim phiên
 và gửi header khi bật flag. Các công cụ chỉ gửi Bearer chưa đủ; phối hợp cập nhật
 fixture trước khi chạy tải trên môi trường đã bật khóa phiên. Không ghi credential
-phiên vào Git. Web mới cần API có endpoint phiên trước khi triển khai.
+phiên vào Git. Triển khai API có endpoint phiên để bật khóa trên Cloud.
 
 ## Kết quả kiểm tra rộng — 04/12/2026
 
