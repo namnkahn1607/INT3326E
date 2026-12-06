@@ -1,0 +1,98 @@
+.shipment-create-page .shipment-page-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; }
+.shipment-page-heading p { margin: 0; font-size: 13px; color: var(--dashboard-muted); }
+.customer-layout--premium .shipment-create-page .page-header { margin-bottom: 20px; }
+.customer-api-page.shipment-create-page .shipment-create-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.shipment-form-main { min-width: 0; display: grid; gap: 18px; }
+.customer-layout--premium .customer-api-page.shipment-create-page .shipment-party-card.shipment-parties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; border: 0; padding: 0; background: transparent; box-shadow: none; }
+.customer-layout--premium .shipment-create-page .shipment-contact-card.form-section,
+.customer-layout--premium .shipment-create-page .shipment-extra-card { position: relative; min-width: 0; max-width: none; margin: 0; padding: 20px; border: 1px solid var(--dashboard-line); border-radius: 14px; background: var(--dashboard-surface); }
+.shipment-contact-card > legend { float: left; width: 100%; }
+.shipment-contact-card > legend::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--dashboard-text); }
+.shipment-contact-card[data-party=dropoff] > legend::before { background: var(--dashboard-brand, #7c3aed); }
+.customer-layout--premium .shipment-create-page .form-section legend { margin: 0 0 16px; padding: 0 0 14px; border-bottom: 1px solid var(--dashboard-line); font-size: 17px; font-weight: 650; line-height: 1.4; color: var(--dashboard-text); }
+.customer-layout--premium .shipment-create-page .shipment-contact-card .shipment-party-grid { display: grid; clear: both; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.customer-layout--premium .shipment-create-page .shipment-contact-card .shipment-recipient-fields { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; }
+.customer-layout--premium .shipment-create-page .shipment-contact-card .form-group { min-width: 0; }
+.customer-layout--premium .shipment-create-page .form-group label { font-size: 14px; font-weight: 500; }
+.shipment-create-page .shipment-address-field > .customer-field-hint { font-size: 12px; margin-top: 2px; }
+.customer-layout--premium .shipment-create-page .shipment-address-trigger { min-width: 0; background: var(--dashboard-raised); }
+.shipment-create-page .shipment-quick-fill--compact { border: 0; border-radius: 0; margin: 0; background: transparent; }
+.shipment-quick-fill--compact > summary { position: absolute; top: 15px; right: 16px; min-height: 36px; padding: 8px 4px; color: var(--dashboard-brand, #7c3aed); font-size: 13px; list-style: none; }
+.shipment-quick-fill--compact > summary::-webkit-details-marker { display: none; }
+.shipment-quick-fill--compact .shipment-quick-fill-body { clear: both; padding: 0 0 16px; }
+.customer-layout--premium .shipment-create-page .shipment-extra-card > .form-section { padding: 0; border: 0; }
+.shipment-create-page .shipment-extra-card .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 16px; }
+.shipment-package-row { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 24px; align-items: start; }
+.shipment-create-page .shipment-measurements { display: grid; grid-template-columns: max-content 110px; gap: 20px; grid-column: auto; }
+.shipment-create-page .shipment-measurements > .form-group > .customer-field-hint { display: none; }
+.shipment-create-page .shipment-extra-card textarea { display: block; box-sizing: border-box; width: 100%; min-height: 88px; resize: vertical; padding: 10px 12px; border: 1px solid var(--dashboard-control-line); border-radius: 8px; background: var(--dashboard-surface); color: var(--dashboard-text); font: inherit; font-size: 14px; line-height: 1.5; }
+.shipment-create-page .shipment-extra-card textarea[aria-invalid=true] { border-color: var(--ui-danger, #b91c1c); }
+.shipment-create-page .shipment-extra-card textarea:focus-visible { outline: 2px solid var(--dashboard-brand, #7c3aed); outline-offset: 2px; }
+.shipment-create-page .shipment-extra-card .customer-helper { margin: 12px 0 0; font-size: 12px; color: var(--dashboard-muted); }
+.customer-api-page.shipment-create-page .shipment-submit-panel { position: static; grid-column: auto; grid-row: auto; min-height: 0; padding: 20px; border: 1px solid var(--dashboard-line); border-radius: 14px; background: var(--dashboard-surface); }
+.shipment-create-page .shipment-submit-footer .form-actions { display: grid; gap: 10px; }
+.shipment-create-page .shipment-submit-footer .form-actions > :is(button, a) { width: 100%; justify-content: center; font-size: 14px; min-height: 44px; border-radius: 8px; }
+.shipment-create-page .shipment-submit-footer > .customer-helper { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--dashboard-muted); }
+.shipment-create-page .shipment-receipt-header { padding-bottom: 16px; border-bottom: 1px solid var(--dashboard-line); margin-bottom: 16px; }
+.shipment-create-page .shipment-receipt-header > span { border-radius: 4px; padding: 3px 8px; background: var(--dashboard-raised); white-space: nowrap; }
+.shipment-receipt-route { display: grid; gap: 8px; padding: 12px; margin-bottom: 18px; border: 1px solid var(--dashboard-line); border-radius: 9px; background: var(--dashboard-raised); }
+.shipment-receipt-route p { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: 13px; line-height: 1.5; color: var(--dashboard-muted); overflow-wrap: anywhere; }
+.shipment-receipt-route p::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--dashboard-text); flex-shrink: 0; }
+.shipment-receipt-route p + p::before { background: var(--dashboard-brand, #7c3aed); }
+.shipment-create-page .shipment-receipt dl > div { font-size: 14px; }
+@media (min-width: 1180px) {
+  .customer-api-page.shipment-create-page .shipment-create-workspace { grid-template-columns: minmax(0, 1fr) 330px; }
+  .customer-api-page.shipment-create-page .shipment-submit-panel { position: sticky; top: 120px; max-height: none; overflow: visible; }
+}
+@media (max-width: 850px) {
+  .customer-layout--premium .customer-api-page.shipment-create-page .shipment-party-card.shipment-parties { grid-template-columns: minmax(0, 1fr); }
+  .shipment-package-row { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+.shipment-create-page .shipment-page-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.customer-layout.customer-layout--premium.pf-dark[data-theme=light]:has(.shipment-create-page) { background: var(--dashboard-raised); }
+.customer-layout--premium .shipment-create-page .page-header { margin-bottom: 12px; }
+.shipment-form-main { gap: 14px; }
+.customer-layout--premium .shipment-create-page .shipment-contact-card.form-section,
+.customer-layout--premium .shipment-create-page .shipment-extra-card,
+.customer-api-page.shipment-create-page .shipment-submit-panel { padding: 16px; }
+.customer-layout--premium .shipment-create-page .form-section legend { margin-bottom: 12px; padding-bottom: 10px; font-size: 16px; }
+.customer-layout--premium .shipment-create-page .shipment-contact-card .shipment-party-grid { gap: 10px; }
+.shipment-create-page .shipment-extra-card .form-grid { gap: 14px; }
+.shipment-create-page .shipment-extra-card textarea { min-height: 60px; padding-block: 8px; }
+.shipment-create-page .shipment-extra-card .customer-helper { margin-top: 8px; }
+.shipment-create-page .shipment-receipt-header { margin-bottom: 10px; padding-bottom: 10px; }
+.shipment-create-page .shipment-receipt-route { gap: 4px; padding: 8px; margin-bottom: 10px; }
+.shipment-receipt-route span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.shipment-create-page .shipment-receipt dl { gap: 4px; }
+.shipment-create-page .shipment-receipt dl > div { font-size: 13px; line-height: 1.4; }
+.shipment-create-page .shipment-receipt .shipment-receipt-fees { margin-top: 10px; padding-top: 10px; }
+.shipment-create-page .shipment-receipt-total { margin-top: 10px; padding-top: 10px; }
+.shipment-create-page .shipment-receipt-total > strong { font-size: 23px; }
+.shipment-create-page .shipment-receipt-status { margin-top: 8px; font-size: 12px; line-height: 1.4; }
+.shipment-create-page .shipment-submit-footer .form-actions { margin-top: 12px; gap: 6px; }
+.shipment-create-page .shipment-submit-footer > .customer-helper { margin-top: 8px; font-size: 12px; }
+@media (min-width: 1180px) {
+  .pf-dark.customer-layout.dashboard-layout > .customer-main-content:has(.shipment-create-page) { padding-block: 12px; }
+  .customer-layout--premium .customer-api-page.shipment-create-page { padding-block: 0; }
+  .customer-layout.customer-layout--premium:has(.shipment-create-page) > .pf-home-footer { display: none; }
+  .customer-layout.customer-layout--premium:has(.shipment-create-page) .customer-top-nav-inner { min-height: 68px; padding-block: 8px; }
+  .customer-layout--premium .shipment-create-page .shipment-contact-card.form-section,
+  .customer-layout--premium .shipment-create-page .shipment-extra-card,
+  .customer-api-page.shipment-create-page .shipment-submit-panel { padding: 14px; }
+  .customer-layout--premium .shipment-create-page .page-header > .btn { min-height: 36px; font-size: 13px; padding-block: 6px; }
+  .customer-layout--premium .shipment-create-page .form-group input,
+  .customer-layout--premium .shipment-create-page .shipment-address-trigger { min-height: 40px; padding-block: 8px; font-size: 14px; }
+  .shipment-create-page .shipment-dimension-times, .shipment-create-page .shipment-dimension-unit { line-height: 40px; }
+  .shipment-create-page .shipment-submit-footer .form-actions > :is(button, a) { min-height: 40px; }
+}
+@media (max-width: 600px) {
+  .customer-layout--premium .shipment-create-page .shipment-contact-card.form-section,
+  .customer-layout--premium .shipment-create-page .shipment-extra-card,
+  .customer-api-page.shipment-create-page .shipment-submit-panel { padding: 16px; border-radius: 12px; }
+  .customer-layout--premium .shipment-create-page .shipment-contact-card .shipment-recipient-fields,
+  .shipment-create-page .shipment-extra-card .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .shipment-create-page .shipment-measurements { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .shipment-create-page .shipment-page-heading { display: block; }
+  .shipment-page-heading p { margin-top: 6px; }
+  .shipment-create-page .shipment-receipt dl > div { font-size: 13px; }
+}

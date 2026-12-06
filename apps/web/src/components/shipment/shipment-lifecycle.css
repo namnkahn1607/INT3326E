@@ -7,6 +7,12 @@
 .shipment-proof { margin-bottom: 24px; overflow-wrap: anywhere; }
 .shipment-history { padding: 0; list-style: none; }
 .shipment-history li { padding: 16px 0; border-top: 1px solid var(--ui-line, #e8e3ed); overflow-wrap: anywhere; }
+.shipment-history-disclosure { border: 1px solid var(--driver-line, var(--ui-line, #e8e3ed)); border-radius: 16px; padding: 16px 18px; background: var(--driver-surface, #fff); }
+.shipment-history-disclosure summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 15px; font-weight: 700; list-style: none; }
+.shipment-history-disclosure summary::-webkit-details-marker { display: none; }
+.shipment-history-count { font-size: 12px; font-weight: 650; color: var(--driver-muted, var(--ui-muted, #655a70)); padding: 3px 9px; border-radius: 999px; background: var(--driver-bg, #f4f4f6); }
+.shipment-history-disclosure .shipment-history,
+.shipment-history-disclosure .shipment-history-empty { margin-top: 14px; }
 .shipment-event-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .shipment-event-heading time, .shipment-history p, .shipment-history-empty { font-size: 14px; line-height: 1.6; color: var(--ui-muted, #655a70); }
 .shipment-history p { margin-top: 4px; }

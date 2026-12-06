@@ -1,5 +1,13 @@
 # @parcelflow/database
 
+## 009 — báo giá giao hàng (04/12/2026)
+
+`sql/009-shipment-pricing.sql` bổ sung `shipment_quotes`, `shipment_pricing` và
+`shipment_routing_budget`, không đổi dữ liệu đơn cũ. Chạy sau 001 bằng schema
+owner trước API bắt buộc báo giá. API role cần SELECT/INSERT/UPDATE trên quotes,
+SELECT/INSERT trên pricing, SELECT/UPDATE trên budget. Chi tiết cấu hình Google,
+giá chốt và nghiệm thu tại [bàn giao](../../docs/features/shipment-pricing.md).
+
 `sql/006-driver-auth-sessions.sql` bổ sung khóa phiên đăng nhập Driver. Chạy sau
 001 bằng schema owner; role SQL của API cần SELECT/INSERT/UPDATE/DELETE trên
 `driver_auth_sessions`. API mặc định bật `DRIVER_SINGLE_SESSION_ENABLED=true`;
@@ -17,6 +25,35 @@ SQL tạo bảng PostgreSQL cho API và Worker. Không có ORM, không có migra
 | `sql/004-customer-profile-settings.sql` | `customer_profile_settings` | Tên cửa hàng, ảnh đại diện riêng tư của Customer |
 | `sql/005-manual-dispatch-offers.sql` | Mở rộng `auto_dispatch_offers` cho đề nghị thủ công | Phản hồi 30 giây |
 | `sql/005-driver-avatars.sql` | `driver_avatars` | Ảnh đại diện riêng tư của Driver |
+| `sql/008-driver-trust.sql` | Phiên bản ảnh chờ duyệt, minh chứng đơn, báo cáo, khóa và bàn giao tài xế | Quy trình Driver trust; mặc định tắt |
+
+## 008 — Duyệt ảnh và minh chứng tài xế
+
+Áp dụng một lần sau 001, 002, `003-auto-dispatch.sql`,
+`005-manual-dispatch-offers.sql`, `005-driver-avatars.sql`. Không chạy lại
+các migration đã có. Số 008 được dành riêng để tránh trùng thay đổi của chat
+đang sửa Customer và quyền sở hữu phiên Driver.
+
+Tài khoản migration cần sở hữu `driver_avatars` để thêm khóa ngoại/cột.
+Tài khoản API cần `SELECT`, `INSERT`, `UPDATE` trên các bảng mới
+`driver_avatar_submissions`, `driver_avatar_submission_heads`,
+`driver_restrictions`, `shipment_driver_references`, `shipment_evidence`,
+`driver_reports`, `driver_report_actions`, `driver_access_actions`,
+`driver_handover_actions`; giữ các quyền hiện có trên `users`, `shipments`,
+`shipment_status_events`, `notifications`, `driver_avatars`,
+`driver_dispatch_availability` và `auto_dispatch_offers`. Không cần cấp quyền
+xóa ảnh hoặc đổi schema cho runtime.
+
+Khi bật một phiên Driver, runtime cũng cần migration 006 và quyền `DELETE`
+trên `driver_auth_sessions`: khóa/mở tài khoản thu hồi phiên trong cùng
+transaction để Driver có thể đăng nhập lại sau mở khóa, không giữ lease cũ.
+
+Migration không tự duyệt ảnh cũ, không sửa trạng thái đơn hoặc khóa tài khoản.
+Chỉ bật `DRIVER_TRUST_ENABLED=true` khi schema/quyền đã sẵn sàng. Driver cần
+gửi ảnh và được Admin duyệt trước khi nhận phân công mới. Ảnh bytea riêng tư,
+WebP có giới hạn; các lần phân công giữ tham chiếu phiên bản ảnh đã duyệt.
+Đã kiểm tra bằng Nest HTTP + PGlite local; chưa áp dụng Cloud.
+Xem [quy trình, triển khai và giới hạn](../../docs/features/driver-trust.md).
 
 ## 005 — Ảnh đại diện Driver
 

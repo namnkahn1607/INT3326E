@@ -4,6 +4,7 @@ import { Outlet } from 'react-router'
 import { ApiError } from '../../api/client'
 import { sendLocation } from '../../api/endpoints/locations'
 import { getShipments } from '../../api/endpoints/shipments'
+import { Icon } from '../../components/ui/Icon'
 import type { Coordinates, ShipmentResponse } from '../../types/shipment-api'
 import { useAuth } from '../auth/useAuth'
 import { GpsDeliveryQueue, INITIAL_GPS_DELIVERY } from './gps-delivery'
@@ -25,7 +26,7 @@ export interface DriverGpsOutlet {
   gpsLocked: boolean
   gpsChecking: boolean
   toggleGps: () => void
-  getDirectionsOrigin: (shipmentId: string) => Coordinates | null
+  getDirectionsOrigin: (shipmentId?: string) => Coordinates | null
 }
 
 export function DriverGpsSession() {
@@ -271,9 +272,9 @@ function DriverGps({ token }: { token: string | null }) {
     void refreshActive()
   }, [confirmActive, refreshActive, retryPosition, updateActive])
 
-  function getDirectionsOrigin(shipmentId: string): Coordinates | null {
+  function getDirectionsOrigin(shipmentId?: string): Coordinates | null {
     const sample = latestSample.current
-    if (!activeIds.current.has(shipmentId) || !samplingStarted.current || !sample ||
+    if ((shipmentId !== undefined && !activeIds.current.has(shipmentId)) || !samplingStarted.current || !sample ||
       !isGpsTimestampInWindow(Date.parse(sample.clientTimestamp), MAX_GPS_SAMPLE_AGE_MS)) return null
     return { lat: sample.lat, lng: sample.lng }
   }
@@ -298,17 +299,23 @@ function DriverGps({ token }: { token: string | null }) {
   const gpsFeedback = (
     <div className="driver-gps-feedback">
       <p id="driver-gps-status" className={showStatus ? 'driver-gps-message' : 'ui-visually-hidden'} role="status">{status}</p>
-      {lookupError && <div className="driver-gps-message">
-        <p role="alert">Chưa kiểm tra được đơn đang giao.</p>
+      {lookupError && <div className="driver-gps-message driver-gps-message--alert">
+        <div className="driver-gps-alert-body">
+          <Icon name="pin" className="driver-gps-alert-icon" />
+          <p role="alert">Chưa kiểm tra được đơn đang giao.</p>
+        </div>
         {(!hasActive || confirmationExpired) && <button type="button" className="btn btn-outline"
           onClick={() => void refreshActive()}>Thử lại kiểm tra đơn</button>}
       </div>}
-      {gpsEnabled && !confirmationExpired && positionError && <div className="driver-gps-message">
-        <p role="alert">{positionError}</p>
+      {gpsEnabled && !confirmationExpired && positionError && <div className="driver-gps-message driver-gps-message--alert">
+        <div className="driver-gps-alert-body">
+          <Icon name="pin" className="driver-gps-alert-icon" />
+          <p role="alert">{positionError}</p>
+        </div>
         <button type="button" className="btn btn-outline" onClick={retryPosition}>Thử lại định vị</button>
       </div>}
       {gpsEnabled && warning && !positionError && <p className="driver-gps-message" role="status">{warning}</p>}
-      {gpsEnabled && delivery.error && <p className="driver-gps-message" role="alert">{delivery.error}</p>}
+      {gpsEnabled && delivery.error && <p className="driver-gps-message driver-gps-message--alert" role="alert">{delivery.error}</p>}
     </div>
   )
   const gpsSharing = gpsEnabled && !!delivery.lastAccepted && !confirmationExpired && !positionError

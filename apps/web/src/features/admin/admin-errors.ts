@@ -2,6 +2,8 @@ import { ApiError } from '../../api/client'
 
 export function adminErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) return 'Không kết nối được máy chủ. Kiểm tra mạng và tải lại.'
+  if (error.code === 'DRIVER_AVATAR_NOT_APPROVED') return 'Tài xế cần có ảnh đại diện được quản trị viên duyệt trước khi nhận đơn.'
+  if (error.code === 'DRIVER_SUSPENDED') return 'Tài xế đang bị khóa tài khoản. Chọn tài xế khác để phân công.'
   if (error.code === 'USER_NOT_PROVISIONED') return 'Tài khoản chưa được liên kết hoặc chưa đúng quyền nghiệp vụ. Liên hệ quản trị viên.'
   if (error.status === 401) return 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.'
   if (error.status === 403) return 'Tài khoản không có quyền thực hiện thao tác Admin này.'

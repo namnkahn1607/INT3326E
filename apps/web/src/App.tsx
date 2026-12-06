@@ -28,6 +28,8 @@ import { AdminOverviewPage } from './features/admin/AdminOverviewPage'
 import { AdminShipmentsPage } from './features/admin/AdminShipmentsPage'
 const AdminShipmentDetailPage = lazy(() => import('./features/admin/AdminShipmentDetailPage').then(module => ({ default: module.AdminShipmentDetailPage })))
 const AdminLiveMapPage = lazy(() => import('./features/admin/AdminLiveMapPage').then(module => ({ default: module.AdminLiveMapPage })))
+const AdminDriverTrustPage = lazy(() => import('./features/driver-trust/AdminDriverTrustPage').then(module => ({ default: module.AdminDriverTrustPage })))
+const AdminDriverAccessPage = lazy(() => import('./features/driver-trust/AdminDriverAccessPage').then(module => ({ default: module.AdminDriverAccessPage })))
 
 // Feature Driver
 import { DriverPlaceholderPage } from './features/driver'
@@ -67,6 +69,8 @@ export default function App() {
         <Route path="assignment" element={<AdminAssignmentPage />} />
         <Route path="live-map" element={<Suspense fallback={<p role="status">Đang mở bản đồ…</p>}><AdminLiveMapPage /></Suspense>} />
         <Route path="drivers" element={<AdminDriversPage />} />
+        <Route path="driver-trust" element={<Suspense fallback={<p role="status">Đang mở danh sách duyệt ảnh…</p>}><AdminDriverTrustPage /></Suspense>} />
+        <Route path="drivers/:id/trust" element={<Suspense fallback={<p role="status">Đang mở hồ sơ tài xế…</p>}><AdminDriverAccessPage /></Suspense>} />
         <Route path="accounts" element={<AdminAccountsPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

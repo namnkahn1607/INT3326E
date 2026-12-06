@@ -100,3 +100,14 @@ Một app cho cả ba vai trò; route `/customer`, `/driver`, `/admin`. Polling 
 - Bảng hoặc cột mới: thêm file SQL đánh số tiếp trong `packages/database/sql/`, không sửa file đã chạy trên Cloud.
 - Sự kiện GPS: theo [hợp đồng GPS](docs/contracts/gps-event-contract.md) và kiểu trong `packages/types`.
 - Test chạm DB chạy trên PostgreSQL thật hoặc PGlite, đặt tên `*.postgres.spec.ts`.
+
+## Bản đồ và báo giá — bản local 04/12/2026
+
+Web dùng Leaflet + MapLibre với nền OpenFreeMap (dữ liệu OSM), chung cho ba vai trò.
+Nest gọi VIETMAP v4 cho địa chỉ và tuyến xe máy bằng Services key chỉ ở backend.
+Tuyến Driver kiểm quyền sở hữu đơn và chọn điểm lấy/giao từ SQL theo trạng thái.
+Báo giá vẫn chỉ lưu cước; Customer xác nhận mới tạo đơn và chốt cước bất biến
+trong một transaction. Tỷ lệ 20%/80% là phân bổ ghi nhận, chưa có thanh toán.
+Pipeline GPS không đổi. Chưa triển khai bản chuyển nhà cung cấp lên Cloud.
+[Thiết kế, cấu hình và rollout](docs/features/shipment-pricing.md) ·
+[Kiểm chứng bản đồ](docs/features/vietnam-maps.md).

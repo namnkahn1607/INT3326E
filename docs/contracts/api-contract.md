@@ -1,24 +1,54 @@
 # Hợp đồng API
 
+## Cập nhật bản đồ local — 04/12/2026
+
+VIETMAP v4 thay Google cho địa chỉ và tuyến xe máy; OpenFreeMap thay Maps JS/Embed.
+Search trả gợi ý có `reference`, có thể chưa có `point`; Place resolve tọa độ sau khi
+chọn. Giữ DTO geocoding và các kiểm tra Hà Nội. Bản giá mới dùng
+`VIETMAP_MOTORCYCLE`; bản giá Google đã lưu vẫn đọc được.
+
+`POST /v1/shipments/:id/directions`, chỉ DRIVER đã liên kết user nghiệp vụ và
+được gán đơn; body đúng `{lat, lng}` là điểm xuất phát. Điểm đến do server lấy từ
+SQL theo ASSIGNED/PICKED_UP. Trả `{distanceMeters,durationSeconds,points:[{lat,lng}]}`.
+Cache-Control: no-store. 400 dữ liệu sai, 401 chưa xác thực, 403 sai quyền/sở hữu,
+404 không có đơn, 409 trạng thái kết thúc, 429 hết lượt/đang giới hạn, 503 provider/DB.
+Dùng ngân sách SQL chung với báo giá; không nhận key/URL/điểm đến từ client.
+[Bàn giao local](../features/vietnam-maps.md). Các ghi chép Google phía dưới là lịch sử.
+
+
+## Báo giá và Google — nâng cấp 04/12/2026
+
+Customer gọi `POST /v1/shipments/quotes` với dữ liệu đơn, cân thực và kích thước;
+server tính cước từ Google Routes, trả báo giá 10 phút. Xác nhận bằng
+`POST /v1/shipments` body `{quoteId}` + Idempotency-Key. Mặc định bắt buộc báo giá;
+body cũ chỉ dùng khi cờ pricing tắt rõ ràng. Response đơn cũ giữ nguyên.
+`GET /v1/shipments/:id/pricing` trả cước chốt và chia 20%/80%, null cho đơn cũ;
+kiểm quyền Customer sở hữu/Admin/Driver hiện hành hoặc có đề nghị còn hạn.
+Không có thanh toán. Geocoding giữ endpoint/DTO nhưng chuyển provider sang Google;
+frontend gọi proxy có xác thực, không gọi provider trực tiếp.
+[Hợp đồng chi tiết và rollout](../features/shipment-pricing.md).
+
 Khóa phiên Driver bổ sung POST/PATCH/DELETE `/v1/auth/driver-session` và header
 `X-Driver-Session` trên API Driver khi bật `DRIVER_SINGLE_SESSION_ENABLED`.
 Hợp đồng máy đọc tại OpenAPI; migration 006 và kế hoạch rollout được ghi trong
 [bàn giao Customer/phiên](../features/customer-session-fixes.md). Chưa triển khai Cloud.
 
-## Ảnh đại diện Driver — bổ sung 04/12/2026
+## Hồ sơ và ảnh đại diện Driver — cập nhật 05/12/2026
 
-Hai endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
-Ảnh thuộc tài xế của phiên hiện tại. Cả hai từ chối query thừa và trả ảnh
-với `Cache-Control: no-store` cùng `X-Content-Type-Options: nosniff`.
+Các endpoint dưới base `/v1` yêu cầu Firebase, role DRIVER và BusinessUserGuard.
+Dữ liệu thuộc tài xế của phiên hiện tại, từ chối query thừa và trả với
+`Cache-Control: no-store`.
 
 | Method/path | Request | Response |
 | --- | --- | --- |
+| `GET /drivers/me` | Không query | 200 `{id,fullName,email,phone,createdAt}` |
 | `GET /drivers/me/avatar` | Không query | 200 binary `image/webp`; 404 khi chưa có ảnh |
 | `PUT /drivers/me/avatar` | Multipart duy nhất field `file` | 200 binary `image/webp` đã lưu |
 
-Nhận JPG, PNG hoặc WebP đến 2 MiB và chuẩn hóa về WebP 256×256, bỏ metadata.
+`GET /drivers/me` đọc hồ sơ nghiệp vụ từ bảng `users` (tên và số điện thoại chỉ đọc); trả 404 nếu chưa có bản ghi tài xế.
+Hai endpoint ảnh trả thêm `X-Content-Type-Options: nosniff`, nhận JPG, PNG hoặc WebP đến 2 MiB và chuẩn hóa về WebP 256×256, bỏ metadata.
 Lỗi nội dung trả 400, vượt dung lượng 413, MIME không hỗ trợ 415.
-API cần SQL `005-driver-avatars.sql`. [OpenAPI](../openapi.json).
+API ảnh cần SQL `005-driver-avatars.sql`. [OpenAPI](../openapi.json).
 
 ## Hồ sơ và ảnh đại diện Customer — bổ sung 04/12/2026
 
@@ -149,14 +179,20 @@ bên dưới giữ kết quả tại thời điểm bàn giao trước đó.
 
 `POST /v1/shipments/search` dành cho DRIVER và chỉ đọc đơn được phân công.
 Gửi `{ "search": "..." }` trong body để giữ tên và địa chỉ ngoài URL. Từ khóa
-có 1–255 ký tự sau khi bỏ khoảng trắng hai đầu. API so khớp mã vận đơn đầy đủ
-hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận, bỏ qua dấu
+có 1–255 ký tự sau khi bỏ khoảng trắng hai đầu. API so khớp một phần mã vận đơn,
+địa chỉ lấy, địa chỉ giao hoặc tên người nhận, bỏ qua dấu
 tiếng Việt và hoa thường. Dùng `status`, `trackingNumber`, `limit` và `cursor`
 với cấu trúc phân trang của `GET /v1/shipments`. Cursor của yêu cầu POST chỉ
 dùng lại với cùng tài xế, bộ lọc và từ khóa đã chuẩn hóa. Tham số hoặc body sai
 trả `400`, role khác trả `403`.
 
 ## Tích hợp mã hóa địa lý VIETMAP — 2026-10-25
+
+Phần dưới là quyết định lịch sử, được thay thế trên nhánh nâng cấp 04/12/2026
+bởi Google Geocoding qua proxy có xác thực và Maps JavaScript. Các endpoint/DTO
+`/geocoding` vẫn giữ; search nay trả tọa độ đã resolve để tránh gọi thêm place.
+Key server dùng `GOOGLE_MAPS_SERVER_API_KEY`, không còn key VietMap ở frontend.
+Xem [bản chuyển đổi Google](../features/shipment-pricing.md).
 
 Phương án thay Photon đã được người dùng duyệt. Bản demo frontend đang dùng gọi VIETMAP
 Autocomplete/Place/Reverse v4 trực tiếp, không qua proxy mã hóa địa lý của ParcelFlow.
@@ -326,9 +362,30 @@ ADMIN `/v1/admin/auto-dispatch` và DRIVER `/v1/driver/dispatch-availability` gi
 | `POST /v1/shipments/:id/assignment-offers` | Admin gửi `{ "driverId": "usr_…" }`. HTTP 200 trả `offerId`, `shipmentId`, `driverId`, `trackingNumber`, `expiresAt`. Lặp cùng tài xế khi còn chờ trả đề nghị đang có, giữ nguyên hạn. |
 | `GET /v1/shipments/:id/assignment-offers` | Admin đối chiếu xác nhận gửi với `{offer: ...}`. `offer` bằng `null` khi không có đề nghị thủ công còn hiệu lực. |
 | `GET /v1/driver/dispatch-availability/offers?view=pending\|history` | Driver đọc tối đa 20 lượt của mình. Bộ lọc tùy chọn `cursor` (UUID `nextCursor`) và `trackingNumber` (mã đầy đủ). Mỗi lượt có `offerId`, `shipmentId`, `trackingNumber`, `status`, `expiresAt`, `serverNow`, `resolvedAt`, `pickupAddress`, `dropoffAddress`. Địa chỉ chỉ có trong lượt đang chờ. |
+| `POST /v1/driver/dispatch-availability/offers/search?view=pending\|history` | Driver gửi `{ "search": "..." }` (1–255 ký tự) trong body để tìm theo một phần mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận (không phân biệt dấu và hoa thường); hỗ trợ `cursor` và trả cùng cấu trúc `DriverDispatchOfferPage`. |
 | `POST /v1/driver/dispatch-availability/offers/:offerId/response` | Driver gửi `{"accept":true}` hoặc `{"accept":false}`. Cùng quyết định có thể lặp an toàn. Lượt hết hạn, bị thay thế hoặc không còn hợp lệ trả 409, lượt của tài xế khác trả 404. |
 
 `GET /v1/shipments?driverView=active\|history` dành cho Driver. `active` gồm
 `ASSIGNED` và `PICKED_UP`, `history` gồm `DELIVERED` và `DELIVERY_FAILED`.
 Cursor gắn với lựa chọn này. API04 `POST /shipments/:id/assign` giữ hợp đồng
 phân công trực tiếp cho các tích hợp cũ. Cổng Admin dùng endpoint đề nghị mới.
+
+`GET /v1/shipments/history-summary` chỉ dành cho DRIVER đã liên kết với người
+dùng nghiệp vụ. Trả `{ "delivered": 24, "failed": 3 }` theo trạng thái
+`DELIVERED` và `DELIVERY_FAILED` của đơn đang thuộc tài xế xác thực. Đếm toàn
+bộ lịch sử, không gồm lượt đề nghị phân công. Endpoint không nhận tham số
+truy vấn và trả `Cache-Control: no-store`. Lịch sử rỗng trả hai số 0.
+
+## Bổ sung Driver trust — 04/12/2026 (local)
+
+Hợp đồng [Driver trust OpenAPI](driver-trust.openapi.json) được nối vào
+`docs/openapi.json`: duyệt avatar, ảnh minh chứng riêng tư theo lần phân công,
+báo cáo Customer, Admin xác minh/khóa/mở và bàn giao đơn. Mặc định tắt bằng
+`DRIVER_TRUST_ENABLED=false`; [hướng dẫn](../features/driver-trust.md) ghi thứ
+tự migration, quyền và giới hạn nghiệm thu. Khi bật, pickup cần hai ảnh,
+deliver cần ảnh giao; body các API pickup/deliver hiện tại giữ nguyên. Backend
+tìm ảnh đã tải theo đơn/lần phân công trong cùng transaction, không nhận URL
+ảnh hoặc Driver ID từ client để quyết định quyền. PUT avatar trực tiếp cũ trả
+409 `AVATAR_REVIEW_REQUIRED`; dùng API gửi duyệt. Driver bị khóa nhận 401 khi
+Firebase/phiên ứng dụng đã bị thu hồi, hoặc 423 `DRIVER_SUSPENDED` khi guard
+SQL chặn request đã xác thực. Khóa/mở thu hồi lease ứng dụng nếu bật một phiên.

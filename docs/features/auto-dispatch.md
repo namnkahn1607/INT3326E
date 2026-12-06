@@ -90,6 +90,9 @@ POST  /v1/driver/dispatch-availability/offers/:offerId/response
 - Nút **Chế độ nhận đơn** nằm cạnh GPS trên cổng Driver. Menu đọc và lưu
   lựa chọn trên server. Khi API GPS đã nhận mẫu, client cập nhật chia sẻ và
   gia hạn mỗi 15 giây cho AUTO/CONFIRM. Tắt GPS giữ nguyên chế độ đã chọn.
+- Driver chọn **Tự động**, **Xác nhận** hoặc **Tạm dừng** trong
+  **Cài đặt → Chế độ nhận đơn**. Nút chia sẻ GPS dùng được cả khi chưa có đơn. Cổng
+  duy trì lease khi tài xế chuyển mục nếu đang bật GPS và tham gia điều phối.
 - CONFIRM cần đọc đề nghị, hiển thị expiresAt từ server, gọi response theo lựa
   chọn. 409 thì đọc lại; không tự nhận/đổi tài xế. Driver khác đoán ID nhận 404.
 - Runtime tắt không bật policy/chạy/nhận đề nghị được; vẫn có thể từ chối.

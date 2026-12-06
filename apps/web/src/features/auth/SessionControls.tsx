@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { Icon } from '../../components/ui/Icon'
 import { useAuth } from './useAuth'
 
-export function SessionControls({ showName = true }: { showName?: boolean }) {
+export function SessionControls({ showName = true, showIcon = false }: { showName?: boolean; showIcon?: boolean }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [error, setError] = useState(false)
@@ -18,7 +19,7 @@ export function SessionControls({ showName = true }: { showName?: boolean }) {
       try { await logout(); navigate('/login', { replace: true }) }
       catch { setError(true) }
       finally { sending.current = false; setBusy(false) }
-    }}>{label}</button>
+    }}>{showIcon && <Icon name="logout" />}{label}</button>
     {error && <span role="alert">Không đăng xuất được. Hãy thử lại.</span>}
   </div>
 }

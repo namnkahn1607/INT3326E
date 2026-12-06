@@ -14,7 +14,7 @@
   "tags": [
     {
       "name": "Geocoding",
-      "description": "Server-side VIETMAP address lookup for Hanoi in the legacy administrative format."
+      "description": "Authenticated server-side Google Geocoding for Hanoi; provider key never enters frontend."
     },
     {
       "name": "Shipments",
@@ -50,6 +50,93 @@
     }
   ],
   "paths": {
+    "/driver-trust/config": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1driver-trust~1config"
+    },
+    "/drivers/me/avatar-review": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1drivers~1me~1avatar-review"
+    },
+    "/drivers/me/avatar-submissions": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1drivers~1me~1avatar-submissions"
+    },
+    "/driver-trust/avatars/{id}/content": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1driver-trust~1avatars~1{id}~1content"
+    },
+    "/shipments/{shipmentId}/evidence": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1evidence"
+    },
+    "/shipments/{shipmentId}/evidence/{id}/content": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1evidence~1{id}~1content"
+    },
+    "/shipments/{shipmentId}/evidence/{kind}": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1evidence~1{kind}"
+    },
+    "/shipments/{shipmentId}/handover-receipt": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1handover-receipt"
+    },
+    "/shipments/{shipmentId}/driver-reports": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1shipments~1{shipmentId}~1driver-reports"
+    },
+    "/admin/driver-trust/avatar-submissions": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1avatar-submissions"
+    },
+    "/admin/driver-trust/avatar-submissions/{id}/review": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1avatar-submissions~1{id}~1review"
+    },
+    "/admin/driver-trust/reports": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1reports"
+    },
+    "/admin/driver-trust/reports/{id}": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1reports~1{id}"
+    },
+    "/admin/driver-trust/eligible-drivers": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1eligible-drivers"
+    },
+    "/admin/driver-trust/drivers/{id}": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}"
+    },
+    "/admin/driver-trust/drivers/{id}/avatar-review": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1avatar-review"
+    },
+    "/admin/driver-trust/drivers/{id}/access": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1access"
+    },
+    "/admin/driver-trust/drivers/{id}/access-sync": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1access-sync"
+    },
+    "/admin/driver-trust/drivers/{id}/handovers": {
+      "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1handovers"
+    },
+
+    "/drivers/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Read the signed-in Driver's profile",
+        "operationId": "getDriverProfile",
+        "security": [{ "BearerAuth": [] }],
+        "description": "DRIVER only. Returns read-only business profile fields for the authenticated driver. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Driver profile",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string", "example": "no-store" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DriverProfile" }
+              }
+            }
+          },
+          "400": { "description": "Unexpected query parameters" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "DRIVER role required" },
+          "404": { "description": "Driver record absent" },
+          "409": { "description": "Business linkage required" },
+          "503": { "description": "Database unavailable" }
+        }
+      }
+    },
+
     "/drivers/me/avatar": {
       "get": {
         "tags": ["Auth"],
@@ -1196,6 +1283,73 @@
         ]
       }
     },
+    "/driver/dispatch-availability/offers/search": {
+      "post": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Search own pending or closed offers",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Matches a substring of tracking code, pickup address, delivery address, or recipient name (case- and Vietnamese-accent-insensitive).",
+        "operationId": "searchDriverOffers",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/0" },
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/1" },
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/2" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["search"],
+                "additionalProperties": false,
+                "properties": {
+                  "search": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "Từ khóa sau khi bỏ khoảng trắng hai đầu."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverDispatchOfferPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED"
+          },
+          "503": {
+            "description": "Dependency unavailable"
+          }
+        }
+      }
+    },
     "/driver/dispatch-availability/offers/{offerId}/response": {
       "post": {
         "tags": [
@@ -1376,8 +1530,8 @@
         "tags": [
           "Geocoding"
         ],
-        "summary": "VIETMAP search (Hanoi, legacy administrative format)",
-        "description": "Authenticated read-only lookup through ParcelFlow; POST keeps public address/coordinates out of request URLs. Reject unknown body/query fields. No database linkage or writes. Provider key never leaves the server. Missing key, provider errors/quota or timeout -> 503 GEOCODING_UNAVAILABLE. Per instance: 30 requests/account/minute, 300 total/minute, four concurrent upstream calls; excess -> 429. Cache five minutes. Not deployed automatically.",
+        "summary": "Google Geocoding search (Hanoi, normalized administrative labels)",
+        "description": "Authenticated VIETMAP v4 proxy. Server-only API key. Hanoi addresses in the existing three-level format. Search suggestions may require /geocoding/place to resolve coordinates. Cache-Control: no-store; rate-limited.",
         "operationId": "geocodingSearch",
         "security": [
           {
@@ -1407,7 +1561,7 @@
         },
         "responses": {
           "200": {
-            "description": "Mapped result; search returns references, place resolves only the selected reference; reverse may return result:null. Cache-Control:no-store.",
+            "description": "Normalized Google result, including resolved coordinates; reverse may return result:null. Cache-Control:no-store.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1440,8 +1594,8 @@
         "tags": [
           "Geocoding"
         ],
-        "summary": "VIETMAP reverse (Hanoi, legacy administrative format)",
-        "description": "Authenticated read-only lookup through ParcelFlow; POST keeps public address/coordinates out of request URLs. Reject unknown body/query fields. No database linkage or writes. Provider key never leaves the server. Missing key, provider errors/quota or timeout -> 503 GEOCODING_UNAVAILABLE. Per instance: 30 requests/account/minute, 300 total/minute, four concurrent upstream calls; excess -> 429. Cache five minutes. Not deployed automatically.",
+        "summary": "Google Geocoding reverse (Hanoi, normalized administrative labels)",
+        "description": "Authenticated VIETMAP v4 proxy. Server-only API key. Hanoi addresses in the existing three-level format. Search suggestions may require /geocoding/place to resolve coordinates. Cache-Control: no-store; rate-limited.",
         "operationId": "geocodingReverse",
         "security": [
           {
@@ -1477,7 +1631,7 @@
         },
         "responses": {
           "200": {
-            "description": "Mapped result; search returns references, place resolves only the selected reference; reverse may return result:null. Cache-Control:no-store.",
+            "description": "Normalized Google result, including resolved coordinates; reverse may return result:null. Cache-Control:no-store.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1561,8 +1715,8 @@
         "tags": [
           "Geocoding"
         ],
-        "summary": "VIETMAP place (Hanoi, legacy administrative format)",
-        "description": "Authenticated read-only lookup through ParcelFlow; POST keeps public address/coordinates out of request URLs. Reject unknown body/query fields. No database linkage or writes. Provider key never leaves the server. Missing key, provider errors/quota or timeout -> 503 GEOCODING_UNAVAILABLE. Per instance: 30 requests/account/minute, 300 total/minute, four concurrent upstream calls; excess -> 429. Cache five minutes. Not deployed automatically.",
+        "summary": "Google Geocoding place (Hanoi, normalized administrative labels)",
+        "description": "Authenticated VIETMAP v4 proxy. Server-only API key. Hanoi addresses in the existing three-level format. Search suggestions may require /geocoding/place to resolve coordinates. Cache-Control: no-store; rate-limited.",
         "operationId": "geocodingPlace",
         "security": [
           {
@@ -1592,7 +1746,7 @@
         },
         "responses": {
           "200": {
-            "description": "Mapped result; search returns references, place resolves only the selected reference; reverse may return result:null. Cache-Control:no-store.",
+            "description": "Normalized Google result, including resolved coordinates; reverse may return result:null. Cache-Control:no-store.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1666,8 +1820,8 @@
         "tags": [
           "Shipments"
         ],
-        "summary": "Create a new shipment (Customer only)",
-        "description": "PF SPEC 01 v1.3 API01. CUSTOMER + provisioned usr_ULID required. Reject unknown body/query fields. One transaction commits CREATED shipment, history, notification and 201 snapshot. Idempotency-Key UUID v4 scoped by business actor/CREATE_SHIPMENT/key; stable normalized hash. Same key/hash replays original201 body before dynamic deadline validation, even after state/deadline changes; different payload409. Default window24h, SHIPMENT_IDEMPOTENCY_TTL_SECONDS integer1..31536000 (default86400); expired keys may create a new shipment. Text trim; optional missing/null→null; timestamps valid ISO timezone normalized UTC milliseconds by truncation. No automatic DB migration or cloud acceptance.",
+        "summary": "Confirm a Customer shipping quote and create one shipment",
+        "description": "PF SPEC 01 v1.3 API01. CUSTOMER + provisioned usr_ULID required. Reject unknown body/query fields. One transaction commits CREATED shipment, history, notification and 201 snapshot. Idempotency-Key UUID v4 scoped by business actor/CREATE_SHIPMENT/key; stable normalized hash. Same key/hash replays original201 body before dynamic deadline validation, even after state/deadline changes; different payload409. Default window24h, SHIPMENT_IDEMPOTENCY_TTL_SECONDS integer1..31536000 (default86400); expired keys may create a new shipment. Text trim; optional missing/null→null; timestamps valid ISO timezone normalized UTC milliseconds by truncation. No automatic DB migration or cloud acceptance. Pricing extension: default SHIPMENT_PRICING_ENABLED=true requires quoteId. Quote ownership, expiry and one-time use enforced. Price/order/history/notification commit atomically. Hash for confirmation is quoteId. Successful idempotent replay precedes quote expiry validation.",
         "operationId": "createShipment",
         "parameters": [
           {
@@ -1679,7 +1833,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateShipmentRequest"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ConfirmShipmentQuoteRequest"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CreateShipmentRequest"
+                  }
+                ],
+                "description": "Default: quoteId only. Legacy CreateShipmentRequest accepted only with explicit SHIPMENT_PRICING_ENABLED=false."
               }
             }
           }
@@ -1723,7 +1885,7 @@
           }
         ],
         "x-implementation-status": "implemented-test-branch",
-        "x-acceptance": "Local tests only; see specs/002-create-shipment/acceptance.md. Shared migration/cloud/Firebase E2E require separate review."
+        "x-acceptance": "Local HTTP/PGlite and UI integration; Cloud deployment and Google credentials pending."
       },
       "get": {
         "tags": [
@@ -1851,7 +2013,7 @@
       "post": {
         "tags": ["Shipments"],
         "summary": "Tìm đơn được phân công cho tài xế",
-        "description": "Chỉ DRIVER. So khớp mã vận đơn đầy đủ hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
+        "description": "Chỉ DRIVER. So khớp một phần mã vận đơn, địa chỉ lấy, địa chỉ giao hoặc tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
         "operationId": "searchDriverShipments",
         "parameters": [
           { "$ref": "#/paths/~1shipments/get/parameters/0" },
@@ -1881,6 +2043,40 @@
         },
         "responses": {
           "200": { "$ref": "#/paths/~1shipments/get/responses/200" },
+          "400": { "$ref": "#/components/responses/400BadRequest" },
+          "401": { "$ref": "#/components/responses/401Unauthorized" },
+          "403": { "$ref": "#/components/responses/403Forbidden" },
+          "409": { "$ref": "#/components/responses/409Conflict" },
+          "429": { "$ref": "#/components/responses/429TooManyRequests" },
+          "503": { "$ref": "#/components/responses/503ServiceUnavailable" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-implementation-status": "implemented-local"
+      }
+    },
+    "/shipments/history-summary": {
+      "get": {
+        "tags": ["Shipments"],
+        "summary": "Đếm đơn đã kết thúc của tài xế",
+        "description": "Chỉ DRIVER. Đếm đơn đang thuộc tài xế đã xác thực theo trạng thái giao thành công và giao thất bại trên toàn bộ lịch sử. Không nhận tham số truy vấn.",
+        "operationId": "getDriverHistorySummary",
+        "responses": {
+          "200": {
+            "description": "Tổng số đơn giao thành công và giao thất bại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["delivered", "failed"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivered": { "type": "integer", "minimum": 0 },
+                    "failed": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/400BadRequest" },
           "401": { "$ref": "#/components/responses/401Unauthorized" },
           "403": { "$ref": "#/components/responses/403Forbidden" },
@@ -3085,6 +3281,186 @@
           }
         }
       }
+    },
+    "/shipments/quotes": {
+      "post": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "quoteShipment",
+        "summary": "Quote the actual road fare (Customer only)",
+        "description": "No order, notifications or dispatch before confirmation. Reuses a matching live unconsumed quote. Google Routes distanceMeters only; no straight-line fallback. SQL shared budget: one attempt/second, monthly default 8000 DRIVE or 800 TWO_WHEELER, UTC. Missing key or route -> 503; exhausted budget -> 429. No query. Cache-Control:no-store.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShipmentQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quote with immutable fare, ten-minute expiry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/409Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/429TooManyRequests"
+          },
+          "503": {
+            "$ref": "#/components/responses/503ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/shipments/{id}/directions": {
+      "post": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "getShipmentDirections",
+        "summary": "Tuyến xe máy đến điểm lấy/giao của đơn được gán",
+        "description": "DRIVER only, business-user ownership checked before cache/provider. Body contains origin only. Server chooses pickup for ASSIGNED, dropoff for PICKED_UP; rejects completed orders. Shares SQL routing budget with pricing; five-minute per-instance cache. Cache-Control: no-store.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Coordinates"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "VIETMAP motorcycle road route; time in seconds and points in lat/lng format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentDirections"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/409Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/503ServiceUnavailable"
+          },
+          "404": {
+            "description": "Order not found"
+          },
+          "429": {
+            "description": "Shared routing budget exhausted or request too soon"
+          }
+        }
+      }
+    },
+    "/shipments/{id}/pricing": {
+      "get": {
+        "tags": [
+          "Shipments"
+        ],
+        "operationId": "getShipmentPricing",
+        "summary": "Read the confirmed shipping fare",
+        "description": "Owner Customer, Admin, current Driver or Driver with a live pending assignment offer. No query. Legacy order has price:null/confirmedAt:null. Cache-Control:no-store. No payment side effects.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^sh_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stored quote-time fare or explicit legacy absence",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentPricingResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/401Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/403Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/409Conflict"
+          },
+          "503": {
+            "$ref": "#/components/responses/503ServiceUnavailable"
+          },
+          "404": {
+            "description": "Order not found"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3248,6 +3624,18 @@
       }
     },
     "schemas": {
+      "DriverProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "fullName", "email", "phone", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "CustomerSettings": {
         "type": "object",
         "additionalProperties": false,
@@ -4116,7 +4504,7 @@
           "lat",
           "lng"
         ],
-        "description": "Geographic coordinates. Geocoding is delegated entirely to the client.",
+        "description": "Geographic coordinates selected by the user on Google Maps or resolved through the authenticated Google Geocoding proxy.",
         "properties": {
           "lat": {
             "type": "number",
@@ -5287,6 +5675,364 @@
             "$ref": "#/components/schemas/DirectoryPagination"
           }
         }
+      },
+      "ShipmentDimensions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "length",
+          "width",
+          "height"
+        ],
+        "properties": {
+          "length": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000
+          },
+          "height": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000
+          }
+        }
+      },
+      "ShipmentPriceTariff": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseFareVnd",
+          "includedDistanceMeters",
+          "includedWeightKg",
+          "perKmVnd",
+          "perKgVnd",
+          "volumetricDivisor",
+          "roundingVnd",
+          "version"
+        ],
+        "properties": {
+          "baseFareVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "includedDistanceMeters": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "includedWeightKg": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "perKmVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "perKgVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "volumetricDivisor": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "roundingVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.-]{1,80}$"
+          }
+        }
+      },
+      "ShipmentDirections": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "distanceMeters",
+          "durationSeconds",
+          "points"
+        ],
+        "properties": {
+          "distanceMeters": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 50000000
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2592000
+          },
+          "points": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 20000,
+            "items": {
+              "$ref": "#/components/schemas/Coordinates"
+            }
+          }
+        }
+      },
+      "ShipmentPrice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "baseFareVnd",
+          "distanceFeeVnd",
+          "weightFeeVnd",
+          "roundingAdjustmentVnd",
+          "totalVnd",
+          "platformFeeVnd",
+          "driverEarningsVnd",
+          "distanceMeters",
+          "actualWeightKg",
+          "volumetricWeightKg",
+          "chargeableWeightKg",
+          "currency",
+          "distanceSource",
+          "dimensionsCm",
+          "tariff",
+          "platformPercent",
+          "driverPercent"
+        ],
+        "properties": {
+          "baseFareVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "distanceFeeVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "weightFeeVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "roundingAdjustmentVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "totalVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "platformFeeVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "driverEarningsVnd": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "distanceMeters": {
+            "type": "number",
+            "minimum": 0
+          },
+          "actualWeightKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "volumetricWeightKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "chargeableWeightKg": {
+            "type": "number",
+            "minimum": 0
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "VND"
+            ]
+          },
+          "distanceSource": {
+            "type": "string",
+            "enum": [
+              "VIETMAP_MOTORCYCLE",
+              "GOOGLE_ROUTES_DRIVE",
+              "GOOGLE_ROUTES_TWO_WHEELER"
+            ]
+          },
+          "dimensionsCm": {
+            "$ref": "#/components/schemas/ShipmentDimensions"
+          },
+          "tariff": {
+            "$ref": "#/components/schemas/ShipmentPriceTariff"
+          },
+          "platformPercent": {
+            "type": "integer",
+            "enum": [
+              20
+            ]
+          },
+          "driverPercent": {
+            "type": "integer",
+            "enum": [
+              80
+            ]
+          }
+        },
+        "description": "Frozen quote-time road fare and 20/80 allocation; not a payment or payout."
+      },
+      "ShipmentQuote": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "price",
+          "createdAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "price": {
+            "$ref": "#/components/schemas/ShipmentPrice"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ShipmentQuoteRequest": {
+        "type": "object",
+        "required": [
+          "pickupAddress",
+          "pickupLocation",
+          "dropoffAddress",
+          "dropoffLocation",
+          "recipientName",
+          "recipientPhone",
+          "packageWeightKg",
+          "packageDimensionsCm"
+        ],
+        "properties": {
+          "pickupAddress": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 255,
+            "example": "144 Xuan Thuy, Cau Giay, Hanoi"
+          },
+          "pickupLocation": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "dropoffAddress": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 255,
+            "example": "1 Dai Co Viet, Hai Ba Trung, Hanoi"
+          },
+          "dropoffLocation": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "recipientName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100,
+            "example": "Nguyen Van A"
+          },
+          "recipientPhone": {
+            "type": "string",
+            "pattern": "^\\+?[0-9]{9,15}$",
+            "example": "+84987654321"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Fragile items. Handle with care.",
+            "nullable": true
+          },
+          "packageDescription": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
+          "packageWeightKg": {
+            "type": "number",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 1000
+          },
+          "expectedDeliveryAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Valid ISO8601 with timezone, UTC ms truncated before hashing; must be after server creation time for a NEW create. Not revalidated on valid replay."
+          },
+          "packageDimensionsCm": {
+            "$ref": "#/components/schemas/ShipmentDimensions"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Actual weight and dimensions required, no client price/distance/identity. Google road quote valid ten minutes; does not create an order."
+      },
+      "ConfirmShipmentQuoteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "quoteId"
+        ],
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "ShipmentPricingResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "price",
+          "confirmedAt"
+        ],
+        "properties": {
+          "price": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ShipmentPrice"
+              }
+            ],
+            "nullable": true
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "description": "Both fields null for a legacy order; otherwise both set."
       }
     }
   },

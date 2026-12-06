@@ -2,6 +2,7 @@ import { Controller, Get, Header, Inject, Put, Query, Req, StreamableFile, Uploa
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiProblem } from '../../common/api-problem';
 import { MAX_AVATAR_BYTES, normalizeAvatar, type AvatarUpload } from '../../common/avatar';
+import { driverTrustEnabled } from '../driver-trust/driver-trust.rules';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../auth/enums/user-role.enum';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
@@ -36,6 +37,7 @@ export class DriverAvatarController {
   // Busboy signals the size limit when the byte count reaches it.
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_AVATAR_BYTES + 1, files: 1, fields: 0 } }))
   async replace(@Req() request: AuthenticatedRequest, @Query() query: Record<string, unknown>, @UploadedFile() file?: AvatarUpload): Promise<StreamableFile> {
+    if (driverTrustEnabled()) throw new ApiProblem(409,'AVATAR_REVIEW_REQUIRED','Gửi ảnh mới để quản trị viên duyệt trước khi sử dụng');
     noQuery(query);
     const image = await normalizeAvatar(file);
     await this.users.saveDriverAvatar(request.businessUser!.id, image);
