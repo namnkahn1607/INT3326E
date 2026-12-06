@@ -1,0 +1,74 @@
+{
+  "description": "LT06 manifest: mixed fresh, out-of-order, duplicate-conflict, timezone-offset, and redelivery GPS samples",
+  "driverId": "usr_01ARZ3NDEKTSV4RRFFQ69G5FAX",
+  "baseTimestampMs": 1795900000000,
+  "samples": [
+    {
+      "id": "S1_initial_fresh",
+      "eventId": "evt_lt06_01",
+      "lat": 21.0285,
+      "lng": 105.8542,
+      "offsetMs": 0,
+      "receivedOffsetMs": 200,
+      "expectedInHistory": true,
+      "expectedHistoryWinnerEventId": "evt_lt06_01"
+    },
+    {
+      "id": "S2_duplicate_key_different_coords",
+      "eventId": "evt_lt06_02_dup",
+      "lat": 21.9999,
+      "lng": 105.9999,
+      "offsetMs": 0,
+      "receivedOffsetMs": 800,
+      "expectedInHistory": false,
+      "expectedHistoryWinnerEventId": "evt_lt06_01"
+    },
+    {
+      "id": "S3_out_of_order_older",
+      "eventId": "evt_lt06_03_old",
+      "lat": 21.01,
+      "lng": 105.81,
+      "offsetMs": -10000,
+      "receivedOffsetMs": 1200,
+      "expectedInHistory": true,
+      "expectedHistoryWinnerEventId": "evt_lt06_03_old"
+    },
+    {
+      "id": "S4_newer_advances_current",
+      "eventId": "evt_lt06_04_new",
+      "lat": 21.0315,
+      "lng": 105.8595,
+      "offsetMs": 8000,
+      "receivedOffsetMs": 8200,
+      "expectedInHistory": true,
+      "expectedHistoryWinnerEventId": "evt_lt06_04_new"
+    },
+    {
+      "id": "S5_redelivery_of_S4",
+      "eventId": "evt_lt06_04_new",
+      "lat": 21.0315,
+      "lng": 105.8595,
+      "offsetMs": 8000,
+      "receivedOffsetMs": 8200,
+      "expectedInHistory": false,
+      "expectedHistoryWinnerEventId": "evt_lt06_04_new"
+    },
+    {
+      "id": "S6_stale_late_arrival_after_S4",
+      "eventId": "evt_lt06_06_late",
+      "lat": 21.02,
+      "lng": 105.82,
+      "offsetMs": 4000,
+      "receivedOffsetMs": 9000,
+      "expectedInHistory": true,
+      "expectedHistoryWinnerEventId": "evt_lt06_06_late"
+    }
+  ],
+  "expectedFinal": {
+    "historyCount": 4,
+    "currentEventId": "evt_lt06_04_new",
+    "currentLat": 21.0315,
+    "currentLng": 105.8595,
+    "currentOffsetMs": 8000
+  }
+}

@@ -1,5 +1,18 @@
 # Danh sách tính năng và trạng thái
 
+## GPS — bổ sung bằng chứng Cloud REC01 và LT06, 06/12/2026
+
+Tích hợp hồ sơ TV2 từ `develop`. Trong ca REC01 ngày 04/12, Worker ngừng
+pull trong cửa sổ gửi 60 giây; 46 mẫu được nhận và đối chiếu đủ 46 dòng SQL,
+xả backlog khoảng 4,84 giây từ lúc container khởi động. Ca LT06 cùng ngày
+nhận 6 mẫu, lưu 4 dòng lịch sử và giữ một vị trí hiện tại mới nhất.
+Môi trường và revision nằm trong [REC01](evidence/rec01-cloud-2026-12-04.md)
+và [LT06](evidence/lt06-cloud-2026-12-04.md).
+
+Manifest LT06, phép kiểm đối chiếu và ADR GPS được giữ nguyên từ nhánh TV2.
+Script REC01 local dùng Map trong bộ nhớ; kết quả đó không phải phép đo
+Worker/SQL trên Cloud.
+
 ## Tích hợp lời chào Driver và sửa lỗi ghép nhánh — 06/12/2026
 
 PR #109 dùng lời chào trên bố cục Driver hiện tại: sáng từ 05:00, trưa từ
