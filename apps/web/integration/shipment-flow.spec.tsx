@@ -3,7 +3,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../src/api/client'
-import { assignShipment, createShipment, deliverShipment, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
+import { sendManualOffer } from '../src/api/endpoints/driver-assignments'
+import { assignShipment, createShipment, deliverShipment, getDriverHistorySummary, getShipments, pickupShipment } from '../src/api/endpoints/shipments'
 import { getShipmentDirections } from '../src/api/endpoints/directions'
 import { getShipmentTracking } from '../src/api/endpoints/tracking'
 import { getNotifications } from '../src/api/endpoints/notifications'
@@ -41,6 +42,7 @@ let root: Root, node: HTMLDivElement
 let version = 0
 let loseAssignmentResponse = false
 let failDetail = false
+let legacyHistorySummary = false
 let requests: { method: string; path: string; status?: number }[] = []
 const nativeFetch = globalThis.fetch
 
@@ -61,7 +63,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await server.reset()
   session.actor = 'customer'; session.saveAddress = null
-  loseAssignmentResponse = false; failDetail = false; requests = []
+  loseAssignmentResponse = false; failDetail = false; legacyHistorySummary = false; requests = []
   vi.stubEnv('VITE_API_URL', server.base)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
@@ -72,6 +74,10 @@ beforeEach(async () => {
     if (failDetail && record.method === 'GET' && /^\/v1\/shipments\/sh_/.test(url.pathname)) {
       record.status = 503
       return Response.json({ code: 'SERVICE_UNAVAILABLE' }, { status: 503 })
+    }
+    if (legacyHistorySummary && url.pathname === '/v1/shipments/history-summary') {
+      record.status = 400
+      return Response.json({ code: 'VALIDATION_ERROR', errors: [{ field: 'shipmentId', message: 'Invalid ID' }] }, { status: 400 })
     }
     const response = await nativeFetch(input, init)
     record.status = response.status
@@ -339,6 +345,64 @@ describe('Week 6 UI → real Nest HTTP → isolated SQL (Firebase/address fixtur
 })
 
 describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixture)', () => {
+  it('counts all of the current driver’s terminal orders across history pages and filters', async () => {
+    const delivered = [await create({ recipientName: 'Người nhận cần tìm' })]
+    for (let index = 0; index < 20; index++) delivered.push(await create())
+    const failed = await create(), active = await create(), other = await create()
+    await server.query(`UPDATE shipments SET status='DELIVERED', "driverId"=$1 WHERE id=ANY($2::text[])`,
+      [userId(3), delivered.map(order => order.id)])
+    await server.query(`UPDATE shipments SET status='DELIVERY_FAILED', "driverId"=$1, "failedByUserId"=$1,
+      "failedByRole"='DRIVER', "failureReason"='Không liên hệ được' WHERE id=$2`, [userId(3), failed.id])
+    await server.query(`UPDATE shipments SET status='ASSIGNED', "driverId"=$1 WHERE id=$2`, [userId(3), active.id])
+    await server.query(`UPDATE shipments SET status='DELIVERED', "driverId"=$1 WHERE id=$2`, [userId(4), other.id])
+    await server.query(`INSERT INTO shipment_status_events
+      (id, "shipmentId", action, "fromStatus", "toStatus", "actorUserId", "actorRole", reason, "occurredAt")
+      SELECT gen_random_uuid(), id, status, 'PICKED_UP', status, "driverId", 'DRIVER', "failureReason", clock_timestamp()
+      FROM shipments WHERE status IN ('DELIVERED', 'DELIVERY_FAILED')`)
+
+    const cards = () => [...node.querySelectorAll<HTMLButtonElement>('.driver-overview-stats button')]
+    const counts = () => cards().map(card => card.querySelector('.driver-stat-value')?.textContent)
+    const list = () => node.querySelector('.driver-shipment-list')
+    await mount('/driver?view=history', 'driver1')
+    await eventually(() => {
+      expect(counts()).toEqual(['21', '1'])
+      expect(list()?.children).toHaveLength(20)
+    })
+    await click('Trang tiếp')
+    await eventually(() => expect(list()?.children).toHaveLength(2))
+    expect(counts()).toEqual(['21', '1'])
+    await act(async () => cards()[1].click())
+    await eventually(() => expect(list()?.textContent).toContain(failed.trackingNumber))
+    expect(list()?.children).toHaveLength(1)
+    expect(button('Trang trước').disabled).toBe(true)
+
+    await act(async () => cards()[0].click())
+    await fill('search', 'nhan can tim')
+    await submitSearch()
+    await eventually(() => expect(list()?.textContent).toContain(delivered[0].trackingNumber))
+    expect(list()?.children).toHaveLength(1)
+    expect(counts()).toEqual(['21', '1'])
+    expect(cards()[0].getAttribute('aria-pressed')).toBe('true')
+
+    session.actor = 'driver2'
+    await expect(getDriverHistorySummary()).resolves.toEqual({ delivered: 1, failed: 0 })
+    await expect(apiClient('/shipments/history-summary?driverId=' + userId(3))).rejects.toMatchObject({ status: 400 })
+    for (const actor of ['customer', 'admin']) {
+      session.actor = actor
+      await expect(getDriverHistorySummary()).rejects.toMatchObject({ status: 403 })
+    }
+    legacyHistorySummary = true
+    await mount('/driver?view=history', 'driver1')
+    await eventually(() => {
+      expect(counts()).toEqual(['21', '1'])
+      expect(list()?.children).toHaveLength(20)
+    })
+    expect(node.textContent).not.toContain('Chưa tải được thống kê')
+    await act(async () => cards()[1].click())
+    await eventually(() => expect(list()?.textContent).toContain(failed.trackingNumber))
+    expect(counts()).toEqual(['21', '1'])
+  })
+
   it('finds assigned shipments across pages by code, either address or recipient name', async () => {
     const target = await create({ pickupAddress: '12 Đường Số 7, Hà Nội', dropoffAddress: '18 Phố Bạch Mai, Hà Nội',
       recipientName: 'Nguyễn Thị Ánh' })
@@ -375,7 +439,8 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     await act(async () => {
       node.querySelector<HTMLButtonElement>('.driver-stat-card[data-tone="pickup"]')!.click()
     })
-    for (const keyword of ['duong so 7', 'PHỐ BẠCH MAI', 'thi anh', '  ' + target.trackingNumber.toLowerCase() + '  ']) {
+    for (const keyword of ['duong so 7', 'PHỐ BẠCH MAI', 'thi anh', target.trackingNumber.slice(-6).toLowerCase(),
+      target.trackingNumber.slice(-4), '  ' + target.trackingNumber.toLowerCase() + '  ']) {
       await fill('search', keyword); await submitSearch()
       await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(target.trackingNumber))
       expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1)
@@ -396,6 +461,37 @@ describe('Driver list/detail → real Nest HTTP → isolated SQL (Firebase fixtu
     expect(node.textContent).not.toContain(target.trackingNumber)
     session.actor = 'customer'
     await expect(getShipments({ search: 'thi anh' })).rejects.toMatchObject({ status: 403 })
+  })
+
+  it('searches Driver pending offers and history across partial tracking code, addresses, and recipient name', async () => {
+    const match = await create({ pickupAddress: '12 Đường Số 7, Cầu Giấy', dropoffAddress: '18 Phố Bạch Mai, Hai Bà Trưng',
+      recipientName: 'Nguyễn Thị Ánh' })
+    const other = await create({ pickupAddress: '99 Láng Hạ', dropoffAddress: '55 Kim Mã', recipientName: 'Trần Văn Bình' })
+    session.actor = 'admin'
+    await sendManualOffer(match.id, userId(3))
+    await sendManualOffer(other.id, userId(3))
+
+    await mount('/driver?view=pending', 'driver1')
+    await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(2))
+    for (const keyword of [match.trackingNumber.slice(-6).toLowerCase(), 'duong so 7', 'PHỐ BẠCH MAI', 'thi anh']) {
+      await fill('search', keyword); await submitSearch()
+      await eventually(() => expect(node.querySelectorAll('.driver-shipment-list li')).toHaveLength(1))
+      expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(match.trackingNumber)
+      expect(node.querySelector('.driver-shipment-list')?.textContent).not.toContain(other.trackingNumber)
+    }
+
+    await mount('/driver?view=pending', 'driver2')
+    await fill('search', 'thi anh'); await submitSearch()
+    await eventually(() => expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa.'))
+
+    session.actor = 'admin'
+    await assignShipment(other.id, userId(3))
+    session.actor = 'driver1'
+    await pickupShipment(other.id)
+    await deliverShipment(other.id, 'Đã giao')
+    await mount('/driver?view=history', 'driver1')
+    await fill('search', other.trackingNumber.slice(-6).toLowerCase()); await submitSearch()
+    await eventually(() => expect(node.querySelector('.driver-shipment-list')?.textContent).toContain(other.trackingNumber))
   })
 
   it('shows delivered orders in Customer history and the same lifecycle to Customer and Admin', async () => {

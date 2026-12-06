@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { getDriverAssignments, respondToAssignment, type DriverAssignment } from '../../api/endpoints/driver-assignments'
 import { getDriverTrustConfig } from '../../api/endpoints/driver-trust'
-import { deliverShipment, failShipment, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
+import { deliverShipment, failShipment, getDriverHistorySummary, getShipmentById, getShipments, pickupShipment } from '../../api/endpoints/shipments'
 import { MapContainer } from '../../components/map/google-map'
 import { DriverLayout } from '../../layouts/DriverLayout'
 import type { ShipmentDetail, ShipmentPage, ShipmentResponse } from '../../types/shipment-api'
@@ -15,13 +15,15 @@ import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
 
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
-  getShipments: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(), deliverShipment: vi.fn(), failShipment: vi.fn() }))
+  getShipments: vi.fn(), getDriverHistorySummary: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(),
+  deliverShipment: vi.fn(), failShipment: vi.fn() }))
 vi.mock('../../api/endpoints/driver-assignments', () => ({ getDriverAssignments: vi.fn(), respondToAssignment: vi.fn() }))
 vi.mock('../../api/endpoints/driver-avatar', () => ({
   getDriverAvatar: async () => { throw new ApiError(404, 'RESOURCE_NOT_FOUND') }, replaceDriverAvatar: vi.fn(),
 }))
 vi.mock('../../api/endpoints/driver-trust', async original => ({ ...await original<object>(), getDriverTrustConfig: vi.fn() }))
 vi.mock('../../api/endpoints/pricing', () => ({ getShipmentPrice: async () => null }))
+vi.mock('../../components/map/OpenFreeMapBaseLayer', () => ({ OpenFreeMapBaseLayer: () => null }))
 const driver: UserProfile = { id: 'firebase-uid', displayName: 'An', email: 'an@example.test', role: 'DRIVER' }
 const assigned: ShipmentDetail = { ...shipmentFixture, driverId: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAX', status: 'ASSIGNED', statusHistory: [] }
 const activeShipments = [assigned, ...Array.from({ length: 20 }, (_, index) => ({ ...assigned, id: 'assigned-' + index }))]
@@ -39,6 +41,7 @@ beforeEach(() => {
   vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.mocked(getDriverTrustConfig).mockResolvedValue({ enabled: false })
   vi.mocked(getShipments).mockResolvedValue({ data: [assigned], pagination: { limit: 20, hasMore: false, nextCursor: null } })
+  vi.mocked(getDriverHistorySummary).mockResolvedValue({ delivered: 24, failed: 3 })
   vi.mocked(getShipmentById).mockResolvedValue(assigned)
   vi.mocked(getDriverAssignments).mockResolvedValue(offerPage())
   vi.mocked(respondToAssignment).mockResolvedValue(undefined)
@@ -120,13 +123,54 @@ describe('Driver assigned shipments (mock API)', () => {
     })
 
     expect([...node.querySelectorAll('.driver-navigation a')].map(link => link.textContent))
-      .toEqual(['Lịch sử', 'Đơn mới', 'Trang chủ', 'Cài đặt'])
+      .toEqual(['Lịch sử', 'Đơn mới', 'Trang chủ', 'Bản đồ', 'Cài đặt'])
     expect(currentTab()).toBe('/driver')
     await swipeLeft(map)
     expect(currentTab()).toBe('/driver')
     await swipeLeft(content)
+    expect(currentTab()).toBe('/driver?view=map')
+    await swipeLeft(content)
     expect(currentTab()).toBe('/driver?view=profile')
     expect(node.querySelector('main h1')?.textContent).toBe('Cài đặt')
+  })
+
+  it('shows one actionable stop per active shipment and chooses the earliest delivery across pages', async () => {
+    const early = { ...picked, id: 'early-delivery', trackingNumber: 'PF20261205ABC235',
+      dropoffAddress: '55 Trần Hưng Đạo, Hà Nội', expectedDeliveryAt: '2026-12-05T07:00:00.000Z' }
+    const later = { ...picked, id: 'later-delivery', trackingNumber: 'PF20261205ABC236',
+      dropoffAddress: '90 Kim Mã, Hà Nội', expectedDeliveryAt: '2026-12-05T08:00:00.000Z' }
+    vi.mocked(getShipments).mockImplementation(async query => query?.cursor
+      ? { data: [early], pagination: { limit: 100, hasMore: false, nextCursor: null } }
+      : { data: [assigned, later, delivered], pagination: { limit: 100, hasMore: true, nextCursor: 'page-2' } })
+    await mount('/driver?view=map', driver, true)
+    await act(async () => { await import('./DriverMapPage') })
+    const selected = () => node.querySelector('#driver-map-stop-title')?.textContent
+    expect(selected()).toBe('55 Trần Hưng Đạo')
+    expect(node.querySelectorAll('.tracking-pin-shell')).toHaveLength(3)
+    expect(node.querySelectorAll('.driver-map-stops li')).toHaveLength(3)
+    expect(getShipments).toHaveBeenCalledWith({ cursor: 'page-2', limit: 100, driverView: 'active' }, expect.any(AbortSignal))
+    expect(node.querySelector('.driver-navigation [aria-current="page"]')?.textContent).toBe('Bản đồ')
+
+    const pickupPin = node.querySelector<HTMLElement>('.tracking-pin-shell[title="Điểm lấy · ' + assigned.trackingNumber + '"]')!
+    await act(async () => pickupPin.click())
+    expect(selected()).toBe(assigned.pickupAddress)
+    const detail = node.querySelector<HTMLAnchorElement>('.driver-map-actions a')!
+    expect(detail.getAttribute('href')).toBe('/driver/shipments/' + assigned.id)
+    await act(async () => detail.click())
+    const back = node.querySelector<HTMLAnchorElement>('.driver-back')!
+    expect(back.getAttribute('href')).toBe('/driver?view=map&shipmentId=' + assigned.id)
+    await act(async () => back.click())
+    expect(selected()).toBe(assigned.pickupAddress)
+  })
+
+  it('keeps the selected delivery visible when GPS is unavailable', async () => {
+    vi.mocked(getShipments).mockResolvedValue({ data: [picked], pagination: { limit: 100, hasMore: false, nextCursor: null } })
+    await mount('/driver?view=map', driver, true)
+    await act(async () => { await import('./DriverMapPage') })
+    await click('Chỉ đường')
+    expect(node.querySelector('#driver-map-directions')?.textContent).toContain('Chưa có vị trí mới')
+    expect(node.querySelector('#driver-map-stop-title')?.textContent).toBe(picked.dropoffAddress)
+    expect(node.querySelectorAll('.tracking-pin-shell')).toHaveLength(1)
   })
 
   it('updates the greeting and active shipments when the driver returns', async () => {
@@ -343,10 +387,8 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(list.textContent).not.toContain(delivered.trackingNumber)
     vi.mocked(getShipments).mockClear()
     await openOrderHistory()
-    await act(async () => {
-      const select = node.querySelector<HTMLSelectElement>('#driver-shipment-status')!
-      select.value = 'DELIVERED'; select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    await click('Giao thành công: 24 đơn')
+    expect(button('Giao thành công: 24 đơn').getAttribute('aria-pressed')).toBe('true')
     expect(getShipments).toHaveBeenCalledWith({ status: 'DELIVERED', cursor: undefined, limit: 20, driverView: 'history' }, expect.any(AbortSignal))
     expect(vi.mocked(getShipments).mock.calls.every(([query]) => query?.limit === 20)).toBe(true)
     const historyOrders = node.querySelector('.driver-orders')!
@@ -365,6 +407,23 @@ describe('Driver assigned shipments (mock API)', () => {
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
     expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử')
     expect(node.querySelector('.driver-navigation [aria-current="page"]')?.getAttribute('href')).toBe('/driver?view=history')
+  })
+  it('keeps history filters usable while the totals are unavailable and retries on refresh', async () => {
+    const stats = vi.mocked(getDriverHistorySummary)
+    stats.mockRejectedValue(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await mount('/driver?view=history')
+    expect(node.textContent).toContain('Chưa tải được thống kê')
+    await click('Giao thất bại: chưa có số liệu')
+    expect(getShipments).toHaveBeenLastCalledWith({ status: 'DELIVERY_FAILED', cursor: undefined, limit: 20, driverView: 'history' },
+      expect.any(AbortSignal))
+    stats.mockResolvedValue({ delivered: 0, failed: 3 })
+    await click('Làm mới danh sách')
+    expect(node.textContent).not.toContain('Chưa tải được thống kê')
+    expect(button('Giao thành công: 0 đơn').getAttribute('aria-pressed')).toBe('false')
+    expect(button('Giao thất bại: 3 đơn').getAttribute('aria-pressed')).toBe('true')
+    await click('Giao thất bại: 3 đơn')
+    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'history' },
+      expect.any(AbortSignal))
   })
   it('retries the whole active result when a later API page fails', async () => {
     const read = vi.mocked(getShipments)
@@ -416,7 +475,9 @@ describe('Driver assigned shipments (mock API)', () => {
     expect(statCards().every(card => card.getAttribute('aria-pressed') === 'false')).toBe(true)
 
     await openOrderHistory()
-    expect(node.querySelector('.driver-overview-stats')).toBeNull()
+    expect(node.querySelector('[aria-label="Thống kê đơn đang xử lý"]')).toBeNull()
+    expect(statCards().map(card => card.querySelector('.driver-stat-label')?.textContent))
+      .toEqual(['Giao thành công', 'Giao thất bại'])
   })
 
   it('shows pending offer statistics on the assigned tab and updates immediately after responding', async () => {
@@ -466,6 +527,56 @@ describe('Driver assigned shipments (mock API)', () => {
 
     await act(async () => node.querySelector<HTMLAnchorElement>('a[href="/driver"]')!.click())
     expect(stats()).toBeNull()
+  })
+
+  it('searches pending and history offers by partial code, address, or recipient name', async () => {
+    const read = vi.mocked(getDriverAssignments)
+    const matchingOffer: DriverAssignment = {
+      ...firstOffer,
+      pickupAddress: '12 Đường Số 7, Cầu Giấy',
+      dropoffAddress: '18 Phố Bạch Mai, Hai Bà Trưng',
+    }
+    read.mockImplementation(async (view, _cursor, _trackingNumber, _signal, search) => {
+      if (view === 'pending') return search === 'không khớp' ? offerPage() : offerPage(matchingOffer)
+      return search === 'thi anh' ? offerPage({ ...matchingOffer, status: 'REJECTED', pickupAddress: null, dropoffAddress: null, resolvedAt: firstOffer.expiresAt }) : offerPage()
+    })
+
+    await mount('/driver?view=pending', driver, true)
+    const searchInput = node.querySelector<HTMLInputElement>('#driver-shipment-search')!
+    expect(searchInput.placeholder).toBe('Mã đơn, địa chỉ hoặc người nhận…')
+
+    await enterSearch('  thi anh  ')
+    await act(async () => new Promise(resolve => window.setTimeout(resolve, 350)))
+    expect(read).toHaveBeenLastCalledWith('pending', undefined, undefined, expect.any(AbortSignal), 'thi anh')
+    expect(node.textContent).toContain(matchingOffer.trackingNumber)
+
+    await enterSearch('abc734')
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(read).toHaveBeenLastCalledWith('pending', undefined, undefined, expect.any(AbortSignal), 'abc734')
+
+    await enterSearch('không khớp')
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(node.textContent).toContain('Không tìm thấy đơn khớp với từ khóa.')
+
+    await enterSearch('a'.repeat(256))
+    await act(async () => {
+      node.querySelector<HTMLFormElement>('.driver-shipment-search')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    })
+    expect(node.querySelector('#driver-shipment-search-error')?.textContent).toContain('tối đa 255 ký tự')
+
+    await click('Xóa tìm kiếm')
+    expect(read).toHaveBeenLastCalledWith('pending', undefined, undefined, expect.any(AbortSignal), undefined)
+
+    await openOrderHistory()
+    await enterSearch('thi anh')
+    await act(async () => new Promise(resolve => window.setTimeout(resolve, 350)))
+    expect(getShipments).toHaveBeenLastCalledWith({ status: undefined, cursor: undefined, limit: 20, driverView: 'history', search: 'thi anh' }, expect.any(AbortSignal))
+    expect(read).toHaveBeenLastCalledWith('history', undefined, undefined, expect.any(AbortSignal), 'thi anh')
+    expect(node.textContent).toContain(matchingOffer.trackingNumber)
   })
 })
 

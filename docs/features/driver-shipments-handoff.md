@@ -1,11 +1,11 @@
 # Bàn giao TV4 — danh sách đơn và nhận/giao
 
-Cổng Driver dùng giao diện sáng. Bốn mục theo thứ tự là
-**Lịch sử**, **Đơn mới**, **Trang chủ** và **Cài đặt**. Lịch sử nằm
+Cổng Driver dùng giao diện sáng. Năm mục theo thứ tự là
+**Lịch sử**, **Đơn mới**, **Trang chủ**, **Bản đồ** và **Cài đặt**. Lịch sử nằm
 trên cùng của thanh bên trái trên desktop và ngoài cùng bên trái của thanh
 điều hướng điện thoại. Điện thoại có thanh đầu trang phía trên cùng (chứa
 logo ParcelFlow và nút chia sẻ GPS), thanh điều hướng ở đáy màn hình và hỗ trợ
-vuốt ngang trong nội dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ Google Maps được dành cho
+vuốt ngang trong nội dung tổng quan. Cử chỉ bắt đầu trong vùng bản đồ được dành cho
 bản đồ. Trang chủ chứa đơn đang xử lý. **Đơn mới** hiển thị thẻ thống kê
 số đơn **Chờ phản hồi** ngay dưới tiêu đề (cập nhật ngay sau khi tài xế phản
 hồi đề nghị) và chấm đỏ kèm tổng số đơn chờ phản hồi.
@@ -16,11 +16,12 @@ Mở **Cài đặt → Chế độ nhận đơn** để chọn **Tự động**,
 **Tạm dừng**. Khi chọn **Xác nhận**, tài xế có 30 giây để phản hồi đề nghị.
 [Điều kiện tham gia điều phối](auto-dispatch.md#api-driver-và-chế-độ-sẵn-sàng).
 
-**Cài đặt** cũng chứa thông tin tài khoản, ảnh đại diện và
-**Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh JPG, PNG hoặc WebP tối
-đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển thị lại sau khi
-đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của Firebase hoặc
-chữ cái và màu theo tài khoản.
+**Cài đặt** hiển thị thông tin hồ sơ tài xế (họ và tên, số điện thoại chỉ đọc từ
+`GET /v1/drivers/me`, email đăng nhập, ngày tham gia), chế độ nhận đơn, ảnh đại
+diện, bảo mật tài khoản và **Đăng xuất**. Dùng **Đổi ảnh đại diện** để chọn ảnh
+JPG, PNG hoặc WebP tối đa 2 MiB khi quy trình duyệt ảnh tắt. Ảnh được lưu và hiển
+thị lại sau khi đăng nhập. Khi thiếu ảnh đã lưu, giao diện dùng ảnh HTTPS của
+Firebase hoặc chữ cái và màu theo tài khoản.
 
 Khi triển khai, áp dụng một lần SQL `005-driver-avatars.sql` và cấp cho tài
 khoản cơ sở dữ liệu của API quyền `SELECT`, `INSERT`, `UPDATE` trên bảng
@@ -43,6 +44,23 @@ không cần PR. Không deploy; nghiệm thu backend thật và GPS Cloud vẫn 
 Phạm vi do người dùng yêu cầu trực tiếp; [spec, D1–D5](driver-gps/spec.md),
 [plan](driver-gps/plan.md), [checklist](driver-gps/checklist.md)
 và [tasks W709–W713](driver-gps/tasks.md) bổ sung bộ TV4 hiện có.
+
+## Bản đồ điểm dừng
+
+Mở **Bản đồ** giữa **Trang chủ** và **Cài đặt**. Mỗi đơn đang xử lý có một ghim.
+Đơn **Chờ lấy** ghim điểm lấy hàng, đơn **Đang giao** ghim điểm giao. Bản đồ
+hiện toàn bộ ghim khi mở và chọn sẵn đơn đang giao có hạn sớm nhất nếu có,
+sau đó ưu tiên đơn chờ lấy theo hạn. Danh sách tự tải lại khi quay lại tab
+trình duyệt và mỗi 30 giây khi trang hiển thị.
+
+Chạm ghim hoặc chọn một hàng trong **Điểm dừng** để xem địa chỉ, mã đơn và
+trạng thái. **Chỉ đường** vẽ tuyến xe máy và hiện quãng đường, thời gian ước
+tính. Nếu chưa có GPS mới hoặc tuyến chưa tải được, vẫn xem được ghim và địa
+chỉ. **Xem chi tiết** mở luồng lấy hoặc giao hàng của đơn. **Về bản đồ** mở
+lại điểm dừng đó nếu đơn còn đang xử lý.
+
+Cổng Driver dùng nền OpenFreeMap và API chỉ đường VIETMAP hiện có. Chỉ tính
+tuyến khi tài xế yêu cầu. [Bàn giao bản đồ và cấu hình](vietnam-maps.md).
 
 ## Bảo mật tài khoản
 
@@ -68,16 +86,18 @@ xử lý**.
 
 ## Tìm đơn được phân công
 
-Trang chủ và Lịch sử tự động lọc theo từ khóa khi gõ (debounce
-300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo mã đầy đủ
-hoặc một phần địa chỉ lấy/giao, tên người nhận, có dấu hoặc không dấu. Thanh
-công cụ trên Trang chủ gồm ô tìm kiếm và nút icon làm mới (bỏ ô chọn trạng thái
-dư thừa vì đã lọc qua hai thẻ thống kê); Lịch sử giữ bộ lọc trạng thái
-kết thúc và nút làm mới nằm trên một hàng ngoài khung danh sách đơn. Kết quả chỉ
-thuộc tài xế, khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ
+Trang chủ, Đơn mới và Lịch sử tự động lọc theo từ khóa khi gõ (debounce
+300 ms, hỗ trợ nhấn Enter để tìm ngay và nút `×` xóa tìm kiếm) theo một phần mã
+vận đơn, địa chỉ lấy/giao hoặc tên người nhận, có dấu hoặc không dấu. Thanh
+công cụ trên Trang chủ và Lịch sử gồm ô tìm kiếm và nút làm mới. Lịch sử
+có hai thẻ **Giao thành công** và **Giao thất bại** ngay dưới tiêu đề. Số trên
+thẻ tính theo toàn bộ đơn đã kết thúc của tài xế, kể cả khi tìm kiếm hoặc
+chuyển trang. Với máy chủ chưa có API thống kê, web đọc các trang của từng
+trạng thái để tính tổng. Bấm thẻ để lọc **Đơn đã kết thúc**, bấm lại để bỏ lọc.
+**Lượt gán đã kết thúc** lọc theo ô tìm kiếm. Đổi từ
 khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
-lọc trạng thái. Tab Đơn mới tìm đề nghị bằng mã vận đơn đầy đủ; thông báo đề
-nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
+lọc trạng thái; thông báo đề nghị mới vẫn mở đúng tab Đơn mới và lọc theo mã.
+Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
 
 ## Đã làm
 
@@ -101,19 +121,21 @@ nghị mới mở đúng tab và mã. Lịch sử đề nghị phân biệt từ
 ## Chỉ đường đến điểm lấy
 
 - Khi đơn vừa được phân công (`ASSIGNED`), mở chi tiết đơn và bấm **Chỉ đường
-  đến điểm lấy** để xem tuyến Google Maps ngay trên trang. Điểm đến là tọa độ
+  đến điểm lấy** để xem tuyến xe máy VIETMAP ngay trên trang. Điểm đến là tọa độ
   lấy hàng của đơn. Nếu phiên GPS có mẫu mới, app dùng mẫu đó làm điểm xuất phát
   và tiếp tục gửi GPS cho các đơn đang giao trong khi tuyến mở.
 - Khi chưa có mẫu GPS mới, app xin vị trí một lần để dựng tuyến. Nếu trình
   duyệt từ chối, cho phép định vị rồi bấm lại. Thao tác chỉ đường không bật chia
   sẻ GPS hoặc xác nhận lấy hàng. Ẩn và mở lại tuyến để lấy điểm xuất phát mới.
-- Bản đồ dùng khóa Maps Embed như tuyến đến điểm giao.
-  [Cấu hình Hosting](deploy.md#frontend-firebase-hosting).
+- API lấy điểm đến từ đơn và tính tuyến qua VIETMAP.
+  [Cấu hình bản đồ](vietnam-maps.md#cấu-hình-local).
 
 ## Phản hồi đề nghị phân công
 
 - **Đơn mới** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
-  máy chủ. **Chấp nhận** đưa đơn vào danh sách tại **Trang chủ** và mở quyền lấy hàng.
+  máy chủ. Thẻ tím **Chờ phản hồi** hiển thị tổng số đơn đang chờ và nhãn
+  **Cần xác nhận** khi có đơn. **Chấp nhận** đưa đơn vào danh sách tại
+  **Trang chủ** và mở quyền lấy hàng.
   **Từ chối** kết thúc đề nghị. Máy chủ cũng kết thúc quyền phản hồi sau 30
   giây, kể cả khi Driver đóng trang.
 - **Trang chủ** gồm đơn chờ lấy và đang giao. Tab **Lịch sử**
@@ -161,13 +183,13 @@ và nội dung đã nhập.
 ## Xem đường đến điểm giao
 
 - Khi đơn đang giao (`PICKED_UP`), tài xế bấm **Xem đường đến điểm giao** để
-  mở tuyến Google Maps ngay trong chi tiết đơn. Điểm xuất phát là mẫu GPS đã
+  mở tuyến xe máy VIETMAP ngay trong chi tiết đơn. Điểm xuất phát là mẫu GPS đã
   kiểm tra của phiên hiện tại, tối đa 30 giây tuổi. Điểm đến lấy từ tọa độ giao
   của đơn. Nếu chưa có mẫu mới, màn hình hướng dẫn kiểm tra mục chia sẻ vị trí.
 - Tuyến giữ điểm xuất phát lúc mở. Ẩn và mở lại để lấy điểm xuất phát mới.
   ParcelFlow tiếp tục lấy và gửi GPS theo phiên đang giao khi trang còn hiển
-  thị. Khung bản đồ chỉ gửi tọa độ hai đầu tuyến cho Google khi tài xế mở.
-- Cần [cấu hình Maps Embed API](deploy.md#frontend-firebase-hosting) để hiện nút.
+  thị. API chỉ gửi tọa độ hai đầu tuyến cho VIETMAP khi tài xế mở.
+- [Cấu hình bản đồ](vietnam-maps.md#cấu-hình-local).
 
 ## Gọi người nhận
 

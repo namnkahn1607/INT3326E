@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/client'
 import { getDriverAvatar } from '../../api/endpoints/driver-avatar'
+import { getDriverProfile } from '../../api/endpoints/driver-profile'
 import { getAvatarReview, getDriverTrustConfig, getTrustAvatarImage } from '../../api/endpoints/driver-trust'
 import { AuthContext, type UserProfile } from '../auth/context'
 import { DriverProfile } from './DriverProfile'
@@ -22,6 +23,10 @@ vi.mock('../auth/firebase', () => ({ getClientAuth: () => sdk.auth }))
 vi.mock('../../api/endpoints/driver-avatar', () => ({
   getDriverAvatar: vi.fn(),
   replaceDriverAvatar: vi.fn(),
+}))
+
+vi.mock('../../api/endpoints/driver-profile', () => ({
+  getDriverProfile: vi.fn(),
 }))
 
 vi.mock('../../api/endpoints/driver-trust', async original => ({
@@ -61,6 +66,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.mocked(getDriverAvatar).mockRejectedValue(new ApiError(404, 'RESOURCE_NOT_FOUND'))
+  vi.mocked(getDriverProfile).mockRejectedValue(new ApiError(404, 'RESOURCE_NOT_FOUND'))
   vi.mocked(getDriverTrustConfig).mockResolvedValue({ enabled: false })
   sdk.auth.currentUser = { uid: driver.id, email: driver.email, providerData: [{ providerId: 'password' }] }
   node = document.createElement('div')
@@ -195,5 +201,44 @@ describe('DriverProfile', () => {
     expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('Phiên đăng nhập đã thay đổi.')
     expect(sdk.verifyEmail).not.toHaveBeenCalled()
     expect(sdk.updatePassword).not.toHaveBeenCalled()
+  })
+
+  it('displays the driver full name, formatted phone number, email, and joined date from the profile API', async () => {
+    vi.mocked(getDriverProfile).mockResolvedValue({
+      id: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAV',
+      fullName: 'Nguyễn Văn An',
+      email: driver.email,
+      phone: '0901234567',
+      createdAt: '2026-12-01T08:00:00.000Z',
+    })
+
+    await renderProfile()
+
+    const profile = node.querySelector('#driver-profile')!
+    expect(profile.querySelector('.driver-profile-name-row h2')?.textContent).toBe('Nguyễn Văn An')
+    expect(profile.querySelector('.driver-profile-photo')?.textContent).toBe('NV')
+    expect(profile.querySelector('.driver-profile-caption')?.textContent).toMatch(/Tham gia (12\/2026|tháng 12, 2026)/)
+    const info = profile.querySelector('.driver-profile-info-list')!
+    expect(info.textContent).toContain('Họ và tên')
+    expect(info.textContent).toContain('Nguyễn Văn An')
+    expect(info.textContent).toContain('Số điện thoại')
+    expect(info.textContent).toContain('0901 234 567')
+    expect(info.textContent).toContain(driver.email)
+  })
+
+  it('shows a muted fallback when the driver has no saved phone number', async () => {
+    vi.mocked(getDriverProfile).mockResolvedValue({
+      id: 'usr_01ARZ3NDEKTSV4RRFFQ69G5FAV',
+      fullName: 'Trần Bình',
+      email: driver.email,
+      phone: null,
+      createdAt: '2026-12-01T08:00:00.000Z',
+    })
+
+    await renderProfile()
+
+    const info = node.querySelector('.driver-profile-info-list')!
+    expect(info.textContent).toContain('Trần Bình')
+    expect(info.textContent).toContain('Chưa cập nhật')
   })
 })

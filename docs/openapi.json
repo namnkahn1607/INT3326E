@@ -108,6 +108,35 @@
       "$ref": "./contracts/driver-trust.openapi.json#/paths/~1admin~1driver-trust~1drivers~1{id}~1handovers"
     },
 
+    "/drivers/me": {
+      "get": {
+        "tags": ["Auth"],
+        "summary": "Read the signed-in Driver's profile",
+        "operationId": "getDriverProfile",
+        "security": [{ "BearerAuth": [] }],
+        "description": "DRIVER only. Returns read-only business profile fields for the authenticated driver. Query parameters are rejected.",
+        "responses": {
+          "200": {
+            "description": "Driver profile",
+            "headers": {
+              "Cache-Control": { "schema": { "type": "string", "example": "no-store" } }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DriverProfile" }
+              }
+            }
+          },
+          "400": { "description": "Unexpected query parameters" },
+          "401": { "description": "Authentication required" },
+          "403": { "description": "DRIVER role required" },
+          "404": { "description": "Driver record absent" },
+          "409": { "description": "Business linkage required" },
+          "503": { "description": "Database unavailable" }
+        }
+      }
+    },
+
     "/drivers/me/avatar": {
       "get": {
         "tags": ["Auth"],
@@ -1254,6 +1283,73 @@
         ]
       }
     },
+    "/driver/dispatch-availability/offers/search": {
+      "post": {
+        "tags": [
+          "Automatic dispatch"
+        ],
+        "summary": "Search own pending or closed offers",
+        "description": "Requires Firebase DRIVER and a provisioned business user. Matches a substring of tracking code, pickup address, delivery address, or recipient name (case- and Vietnamese-accent-insensitive).",
+        "operationId": "searchDriverOffers",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/0" },
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/1" },
+          { "$ref": "#/paths/~1driver~1dispatch-availability~1offers/get/parameters/2" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["search"],
+                "additionalProperties": false,
+                "properties": {
+                  "search": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255,
+                    "description": "Từ khóa sau khi bỏ khoảng trắng hai đầu."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Confirmed server state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverDispatchOfferPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, ID or query"
+          },
+          "401": {
+            "description": "Invalid Firebase token"
+          },
+          "403": {
+            "description": "Role not allowed"
+          },
+          "409": {
+            "description": "USER_NOT_PROVISIONED"
+          },
+          "503": {
+            "description": "Dependency unavailable"
+          }
+        }
+      }
+    },
     "/driver/dispatch-availability/offers/{offerId}/response": {
       "post": {
         "tags": [
@@ -1917,7 +2013,7 @@
       "post": {
         "tags": ["Shipments"],
         "summary": "Tìm đơn được phân công cho tài xế",
-        "description": "Chỉ DRIVER. So khớp mã vận đơn đầy đủ hoặc một phần của địa chỉ lấy, địa chỉ giao hay tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
+        "description": "Chỉ DRIVER. So khớp một phần mã vận đơn, địa chỉ lấy, địa chỉ giao hoặc tên người nhận. Bỏ qua dấu tiếng Việt và hoa thường. Chỉ trả đơn được phân công trong phạm vi bộ lọc. Cursor gắn với tài xế, bộ lọc và từ khóa đã chuẩn hóa.",
         "operationId": "searchDriverShipments",
         "parameters": [
           { "$ref": "#/paths/~1shipments/get/parameters/0" },
@@ -1947,6 +2043,40 @@
         },
         "responses": {
           "200": { "$ref": "#/paths/~1shipments/get/responses/200" },
+          "400": { "$ref": "#/components/responses/400BadRequest" },
+          "401": { "$ref": "#/components/responses/401Unauthorized" },
+          "403": { "$ref": "#/components/responses/403Forbidden" },
+          "409": { "$ref": "#/components/responses/409Conflict" },
+          "429": { "$ref": "#/components/responses/429TooManyRequests" },
+          "503": { "$ref": "#/components/responses/503ServiceUnavailable" }
+        },
+        "security": [{ "BearerAuth": [] }],
+        "x-implementation-status": "implemented-local"
+      }
+    },
+    "/shipments/history-summary": {
+      "get": {
+        "tags": ["Shipments"],
+        "summary": "Đếm đơn đã kết thúc của tài xế",
+        "description": "Chỉ DRIVER. Đếm đơn đang thuộc tài xế đã xác thực theo trạng thái giao thành công và giao thất bại trên toàn bộ lịch sử. Không nhận tham số truy vấn.",
+        "operationId": "getDriverHistorySummary",
+        "responses": {
+          "200": {
+            "description": "Tổng số đơn giao thành công và giao thất bại",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["delivered", "failed"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "delivered": { "type": "integer", "minimum": 0 },
+                    "failed": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/400BadRequest" },
           "401": { "$ref": "#/components/responses/401Unauthorized" },
           "403": { "$ref": "#/components/responses/403Forbidden" },
@@ -3494,6 +3624,18 @@
       }
     },
     "schemas": {
+      "DriverProfile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "fullName", "email", "phone", "createdAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "fullName": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "CustomerSettings": {
         "type": "object",
         "additionalProperties": false,

@@ -1,21 +1,78 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Hồ sơ tài xế và giao diện tab Cài đặt — 05/12/2026
+
+- Thêm `GET /v1/drivers/me` (`DriverProfileController`, `UsersRepository.findDriverProfile`)
+  trả `{id, fullName, email, phone, createdAt}` chỉ đọc từ bảng `users`, giữ
+  `/v1/auth/me` độc lập với DB nghiệp vụ.
+- Làm mới bố cục hai cột cho tab **Cài đặt** (`DriverProfile.tsx`, `driver.css`):
+  hiển thị họ tên, số điện thoại, email, thời gian tham gia cùng ghi chú giải
+  thích thông tin do quản trị viên quản lý, cân đối giữa thông tin/bảo mật và
+  chế độ nhận đơn/ảnh đại diện/đăng xuất.
+- Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`,
+  `npm run typecheck --workspace=@parcelflow/api`, build `worker`/`api`/`web` đạt;
+  Worker/e2e `201 + 2` đạt (`8` skipped DB thật), API `865` đạt (`129` skipped DB
+  thật/emulator), web `932` đạt (`77` file). Chưa chạy Edge local (thiếu `playwright`)
+  và chưa deploy/nghiệm thu Cloud.
+
+## TV4 — Thống kê trong tab Lịch sử tài xế, 05/12
+
+- Hai thẻ **Đang giao** và **Chờ lấy hàng** trên **Trang chủ** có nền chuyển
+  màu nhẹ về phía số đếm. Đã kiểm bấm lọc và bố cục trên Edge local ở 320,
+  390, 1440 và 1860 px với Auth/API giả lập.
+
+- Hai thẻ **Giao thành công** và **Giao thất bại** lọc mục **Đơn đã kết thúc**.
+  Tổng đếm lấy từ `GET /v1/shipments/history-summary` theo tài xế xác thực.
+- Khi máy chủ chưa có route thống kê, web đếm đơn của tài xế qua từng trang
+  của hai trạng thái. Đã kiểm Edge local với máy chủ giả lập thiếu route.
+- Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng tông tím, đậm hơn khi có đơn
+  cần xác nhận. Cách hiển thị số đếm giống Trang chủ.
+- Kiểm local 20/20 ca tích hợp UI–Nest HTTP–PGlite (Firebase giả lập), gồm
+  phân trang, tìm kiếm và phạm vi tài xế. Đạt 72/72 kịch bản Edge với Auth/API
+  giả lập, kiểm hai thẻ Lịch sử ở 320, 390, 1440 và 1860 px và các trạng thái
+  của thẻ Đơn mới. `npm run check` đạt local với 1.991 test, 137 ca bỏ qua
+  theo môi trường. Chưa nghiệm thu trên Cloud.
+- Sau đợt cập nhật Trang chủ và tương thích API cũ, `npm run check` đạt local
+  với 2.004 test và 137 ca bỏ qua theo môi trường. Đạt 20/20 ca tích hợp
+  và 74/74 kịch bản Edge local, gồm số đếm ở tab Đơn mới.
+
+## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
+
+- Tab **Đơn mới** và phần lượt gán ở **Lịch sử** gọi `POST /v1/driver/dispatch-availability/offers/search`
+  khi có từ khóa, cho phép tìm theo một phần mã đơn, địa chỉ lấy/giao và tên người nhận.
+- `POST /v1/shipments/search` sửa khớp `trackingCode` từ so khớp toàn chuỗi sang khớp chuỗi con
+  (`strpos`), thống nhất trên cả ba tab **Trang chủ**, **Đơn mới** và **Lịch sử**.
+- Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`, `npm run typecheck --workspace=@parcelflow/api`,
+  `tsconfig.integration.json`, build `worker`/`api`/`web` đạt; Worker/e2e `201 + 2` đạt (`8` skipped DB thật),
+  API `863` đạt (`129` skipped DB thật/emulator), web `922` đạt (`76` file), tích hợp UI/Nest/PGlite
+  `shipment-flow.spec.tsx` `19/19` đạt. Chưa deploy hoặc nghiệm thu Cloud.
+
+## TV4 — Bản đồ điểm dừng cho tài xế, 05/12
+
+- Thêm `/driver?view=map` sau **Trang chủ**, dùng danh sách đơn đang xử lý và
+  API chỉ đường hiện có. Hỗ trợ chọn ghim, xem tuyến của một đơn và quay lại
+  bản đồ từ chi tiết đơn.
+- Đã kiểm Edge local với Auth/API giả lập và nền OpenFreeMap thật ở 320, 375,
+  390 và 1440 px. Bộ Edge đạt 72/72 kịch bản, gồm cả luồng chỉ đường trong
+  chi tiết đơn với fixture VIETMAP đã cập nhật. `npm run check` local đạt
+  1.986 test, 137 ca bỏ qua theo môi trường. Cloud và điện thoại thật còn
+  chờ nghiệm thu.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md#bản-đồ-điểm-dừng).
+
+## Nhận diện tab trình duyệt — 05/12/2026
+
+Đổi tên tab từ `frontend` thành `ParcelFlow`; favicon SVG dùng biểu tượng
+kiện hàng của app, nét trắng trên nền cam. Đổi phiên bản URL favicon để
+trình duyệt lấy icon mới. Chỉ sửa HTML và SVG, không đổi nghiệp vụ.
+Đã kiểm `npm run check`: 1.984 test đạt / 137 skipped, lint/typecheck/build
+đạt. Đã phát hành Hosting version `86d8c9af55800d1c`, chỉ thay `/index.html`
+và `/favicon.svg`; đối chiếu web public trả title/icon mới đúng nguồn (200).
+Backend/Worker và các file bundle nghiệp vụ giữ nguyên.
 ## TV6 — sửa bảng báo giá Cloud, 05/12/2026
 
-Cloud SQL `int3326esql` đang RUNNABLE; lỗi không phải do instance tắt.
-Cloud SQL Studio xác nhận database/user `parcelflow`, schema `public` thiếu cả
-ba bảng của SQL 009. Đã áp dụng migration trong transaction, có giới hạn thời
-gian chờ khóa; bảng hiện có và dữ liệu đơn/tài khoản không bị sửa. Studio đã
-kiểm tra có `shipment_quotes`, `shipment_pricing`, `shipment_routing_budget`
-và quyền của chủ sở hữu. Kết nối SQL đang dùng user `parcelflow`.
+Cloud SQL `int3326esql` đang RUNNABLE; lỗi không phải do instance tắt. Cloud SQL Studio xác nhận database/user `parcelflow`, schema `public` thiếu cả ba bảng của SQL 009. Đã áp dụng migration trong transaction, có giới hạn thời gian chờ khóa; bảng hiện có và dữ liệu đơn/tài khoản không bị sửa. Studio đã kiểm tra có `shipment_quotes`, `shipment_pricing`, `shipment_routing_budget` và quyền của chủ sở hữu. Kết nối SQL đang dùng user `parcelflow`.
 
-Backend trước sửa là `backend-service-00049-wc8`, chưa có key tính tuyến.
-Đã build image từ develop1@4e335d6, dùng secret VIETMAP và triển khai backend/
-web đồng bộ sau khi người dùng đồng ý. Revision `backend-service-00050-7zs`
-nhận 100% traffic. Báo giá production 200: tuyến xe máy 3.971,4 m, cước 25.000đ;
-hai lượt kiểm tra dùng cùng một báo giá thử, không tạo đơn. Web public khớp
-bundle build và hỗ trợ nguồn giá VIETMAP; chưa quay full demo. Gate local
-1.984 test / 137 skipped, tích hợp 27/27 đạt. Biên bản: [nghiệm thu Cloud](../evidence/pricing-cloud-20261205/report.md).
+Backend trước sửa là `backend-service-00049-wc8`, chưa có key tính tuyến. Đã build image từ develop1@4e335d6, dùng secret VIETMAP và triển khai backend/web đồng bộ sau khi người dùng đồng ý. Revision `backend-service-00050-7zs` nhận 100% traffic. Báo giá production 200: tuyến xe máy 3.971,4 m, cước 25.000đ; hai lượt kiểm tra dùng cùng một báo giá thử, không tạo đơn. Web public khớp bundle build và hỗ trợ nguồn giá VIETMAP; chưa quay full demo. Gate local 1.984 test / 137 skipped, tích hợp 27/27 đạt. Biên bản: [nghiệm thu Cloud](../evidence/pricing-cloud-20261205/report.md).
 
 
 ## Rút gọn điều hướng tài xế, 04/12

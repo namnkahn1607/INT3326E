@@ -44,6 +44,11 @@ export class ShipmentsService {
     return this.reads.list(actor, parseShipmentListQuery(query, actor, parseShipmentSearch(body)));
   }
 
+  historySummary(actor: BusinessUser, query: Record<string, unknown>) {
+    if (Object.keys(query).length) invalidField('query', 'Yêu cầu này không nhận tham số truy vấn');
+    return this.reads.historySummary(actor.id);
+  }
+
   detail(actor: BusinessUser, id: string, query: Record<string, unknown>) {
     if (Object.keys(query).length) invalidField('query', 'Yêu cầu này không nhận tham số truy vấn');
     return this.reads.detail(actor, parseShipmentId(id));

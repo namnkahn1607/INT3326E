@@ -25,11 +25,24 @@ const date = (value: unknown) => typeof value === 'string' && Number.isFinite(Da
 const invalid = () => new ApiError(0, 'INVALID_RESPONSE')
 const path = '/driver/dispatch-availability/offers'
 
-export async function getDriverAssignments(view: AssignmentView, cursor?: string, trackingNumber?: string, signal?: AbortSignal) {
+export async function getDriverAssignments(
+  view: AssignmentView,
+  cursor?: string,
+  trackingNumber?: string,
+  signal?: AbortSignal,
+  search?: string,
+) {
   const query = new URLSearchParams({ view })
   if (cursor) query.set('cursor', cursor)
   if (trackingNumber) query.set('trackingNumber', trackingNumber)
-  const value = await apiClient<unknown>(path + '?' + query, { signal, expectedStatus: 200 })
+  const value = search
+    ? await apiClient<unknown>(path + '/search?' + query, {
+        method: 'POST',
+        body: JSON.stringify({ search }),
+        signal,
+        expectedStatus: 200,
+      })
+    : await apiClient<unknown>(path + '?' + query, { signal, expectedStatus: 200 })
   if (!isRecord(value) || !Array.isArray(value.data) || value.data.length > 20 ||
     !(value.nextCursor === null || uuid(value.nextCursor)) || !value.data.every(row => {
       if (!isRecord(row) || !uuid(row.offerId) || !isShipmentId(row.shipmentId) || !isTrackingNumber(row.trackingNumber) ||

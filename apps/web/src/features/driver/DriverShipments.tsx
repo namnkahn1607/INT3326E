@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { getShipments, isTrackingNumber, type ShipmentQuery } from '../../api/endpoints/shipments'
+import { getDriverHistorySummary, getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
 import { SHIPMENT_STATUS_MAP, type ShipmentStatus } from '../../types/shipment'
@@ -9,6 +9,7 @@ import { characterCount, formatDateTime } from '../../utils'
 import { DriverGreeting } from './DriverGreeting'
 import { DriverAssignmentList } from './DriverAssignmentList'
 import { DriverOrderCard } from './DriverOrderCard'
+import { readActiveShipments } from './driver-active-shipments'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
 
@@ -30,39 +31,81 @@ export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   </>
 }
 
-type ActiveSummary = { delivering: number; pickup: number }
+type ShipmentSummary = Partial<Record<ShipmentStatus, number>>
+type StatCard = { status: ShipmentStatus; tone: string; icon: ComponentProps<typeof Icon>['name']; label: string; note?: string }
 
-const activeStatCards = [
-  { status: 'PICKED_UP', tone: 'delivering', icon: 'truck', label: 'Đang giao', note: 'Đơn đã lấy, đang đi giao', key: 'delivering' },
-  { status: 'ASSIGNED', tone: 'pickup', icon: 'box', label: 'Chờ lấy hàng', note: 'Đơn đã nhận, chờ tới lấy', key: 'pickup' },
-] as const
+const activeStatCards: StatCard[] = [
+  { status: 'PICKED_UP', tone: 'delivering', icon: 'truck', label: 'Đang giao', note: 'Đơn đã lấy, đang đi giao' },
+  { status: 'ASSIGNED', tone: 'pickup', icon: 'box', label: 'Chờ lấy hàng', note: 'Đơn đã nhận, chờ tới lấy' },
+]
+const historyStatCards: StatCard[] = [
+  { status: 'DELIVERED', tone: 'delivered', icon: 'check', label: SHIPMENT_STATUS_MAP.DELIVERED.label },
+  { status: 'DELIVERY_FAILED', tone: 'failed', icon: 'close', label: SHIPMENT_STATUS_MAP.DELIVERY_FAILED.label },
+]
 
-function DriverActiveStats({ summary, status, onToggleStatus }: {
-  summary: ActiveSummary | null
+function DriverShipmentStats({ cards, label, summary, status, onToggleStatus }: {
+  cards: StatCard[]
+  label: string
+  summary: ShipmentSummary | 'unavailable' | null
   status: ShipmentStatus | ''
-  onToggleStatus: (next: 'PICKED_UP' | 'ASSIGNED') => void
+  onToggleStatus: (next: ShipmentStatus) => void
 }) {
-  return <div className="driver-overview-stats" role="group" aria-label="Thống kê đơn đang xử lý">
-    {activeStatCards.map(card => {
-      const count = summary ? summary[card.key] : null
-      const pressed = status === card.status
+  const missingCount = summary === 'unavailable' ? 'chưa có số liệu' : 'đang tải'
+  return <div className="driver-overview-stats" role="group" aria-label={label}>
+    {cards.map(card => {
+      const count = summary && summary !== 'unavailable' ? summary[card.status]?.toLocaleString('vi-VN') : undefined
       return <button key={card.status} type="button" className="driver-stat-card" data-tone={card.tone}
-        aria-pressed={pressed} aria-label={`${card.label}: ${count === null ? 'đang tải' : `${count} đơn`}`}
+        aria-pressed={status === card.status}
+        aria-label={`${card.label}: ${count === undefined ? missingCount : `${count} đơn`}`}
         onClick={() => onToggleStatus(card.status)}>
         <span className="driver-stat-icon" aria-hidden="true"><Icon name={card.icon} /></span>
         <span className="driver-stat-label">{card.label}</span>
-        <span className="driver-stat-note">{card.note}</span>
-        <strong className="driver-stat-value">{count === null ? '—' : count}</strong>
+        {card.note && <span className="driver-stat-note">{card.note}</span>}
+        <strong className="driver-stat-value">{count ?? '—'}</strong>
       </button>
     })}
   </div>
+}
+
+function DriverHistoryStats({ reload, status, onToggleStatus }: {
+  reload: number; status: ShipmentStatus | ''; onToggleStatus: (next: ShipmentStatus) => void
+}) {
+  const [summary, setSummary] = useState<ShipmentSummary | 'unavailable' | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    let reading = false
+    async function refresh() {
+      if (reading) return
+      reading = true
+      try {
+        const { delivered, failed } = await getDriverHistorySummary(signal)
+        if (!signal.aborted) setSummary({ DELIVERED: delivered, DELIVERY_FAILED: failed })
+      } catch {
+        if (!signal.aborted) setSummary('unavailable')
+      } finally {
+        reading = false
+      }
+    }
+    const stopWatching = watchDriverResume(refresh)
+    void refresh()
+    return () => { controller.abort(); stopWatching() }
+  }, [reload])
+
+  return <>
+    <DriverShipmentStats cards={historyStatCards} label="Thống kê đơn đã kết thúc" summary={summary}
+      status={status} onToggleStatus={onToggleStatus} />
+    {summary === 'unavailable' && <p className="driver-history-summary-error" role="status">
+      Chưa tải được thống kê. Dùng nút làm mới để thử lại.
+    </p>}
+  </>
 }
 
 function DriverShipmentView({ view, initialTrackingNumber }: {
   view: 'active' | 'pending' | 'history'; initialTrackingNumber: string
 }) {
   const [status, setStatus] = useState<ShipmentStatus | ''>('')
-  const [summary, setSummary] = useState<ActiveSummary | null>(null)
+  const [summary, setSummary] = useState<ShipmentSummary | null>(null)
   const [searchDraft, setSearchDraft] = useState(initialTrackingNumber)
   const [search, setSearch] = useState(initialTrackingNumber)
   const [searchTooLong, setSearchTooLong] = useState(false)
@@ -71,9 +114,14 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
   const [reload, setReload] = useState(0)
   const cursor = cursors.at(-1)
 
+  function toggleStatus(next: ShipmentStatus) {
+    setStatus(current => current === next ? '' : next)
+    setCursors([undefined])
+  }
+
   function applySearch(value: string) {
     const keyword = value.trim()
-    if (characterCount(keyword) > 255 || (view === 'pending' && !!keyword && !isTrackingNumber(keyword.toUpperCase()))) {
+    if (characterCount(keyword) > 255) {
       setSearchTooLong(true)
       searchInput.current?.focus()
       return
@@ -88,7 +136,6 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
   useEffect(() => {
     const keyword = searchDraft.trim()
     if (characterCount(keyword) > 255) return
-    if (view === 'pending' && !!keyword && !isTrackingNumber(keyword.toUpperCase())) return
     if (keyword === search) return
     const delay = keyword === '' ? 0 : searchDebounceMs
     const timer = window.setTimeout(() => {
@@ -96,13 +143,12 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
       setCursors([undefined])
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [searchDraft, search, view])
+  }, [searchDraft, search])
 
   return <>
-    {view === 'active' && <DriverActiveStats summary={summary} status={status} onToggleStatus={next => {
-      setStatus(current => current === next ? '' : next)
-      setCursors([undefined])
-    }} />}
+    {view === 'active' && <DriverShipmentStats cards={activeStatCards} label="Thống kê đơn đang xử lý" summary={summary}
+      status={status} onToggleStatus={toggleStatus} />}
+    {view === 'history' && <DriverHistoryStats reload={reload} status={status} onToggleStatus={toggleStatus} />}
     <div className="driver-shipment-toolbar">
       <form className="driver-shipment-search" role="search" aria-label="Tìm đơn được phân công" onSubmit={event => {
         event.preventDefault()
@@ -110,12 +156,12 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
       }}>
         <div className="driver-shipment-search-field">
           <label className="ui-visually-hidden" htmlFor="driver-shipment-search">
-            {view === 'pending' ? 'Mã vận đơn' : 'Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận'}
+            Mã vận đơn, địa chỉ lấy/giao hoặc tên người nhận
           </label>
           <span className="driver-search-icon" aria-hidden="true"><Icon name="search" /></span>
           <input ref={searchInput} id="driver-shipment-search" name="search" role="searchbox" enterKeyHint="search"
             autoComplete="off" spellCheck={false}
-            placeholder={view === 'pending' ? 'Nhập mã vận đơn…' : 'Mã đơn, địa chỉ hoặc người nhận…'}
+            placeholder="Mã đơn, địa chỉ hoặc người nhận…"
             value={searchDraft} aria-invalid={searchTooLong || undefined}
             aria-describedby={searchTooLong ? 'driver-shipment-search-error' : undefined} onChange={event => {
               const nextValue = event.target.value
@@ -129,24 +175,13 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
             }}><Icon name="close" /></button>}
         </div>
       </form>
-      {view !== 'pending' && <div className="driver-shipment-controls">
-        {view === 'history' && <>
-          <label className="ui-visually-hidden" htmlFor="driver-shipment-status">Trạng thái đơn</label>
-          <select id="driver-shipment-status" value={status} onChange={event => {
-            setStatus(event.target.value as ShipmentStatus | ''); setCursors([undefined])
-          }}>
-            <option value="">Tất cả trạng thái</option>
-            {(['DELIVERED', 'DELIVERY_FAILED'] as const).map(value =>
-              <option key={value} value={value}>{SHIPMENT_STATUS_MAP[value].label}</option>)}
-          </select>
-        </>}
+      {view !== 'pending' &&
         <button type="button" className="btn btn-outline driver-refresh-btn" aria-label="Làm mới danh sách"
           title="Làm mới danh sách" onClick={() => setReload(value => value + 1)}>
           <Icon name="refresh" />
-        </button>
-      </div>}
+        </button>}
       {searchTooLong && <p id="driver-shipment-search-error" className="driver-shipment-search-error" role="alert">
-        {view === 'pending' ? 'Nhập đầy đủ mã vận đơn để tìm đề nghị được gán.' : 'Từ khóa tìm kiếm tối đa 255 ký tự.'}
+        Từ khóa tìm kiếm tối đa 255 ký tự.
       </p>}
     </div>
     <section className="driver-orders driver-orders--home" aria-labelledby="driver-shipments-title">
@@ -158,32 +193,12 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
         onNext={next => setCursors(values => [...values, next])} onRetry={() => setReload(value => value + 1)}
         onSummaryChange={view === 'active' ? setSummary : undefined} />
       </>}
-      {view !== 'active' && (!search || isTrackingNumber(search.toUpperCase())) && <>
+      {view !== 'active' && <>
         {view === 'history' && <h2>Lượt gán đã kết thúc</h2>}
-        <DriverAssignmentList key={search + ':' + reload} view={view} trackingNumber={search ? search.toUpperCase() : undefined} />
+        <DriverAssignmentList key={search + ':' + reload} view={view} search={search || undefined} />
       </>}
     </section>
   </>
-}
-
-function shipmentDeadline(shipment: ShipmentResponse) {
-  return shipment.expectedDeliveryAt ? Date.parse(shipment.expectedDeliveryAt) : Number.MAX_SAFE_INTEGER
-}
-
-async function readActiveShipments(query: ShipmentQuery, signal: AbortSignal) {
-  const shipments = new Map<string, ShipmentResponse>()
-  let cursor: string | undefined
-  do {
-    const page = await getShipments({ ...query, cursor, limit: 100 }, signal)
-    signal.throwIfAborted()
-    for (const shipment of page.data) {
-      if (shipment.status === 'ASSIGNED' || shipment.status === 'PICKED_UP') shipments.set(shipment.id, shipment)
-    }
-    cursor = page.pagination.nextCursor ?? undefined
-  } while (cursor)
-  // The API paginates by creation time, so deadline priority requires all matching active pages.
-  return [...shipments.values()].sort((a, b) => Number(b.status === 'PICKED_UP') - Number(a.status === 'PICKED_UP') ||
-    shipmentDeadline(a) - shipmentDeadline(b))
 }
 
 function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {
@@ -247,7 +262,7 @@ function DriverShipmentList({ view, status, search, cursor, historyPageNumber, o
   view: 'active' | 'history'
   status?: ShipmentStatus; search?: string; cursor?: string; historyPageNumber: number
   onPrevious: () => void; onNext: (cursor: string) => void; onRetry: () => void
-  onSummaryChange?: (updater: (current: ActiveSummary | null) => ActiveSummary | null) => void
+  onSummaryChange?: (updater: (current: ShipmentSummary | null) => ShipmentSummary | null) => void
 }) {
   const [result, setResult] = useState<{ data: ShipmentResponse[]; nextCursor: string | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -270,11 +285,11 @@ function DriverShipmentList({ view, status, search, cursor, historyPageNumber, o
           if (!search) {
             if (!status) {
               const delivering = data.filter(item => item.status === 'PICKED_UP').length
-              onSummaryChange?.(() => ({ delivering, pickup: data.length - delivering }))
+              onSummaryChange?.(() => ({ PICKED_UP: delivering, ASSIGNED: data.length - delivering }))
             } else if (status === 'PICKED_UP') {
-              onSummaryChange?.(current => current ? { ...current, delivering: data.length } : null)
+              onSummaryChange?.(current => current ? { ...current, PICKED_UP: data.length } : null)
             } else if (status === 'ASSIGNED') {
-              onSummaryChange?.(current => current ? { ...current, pickup: data.length } : null)
+              onSummaryChange?.(current => current ? { ...current, ASSIGNED: data.length } : null)
             }
           }
         } else {

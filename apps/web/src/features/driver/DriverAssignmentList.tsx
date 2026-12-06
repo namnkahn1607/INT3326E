@@ -15,7 +15,7 @@ const labels = {
   CANCELLED: 'Đề nghị đã hủy',
 }
 
-export function DriverAssignmentList({ view, trackingNumber }: { view: AssignmentView; trackingNumber?: string }) {
+export function DriverAssignmentList({ view, search }: { view: AssignmentView; search?: string }) {
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined])
   const [page, setPage] = useState<{ data: DriverAssignment[]; nextCursor: string | null } | null>(null)
   const [error, setError] = useState('')
@@ -30,7 +30,7 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
       if (reading) return
       reading = true
       try {
-        const result = await getDriverAssignments(view, cursor, trackingNumber, controller.signal)
+        const result = await getDriverAssignments(view, cursor, undefined, controller.signal, search)
         if (!controller.signal.aborted) { setPage(result); setError('') }
       } catch (cause) {
         if (!controller.signal.aborted) setError(driverShipmentError(cause))
@@ -44,15 +44,17 @@ export function DriverAssignmentList({ view, trackingNumber }: { view: Assignmen
     }, 3_000) : undefined
     void refresh()
     return () => { controller.abort(); stopWatching(); window.clearInterval(timer) }
-  }, [view, cursor, trackingNumber, reload])
+  }, [view, cursor, search, reload])
 
   return <>
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error} <button type="button" className="btn btn-outline"
       onClick={() => setReload(value => value + 1)}>Thử lại</button></p>}
     {!page && !error && <p role="status">Đang tải lượt gán…</p>}
-    {page?.data.length === 0 && <p className="driver-list-message">
-      {view === 'pending' ? 'Không có đơn chờ phản hồi.' : 'Không có lượt gán đã kết thúc.'}
+    {page?.data.length === 0 && <p className="driver-list-message" role={search ? 'status' : undefined}>
+      {search
+        ? (view === 'pending' ? 'Không tìm thấy đơn khớp với từ khóa.' : 'Không tìm thấy lượt gán khớp với từ khóa.')
+        : (view === 'pending' ? 'Không có đơn chờ phản hồi.' : 'Không có lượt gán đã kết thúc.')}
     </p>}
     {page && page.data.length > 0 && <ul className={view === 'pending'
       ? 'driver-shipment-list driver-shipment-list--home'

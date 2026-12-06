@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { parseQuickPartyInfo, type QuickPartyInfo } from './quick-party-info'
 
-export function PartyQuickFill({ kind, disabled, onApply }: {
-  kind: 'pickup' | 'dropoff'; disabled: boolean; onApply: (info: QuickPartyInfo) => void
+export function PartyQuickFill({ kind, disabled, onApply, compact = false }: {
+  kind: 'pickup' | 'dropoff'; disabled: boolean; onApply: (info: QuickPartyInfo) => void; compact?: boolean
 }) {
   const id = useId()
   const [text, setText] = useState('')
@@ -13,8 +13,8 @@ export function PartyQuickFill({ kind, disabled, onApply }: {
     try { const value = parseQuickPartyInfo(text); onApply(value); setError(''); setText('') }
     catch (cause) { setError(cause instanceof Error ? cause.message : 'Chưa tách được thông tin. Kiểm tra lại nội dung đã dán.') }
   }
-  return <details className="shipment-quick-fill">
-    <summary>Nhập nhanh {party}</summary>
+  return <details className={'shipment-quick-fill' + (compact ? ' shipment-quick-fill--compact' : '')}>
+    <summary aria-label={'Nhập nhanh ' + party}>{compact ? 'Dán nhanh' : 'Nhập nhanh ' + party}</summary>
     <div className="shipment-quick-fill-body">
       <label htmlFor={id}>Dán tên, số điện thoại và địa chỉ từ tin nhắn</label>
       <textarea id={id} name={kind + 'QuickInfo'} rows={3} maxLength={1200} disabled={disabled} value={text}
