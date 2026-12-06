@@ -10,6 +10,7 @@ const items = [
   { path: '/admin/assignment', label: 'Phân công', icon: 'send' },
   { path: '/admin/live-map', label: 'Bản đồ trực tiếp', icon: 'pin' },
   { path: '/admin/drivers', label: 'Tài xế', icon: 'truck' },
+  { path: '/admin/driver-trust', label: 'Duyệt ảnh và báo cáo', icon: 'user' },
   { path: '/admin/accounts', label: 'Khách hàng', icon: 'users' },
 ] as const
 

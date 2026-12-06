@@ -1,0 +1,188 @@
+.driver-map-page {
+  --map-pickup: #4338ca;
+  --map-pickup-tint: #eeedff;
+  --map-dropoff: #b42339;
+  --map-dropoff-tint: #fff0f2;
+}
+
+.driver-map-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.driver-map-heading h1 { flex: 1; margin: 0; }
+
+.driver-map-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(290px, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "map selected" "map stops";
+  gap: 16px;
+}
+
+.driver-map-canvas, .driver-map-selected, .driver-map-stops, .driver-map-feedback {
+  min-width: 0;
+  border: 1px solid var(--driver-line);
+  border-radius: 18px;
+  background: var(--driver-surface);
+  box-shadow: 0 6px 20px var(--driver-shadow);
+}
+
+.driver-map-canvas {
+  grid-area: map;
+  position: relative;
+  min-height: clamp(510px, 70svh, 740px);
+  overflow: hidden;
+  isolation: isolate;
+  background: #edf2f1;
+}
+
+.driver-map-canvas .tracking-leaflet-map {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: inherit;
+}
+
+.driver-map-canvas .tracking-pin--active {
+  outline: 2px solid var(--driver-ink);
+  outline-offset: 2px;
+}
+
+.driver-map-canvas .interactive-map-status {
+  inset: 58px 12px auto 14px;
+  max-width: calc(100% - 26px);
+}
+
+.driver-map-legend {
+  position: absolute;
+  inset: 14px auto auto 14px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid var(--driver-line);
+  border-radius: 9px;
+  background: var(--driver-surface);
+  box-shadow: 0 3px 12px #1a25321a;
+  color: var(--driver-ink);
+  font-size: .77rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.driver-map-legend span { display: flex; align-items: center; gap: 6px; }
+.driver-map-legend i { width: 10px; height: 10px; background: var(--map-pickup); border-radius: 50%; }
+.driver-map-legend i[data-kind='dropoff'] { background: var(--map-dropoff); border-radius: 2px; }
+
+.driver-map-selected {
+  grid-area: selected;
+  align-self: start;
+  padding: clamp(14px, 2vw, 20px);
+}
+
+.driver-map-stop-meta, .driver-map-order-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.driver-map-stop-meta > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--map-pickup);
+  font-size: .84rem;
+  font-weight: 750;
+}
+
+.driver-map-stop-meta > span[data-kind='dropoff'] { color: var(--map-dropoff); }
+.driver-map-stop-meta svg, .driver-map-actions svg, .driver-map-feedback .btn svg { flex: none; height: 16px; width: 16px; }
+.driver-map-stop-heading h2 { margin: 10px 0 0; font-size: clamp(1.12rem, 2.2vw, 1.55rem); line-height: 1.25; overflow-wrap: anywhere; }
+.driver-map-address { margin: 4px 0 0; color: var(--driver-muted); font-size: .86rem; overflow-wrap: anywhere; }
+.driver-map-order-meta { margin: 10px 0 0; font-size: .79rem; color: var(--driver-muted); }
+.driver-map-order-meta span { font-weight: 750; font-variant-numeric: tabular-nums; color: var(--driver-ink); overflow-wrap: anywhere; }
+
+.driver-map-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.driver-shell .driver-map-actions .btn { min-width: 0; min-height: 44px; padding: 7px; gap: 6px; font-size: .83rem; text-align: center; }
+.driver-map-route { margin-top: 10px; padding: 9px 11px; border-radius: 9px; background: var(--driver-bg); color: var(--driver-muted); font-size: .83rem; }
+.driver-map-route p { margin: 0; }
+.driver-map-route .btn { margin-top: 8px; }
+.driver-map-route .driver-map-route-estimate { color: var(--driver-ink); font-weight: 750; }
+
+.driver-map-stops {
+  grid-area: stops;
+  align-self: start;
+  overflow: hidden;
+}
+
+.driver-map-stops h2 {
+  margin: 0;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--driver-line);
+  font-size: .97rem;
+}
+
+.driver-map-stops h2 span { color: var(--driver-muted); font-weight: 500; }
+.driver-map-stops ul {
+  display: grid;
+  gap: 4px;
+  max-height: clamp(230px, 35svh, 370px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 7px;
+  list-style: none;
+}
+
+.driver-map-stops button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--driver-ink);
+  text-align: start;
+  cursor: pointer;
+}
+
+.driver-map-stops button:hover { background: var(--driver-bg); }
+.driver-map-stops button[aria-pressed='true'] { border-color: var(--driver-wash); background: var(--driver-tint); }
+.driver-map-stops button:focus-visible { outline-offset: -2px; }
+.driver-map-stop-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--map-pickup-tint); color: var(--map-pickup); }
+.driver-map-stop-icon[data-kind='dropoff'] { background: var(--map-dropoff-tint); color: var(--map-dropoff); }
+.driver-map-stops svg { width: 17px; height: 17px; }
+.driver-map-stops button > svg { color: var(--driver-muted); width: 14px; }
+.driver-map-stop-copy { display: grid; gap: 2px; }
+.driver-map-stop-copy strong { font-size: .82rem; overflow-wrap: anywhere; }
+.driver-map-stop-copy > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--driver-muted); font-size: .77rem; }
+
+.driver-map-feedback {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 270px;
+  padding: 26px;
+  text-align: center;
+  color: var(--driver-muted);
+}
+
+.driver-map-feedback h2, .driver-map-feedback p { margin: 0; }
+.driver-map-feedback h2 { font-size: 1.22rem; color: var(--driver-ink); }
+.driver-map-empty-icon { display: grid; place-items: center; width: 53px; height: 53px; border-radius: 15px; background: var(--driver-tint); color: var(--driver-accent); }
+
+@media (width < 1050px) {
+  .driver-map-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "map" "selected" "stops"; gap: 12px; }
+  .driver-map-canvas { min-height: clamp(260px, 44svh, 460px); }
+  .driver-map-stops ul { max-height: none; overflow: visible; }
+}

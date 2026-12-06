@@ -1,5 +1,12 @@
 # Triển khai lên Cloud
 
+Bản develop1 dùng OpenFreeMap cho nền bản đồ và VIETMAP phía backend để tìm
+địa chỉ, lấy tuyến xe máy và tính cước. Trước deploy, cần SQL 009 trong đúng
+database/schema, quyền SQL và secret `VIETMAP_API_KEY` ở backend. API và web
+phải cùng hỗ trợ `VIETMAP_MOTORCYCLE`; bản web cũ sẽ không đọc được giá mới.
+Không cần key Google Maps trong trình duyệt.
+[Rollout và quota](shipment-pricing.md#triển-khai-tv5--chưa-thực-hiện-trong-bản-local-này).
+
 Project GCP `int3326e`, vùng `asia-southeast1`. Workflow [CD](../../.github/workflows/cd.yml) chạy khi có commit mới lên `main`. API, Worker và Hosting dùng cùng SHA. Hai image được gắn tag SHA trong Artifact Registry. Cloud Run deploy theo digest. Xem SHA, revision và link Hosting trong mục **Summary** của GitHub Actions.
 
 ## Cấu hình CD lần đầu
@@ -13,8 +20,6 @@ Tạo GitHub environment `production` và giới hạn nhánh deploy ở `main`.
 | Variable | `VITE_API_URL` | URL API production có hậu tố `/v1` |
 | Variable | `VITE_FIREBASE_APP_ID` | App ID của Firebase Web app |
 | Secret | `VITE_FIREBASE_API_KEY` | API key của Firebase Web app |
-| Secret | `VITE_CARTO_API_KEY`, `VITE_VIETMAP_API_KEY` | Key bản đồ nếu môi trường production sử dụng |
-| Secret | `VITE_GOOGLE_MAPS_EMBED_API_KEY` | Key Maps Embed API cho chỉ đường trên màn hình Driver |
 
 Cấu hình Workload Identity Federation chỉ tin cậy repo `namnkahn1607/INT3326E` trên `refs/heads/main`. Cấp `roles/iam.workloadIdentityUser` cho danh tính liên kết trên service account deploy. Service account cần quyền Artifact Registry Writer trên hai repo `cloud-run-source-deploy` và `worker-repo`, quyền Cloud Run Developer trên `backend-service` và `worker-service`, quyền Service Account User trên các runtime service account tương ứng, và quyền Firebase Hosting Admin trên project. Bật sẵn Firebase Hosting API. Xem [hướng dẫn xác thực GitHub Actions](https://github.com/google-github-actions/auth) và [Firebase CLI](https://firebase.google.com/docs/cli).
 
@@ -22,24 +27,18 @@ CD chuyển traffic sang revision mới sau khi Cloud Run báo sẵn sàng. Nế
 
 ## Frontend (Firebase Hosting)
 
-Frontend có cấu hình riêng ở `apps/web/firebase.json`. Hook Hosting predeploy
-chạy `npm run build --workspace @parcelflow/web` trước khi tải `dist` lên.
-Máy build/CI phải có biến frontend phù hợp; `VITE_CARTO_API_KEY` trong
-`apps/web/.env.local` hoặc environment chọn nền CARTO. Thiếu key thì code
-chọn OSM; không coi việc API GPS trả 200 là bằng chứng tile đã tải được.
-Không commit file môi trường hoặc key. Xem [nghiệm thu frontend](../evidence/tv3-tracking-cloud-week8/report.md).
+Frontend có cấu hình riêng ở `apps/web/firebase.json`. Hook predeploy chạy
+`npm run build` trong workspace web trước khi tải `dist` lên. Build production
+cần các biến Firebase và `VITE_API_URL` trỏ đúng API có hậu tố `/v1`.
 
-Để bật nút **Xem đường đến điểm giao**, bật Maps Embed API trong project Google Cloud
-đã bật billing. Dùng key dành riêng cho Maps Embed API, giới hạn theo website
-Hosting được sử dụng (ví dụ `https://int3326e.web.app/*`). Khi chạy local, thêm
-origin của Vite vào key thử nghiệm và đặt `VITE_GOOGLE_MAPS_EMBED_API_KEY` trong
-`apps/web/.env.local`. GitHub Actions nhận biến này từ secret của environment
-`production` khi build Hosting. Thiếu key thì nút được ẩn.
-[Cấu hình Maps Embed API](https://developers.google.com/maps/documentation/embed/get-api-key).
+Không đặt `VIETMAP_API_KEY` vào `VITE_*` hoặc bundle web. Nền OpenFreeMap dùng
+mạng/WebGL, không cần key trình duyệt. Proxy geocoding local chỉ hoạt động ở
+Vite serve; production gọi backend đã triển khai. Giữ cấu hình rewrite SPA
+`**` về `/index.html` và các cấu hình Hosting hiện hữu khi phát hành.
 
-Sau khi deploy với key, kiểm trên điện thoại có đơn đang giao. Cấp quyền GPS,
-mở tuyến từ chi tiết đơn, đối chiếu ghim đích và kiểm một mẫu mới đến màn theo
-dõi Customer khi tuyến vẫn mở.
+Sau deploy, kiểm tra Customer chọn địa chỉ và nhận báo giá, Driver mở tuyến
+đến điểm lấy/điểm giao, rồi kiểm vị trí trên màn theo dõi của Customer/Admin.
+Health 200 không chứng minh luồng báo giá hoặc GPS đã chạy đủ.
 
 ## API và Worker (Cloud Run)
 

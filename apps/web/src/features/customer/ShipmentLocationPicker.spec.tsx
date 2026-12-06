@@ -13,12 +13,15 @@ const map = vi.hoisted(() => ({
   click: undefined as undefined | ((event: { latlng: { wrap: () => { lat: number; lng: number } } }) => void),
   drag: undefined as undefined | (() => void),
 }))
-vi.mock('react-leaflet', async () => {
+vi.mock('../../components/map/google-map-context', () => ({
+  useMapEvents: (events: { click: typeof map.click; dragstart: typeof map.drag }) => { map.click = events.click; map.drag = events.dragstart; return map },
+}))
+vi.mock('../../components/map/google-map', async () => {
   const { useImperativeHandle } = await import('react')
   return {
     MapContainer: function MapMock({ children, ref }: { children: ReactNode; ref: Ref<unknown> }) {
       useImperativeHandle(ref, () => ({ getCenter: () => ({ wrap: () => map.center }) }))
-      return <div data-testid="map">{children}</div>
+      return <div data-testid="map"><span data-testid="google-base-layer" />{children}</div>
     },
     Rectangle: () => <div data-testid="search-area" />,
     Circle: () => <div data-testid="search-area" />,
@@ -284,10 +287,10 @@ describe('Shipment map picker (mock map)', () => {
     expect(node.querySelector('[data-testid="map"]')).toBe(existingMap)
     expect(map.invalidateSize).toHaveBeenCalledTimes(2)
   })
-  it('uses the lightweight OSM layer while retaining the selected point', async () => {
+  it('uses the Google base map while retaining the selected point', async () => {
     await open()
     await act(async () => map.click!({ latlng: { wrap: () => ({ lat: 21.03, lng: 105.78 }) } }))
-    expect(node.querySelector('[data-testid="osm-base-layer"]')).not.toBeNull()
+    expect(node.querySelector('[data-testid="google-base-layer"]')).not.toBeNull()
     expect(node.querySelector('[data-testid="chosen-marker"]')).not.toBeNull()
   })
 })

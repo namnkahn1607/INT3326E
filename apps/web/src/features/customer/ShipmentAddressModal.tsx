@@ -86,9 +86,9 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose, saving = fa
       regionRequest.current?.abort()
       const previous = selectedPoint.current
       selectedPoint.current = point
-      setDraft(current => ({ ...current, point, ...(previous && (previous.lat !== point.lat || previous.lng !== point.lng)
-        ? { divisions: { province: HANOI_PROVINCE, district: null, ward: null } } : {}) }))
-      setNeedsReview(false)
+      // Giữ thông tin đã gõ trong lúc chờ tra ngược; đổi điểm không xóa quận/phường.
+      setDraft(current => ({ ...current, point }))
+      setNeedsReview(!!previous && (previous.lat !== point.lat || previous.lng !== point.lng))
       return
     }
     if (selectedPoint.current && (selectedPoint.current.lat !== point.lat || selectedPoint.current.lng !== point.lng)) return
@@ -99,12 +99,18 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose, saving = fa
     try {
       const divisions = await resolveAdministrativeSelection(address.regions ?? address.area.split(','), controller.signal)
       if (controller.signal.aborted || selectedPoint.current.lat !== point.lat || selectedPoint.current.lng !== point.lng) return
-      setDraft(current => ({ ...current, point, street: address.street, area: administrativeAddress(divisions), divisions }))
+      if (!divisions.district || !divisions.ward) {
+        // Kết quả thiếu cấp hành chính không đủ căn cứ để ghi đè lựa chọn của người dùng.
+        setDraft(current => ({ ...current, point, street: current.street.trim() ? current.street : address.street }))
+        throw new AddressSearchError('Chưa xác định đủ quận/phường. Thông tin đã nhập được giữ lại; hãy kiểm tra rồi xác nhận điểm.')
+      }
+      setDraft(current => ({ ...current, point, street: address.street.trim() || current.street, area: administrativeAddress(divisions), divisions }))
       setNeedsReview(false)
-    } catch {
+      setError(null)
+    } catch (cause) {
       if (controller.signal.aborted) return
       setNeedsReview(true)
-      throw new AddressSearchError('Chưa tải được quận/phường tại điểm đã chọn.')
+      throw cause instanceof AddressSearchError ? cause : new AddressSearchError('Chưa tải được quận/phường tại điểm đã chọn.')
     }
   }
   function save(event: FormEvent) {
@@ -133,6 +139,7 @@ export function ShipmentAddressModal({ kind, value, onSave, onClose, saving = fa
       </header>
       <div className="shipment-address-dialog-body">
         {(error || saveError) && <p id="address-modal-error" className="customer-error" role="alert" tabIndex={-1} ref={summary}>{error || saveError}</p>}
+        {needsReview && draft.point && <p className="customer-field-hint" role="status">Kiểm tra quận/phường và xác nhận điểm trên bản đồ trước khi lưu. Thông tin đã nhập vẫn được giữ lại.</p>}
         <section className="shipment-address-editor" aria-label="Thông tin địa chỉ">
           <div className="shipment-address-directory-note"><span>Hà Nội · Danh mục cũ trước 07/2025</span></div>
           <div className="shipment-area-grid">

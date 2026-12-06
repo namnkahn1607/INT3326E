@@ -1,11 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ApiProblem } from '../../common/api-problem';
+import { upstreamJson } from '../../common/upstream-json';
 import type { GeocodingResult } from './dto/geocoding.dto';
 
-export const VIETMAP_API_KEY = Symbol('VIETMAP_API_KEY');
+export const VIETMAP_SERVER_KEY = Symbol('VIETMAP_SERVER_KEY');
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const text = (value: unknown) => typeof value === 'string' ? value.trim() : '';
-const hanoi = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^thanh pho\s+/, '').trim() === 'ha noi';
+const hanoi = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^thanh pho\s+/, '').replace(/\s+/g, '') === 'hanoi';
 const unavailable = () => new ApiProblem(503, 'GEOCODING_UNAVAILABLE', 'Dịch vụ địa chỉ tạm thời chưa sẵn sàng.');
 
 @Injectable()
@@ -16,7 +17,7 @@ export class GeocodingService {
   private total = 0;
   private active = 0;
 
-  constructor(@Inject(VIETMAP_API_KEY) private readonly apiKey: string) {}
+  constructor(@Inject(VIETMAP_SERVER_KEY) private readonly apiKey: string) {}
 
   private admit(uid: string): void {
     if (!this.apiKey) throw unavailable();
@@ -24,7 +25,7 @@ export class GeocodingService {
       this.windowStart = Date.now(); this.limits.clear(); this.total = 0;
     }
     const count = this.limits.get(uid) ?? 0;
-    // Bound both per-account usage and total exposure of the shared demo key per instance.
+    // Giới hạn lượt tra theo tài khoản và số request đang chạy trên mỗi API instance.
     if (count >= 30 || this.total >= 300 || this.active >= 4) {
       throw new ApiProblem(429, 'RATE_LIMIT_EXCEEDED', 'Đã đạt giới hạn tra địa chỉ. Vui lòng thử lại sau.');
     }
@@ -41,61 +42,53 @@ export class GeocodingService {
     try {
       const response = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'error',
         credentials: 'omit', headers: { Accept: 'application/json' } });
-      if (!response.ok) throw unavailable();
-      const value: unknown = await response.json();
-      if (operation === 'place' ? !object(value) : !Array.isArray(value)) throw unavailable();
+      const value = await upstreamJson(response, 262144);
+      if (operation === 'place' ? !this.map(value, params.refid)?.point : !Array.isArray(value)) throw unavailable();
       if (this.cache.size >= 300) this.cache.delete(this.cache.keys().next().value!);
       this.cache.set(key, { expires: Date.now() + 300_000, value });
       return value;
     } catch {
-      // Never propagate upstream URLs, response bodies or exception causes containing credentials.
+      // Không trả URL, body hoặc nguyên nhân lỗi của nhà cung cấp vì có thể chứa key.
       throw unavailable();
     } finally { this.active--; }
   }
 
-  private map(value: unknown): GeocodingResult | null {
+  private map(value: unknown, selectedReference?: string): GeocodingResult | null {
     if (!object(value)) return null;
     const boundaries = Array.isArray(value.boundaries) ? value.boundaries.filter(object) : [];
-    const regions = boundaries.map(item => text(item.full_name)).filter(Boolean);
-    const city = boundaries.find(item => item.type === 0);
-    if (!hanoi(text(city?.full_name))) return null;
-    const street = text(value.name);
-    const label = text(value.display) || [street, ...regions].filter(Boolean).join(', ');
-    if (!label) return null;
-    const reference = text(value.ref_id);
-    const result: GeocodingResult = { id: reference || label, label,
-      address: { street, area: regions.join(', '), regions }, ...(reference ? { reference } : {}) };
-    if (typeof value.lat === 'number' && Number.isFinite(value.lat) && Math.abs(value.lat) <= 90 &&
-        typeof value.lng === 'number' && Number.isFinite(value.lng) && Math.abs(value.lng) <= 180) {
-      result.point = { lat: value.lat, lng: value.lng };
-    }
-    return result;
+    const region = (type: number, field: string) => text(boundaries.find(item => item.type === type)?.full_name) || text(value[field]);
+    const city = region(0, 'city');
+    if (!hanoi(city)) return null;
+    const regions = [...new Set([region(2, 'ward'), region(1, 'district'), city].filter(Boolean))];
+    const label = text(value.display), reference = text(value.ref_id) || selectedReference || '';
+    if (!label || !reference) return null;
+    const lat = value.lat, lng = value.lng;
+    const hasCoordinates = lat !== undefined || lng !== undefined;
+    const validCoordinates = typeof lat === 'number' && Number.isFinite(lat) && Math.abs(lat) <= 90 &&
+      typeof lng === 'number' && Number.isFinite(lng) && Math.abs(lng) <= 180;
+    if (hasCoordinates && !validCoordinates) return null;
+    const street = [text(value.hs_num), text(value.street)].filter(Boolean).join(' ') || text(value.name) || label.split(',')[0];
+    return { id: reference, reference, label, ...(validCoordinates ? { point: { lat, lng } } : {}),
+      address: { street, area: regions.join(', '), regions } };
   }
 
   async search(uid: string, query: string): Promise<GeocodingResult[]> {
     this.admit(uid);
-    const value = await this.request('autocomplete', { text: query, focus: '21.0369,105.7906', display_type: '2' });
-    if (!Array.isArray(value)) throw unavailable();
-    return value.map(item => this.map(item)).filter((item): item is GeocodingResult => !!item && !!item.reference).slice(0, 5);
+    // Giữ địa chỉ ba cấp để khớp danh mục quận/phường hiện có trong form.
+    const value = await this.request('autocomplete', { text: query, focus: '21.0285,105.8342', display_type: '2' });
+    return (value as unknown[]).map(item => this.map(item)).filter((item): item is GeocodingResult => !!item).slice(0, 5);
   }
 
   async reverse(uid: string, point: { lat: number; lng: number }): Promise<GeocodingResult | null> {
     this.admit(uid);
     const value = await this.request('reverse', { lat: point.lat.toFixed(6), lng: point.lng.toFixed(6), display_type: '2' });
-    if (!Array.isArray(value)) throw unavailable();
-    return value.map(item => this.map(item)).find(item => !!item?.point) ?? null;
+    return (value as unknown[]).map(item => this.map(item)).find(item => !!item?.point) ?? null;
   }
 
   async place(uid: string, reference: string): Promise<GeocodingResult> {
     this.admit(uid);
-    const value = await this.request('place', { refid: reference });
-    if (!object(value)) throw unavailable();
-    const point = typeof value.lat === 'number' && Number.isFinite(value.lat) && Math.abs(value.lat) <= 90 &&
-      typeof value.lng === 'number' && Number.isFinite(value.lng) && Math.abs(value.lng) <= 180 ? { lat: value.lat, lng: value.lng } : null;
-    if (!point || !hanoi(text(value.city))) throw unavailable();
-    const regions = [text(value.ward), text(value.district), text(value.city)].filter(Boolean);
-    const street = text(value.street) || text(value.name) || text(value.address);
-    return { id: reference, reference, label: text(value.display) || [street, ...regions].filter(Boolean).join(', '),
-      point, address: { street, area: regions.join(', '), regions } };
+    const result = this.map(await this.request('place', { refid: reference }), reference);
+    if (!result?.point) throw unavailable();
+    return result;
   }
 }

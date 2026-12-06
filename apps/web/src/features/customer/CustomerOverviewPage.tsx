@@ -9,7 +9,6 @@ import { CustomerHomeIcon } from './CustomerHomeIcon'
 import deliveryArtwork from '../../assets/delivery-parcels.webp'
 import './customer-home.css'
 import { StatusBadge } from '../../components/ui/StatusBadge'
-import { CustomerBackdrop } from './CustomerBackdrop'
 import './customer-overview.css'
 import { customerSearch } from './customer-search'
 
@@ -85,7 +84,6 @@ function CustomerPromoBanner() {
   }
   return <section className={'pf-promo' + (animate ? ' pf-promo--animated' : '')}
     aria-roledescription="carousel" aria-label="Giới thiệu ParcelFlow">
-    <CustomerBackdrop variant="promo" />
     <div className="pf-promo-slides">
       {promoSlides.map((slide, index) => <div key={slide.to} className={'pf-promo-copy' + (index === active ? ' is-active' : '')}
         aria-hidden={index !== active} inert={index !== active} role="group" aria-roledescription="slide"

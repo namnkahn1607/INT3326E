@@ -1,5 +1,7 @@
 # Tài liệu ParcelFlow
 
+Nâng cấp 04/12/2026: [báo giá giao hàng và chuyển sang Google Maps](features/shipment-pricing.md).
+
 Ngày 04/12/2026, người dùng mở đợt [nâng cấp sản phẩm toàn diện](features/product-upgrade.md).
 Đặc tả MVP là nền tảng tham khảo; yêu cầu nâng cấp, API mới và phân công FE/BE được
 ghi trong tài liệu nâng cấp. Trạng thái triển khai vẫn phải có bằng chứng local/Cloud.

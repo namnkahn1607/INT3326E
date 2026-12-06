@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Controller, Get, type INestApplication } from '@nestjs/common';
+import { Controller, Get, Logger, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { PGlite } from '@electric-sql/pglite';
-import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { AuthModule } from '../auth/auth.module';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../auth/enums/user-role.enum';
@@ -105,6 +105,23 @@ it('keeps Firebase revocation checks and fails closed when the database is down'
   disabled = false; unavailable = true;
   const response = await request('/session-probe', 'GET', first);
   expect(response.status).toBe(503); expect(await response.text()).not.toContain('private');
+});
+it('logs the SQLSTATE for a missing session table and allows a retry after the table is restored', async () => {
+  await db.exec('ALTER TABLE driver_auth_sessions RENAME TO driver_auth_sessions_saved');
+  const log = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => {});
+  try {
+    expect((await request('/auth/me')).status).toBe(200);
+    const response = await request('/auth/driver-session', 'POST', first);
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain('driver_auth_sessions');
+    expect(log.mock.calls).toContainEqual([JSON.stringify({
+      event: 'dependency_failure', stage: 'driver.session', code: '42P01',
+    })]);
+  } finally {
+    log.mockRestore();
+    await db.exec('ALTER TABLE driver_auth_sessions_saved RENAME TO driver_auth_sessions');
+  }
+  expect((await request('/auth/driver-session', 'POST', first)).status).toBe(200);
 });
 it('allows auth/me before claiming and includes the session header in CORS', async () => {
   expect((await request('/auth/me')).status).toBe(200);

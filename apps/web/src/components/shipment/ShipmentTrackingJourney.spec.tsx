@@ -51,6 +51,7 @@ beforeEach(() => {
     expect(init?.method ?? 'GET').toBe('GET')
     const path = new URL(input).pathname
     reads.push({ path, auth: new Headers(init?.headers).get('Authorization'), signal: init?.signal })
+    if (path.endsWith('/pricing')) return Response.json({ price: null, confirmedAt: null })
     if (!path.endsWith('/tracking')) {
       if (holdDetail) return new Promise<Response>(resolve => { pendingDetail.push({ resolve, signal: init?.signal }) })
       return Response.json(detailStatus === 200 ? detail() : { code: 'FORBIDDEN_RESOURCE' }, { status: detailStatus })
@@ -73,9 +74,9 @@ describe('Customer/Admin tracking journeys (HTTP responses mocked, real client a
     snapshot = { ...snapshot, isLate: true, expectedDeliveryAt: '2026-11-14T02:00:00.000Z' }
     await refresh()
     expect(node.querySelector('.shipment-late-badge')?.textContent).toBe('Giao trễ')
-    const detailReads = reads.filter(read => !read.path.endsWith('/tracking')).length
+    const detailReads = reads.filter(read => !read.path.endsWith('/tracking') && !read.path.endsWith('/pricing')).length
     await refresh()
-    expect(reads.filter(read => !read.path.endsWith('/tracking'))).toHaveLength(detailReads)
+    expect(reads.filter(read => !read.path.endsWith('/tracking') && !read.path.endsWith('/pricing'))).toHaveLength(detailReads)
     snapshot = { ...snapshot, isLate: false }
     await refresh()
     expect(node.querySelector('.shipment-late-badge')).toBeNull()
@@ -171,7 +172,7 @@ describe('Customer/Admin tracking journeys (HTTP responses mocked, real client a
   it.each(['customer', 'admin'])('refreshes %s detail once per state change and not on GPS updates', async area => {
     session.role = area === 'admin' ? 'ADMIN' : 'CUSTOMER'
     await mount(area)
-    const detailReads = () => reads.filter(read => !read.path.endsWith('/tracking')).length
+    const detailReads = () => reads.filter(read => !read.path.endsWith('/tracking') && !read.path.endsWith('/pricing')).length
     snapshot = { ...snapshot, currentDriverLocation: { lat: 21.04, lng: 105.81 } }
     await act(async () => vi.advanceTimersByTimeAsync(5000))
     expect(detailReads()).toBe(1)

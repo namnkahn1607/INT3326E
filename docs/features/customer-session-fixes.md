@@ -86,6 +86,24 @@ HTTP 200 `{enforced:true,expiresAt}`; DELETE cùng đường dẫn/header trả 
 Header thiếu/sai/phiên hết hạn: 401; phiên khác đang giữ: 409; DB lỗi: 503.
 Customer/Admin không bị giới hạn phiên và không được gọi các endpoint này.
 
+### Đăng nhập nhận 503 khi tạo phiên Driver
+
+Nếu `GET /v1/auth/me` thành công và `POST /v1/auth/driver-session` trả 503,
+đối chiếu log của revision đang nhận request. Bản API cũ ghi
+`Driver session database unavailable` nếu truy vấn phiên thất bại. Bản có
+chẩn đoán mới ghi `dependency_failure` với `stage: driver.session` và mã lỗi
+được phép ghi. Kiểm tra cả `users.lookup` nếu liên kết tài khoản nghiệp vụ thất bại.
+
+- `42P01` trên truy vấn phiên. Kiểm tra migration 006 và schema mà API sử dụng.
+- `42501`. Đối chiếu quyền SQL của role runtime theo bước triển khai trên.
+- `DATABASE_URL_MISSING` hoặc lỗi kết nối. Kiểm tra cấu hình kết nối và trạng
+  thái Cloud SQL.
+
+Sau khi khắc phục, kiểm tra POST trả 200 với `enforced: true` và thử mở cổng
+Driver từ cùng phiên. Lần ghi nhận ngày 04/12/2026 thấy 503 trên Cloud Run từ
+web local. Nguyên nhân SQL cụ thể và kết quả khôi phục Cloud còn chờ người
+có quyền xem log và kiểm tra DB.
+
 Client Driver ngoài web (Postman, script hoặc công cụ tải) cũng phải claim phiên
 và gửi header khi bật flag. Các công cụ chỉ gửi Bearer chưa đủ; phối hợp cập nhật
 fixture trước khi chạy tải trên môi trường đã bật khóa phiên. Không ghi credential

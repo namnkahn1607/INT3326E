@@ -1,4 +1,5 @@
 import { useCallback } from 'react'
+import { Link } from 'react-router'
 import { getDrivers } from '../../api/endpoints/drivers'
 import { useAuth } from '../auth/useAuth'
 import { formatDateTime } from '../../utils'
@@ -24,7 +25,7 @@ function DriverDirectory() {
       {!!state.page.data.length && <div className="data-table-wrapper" role="region" aria-label="Danh sách tài xế, cuộn ngang để xem đầy đủ" tabIndex={0}>
         <table className="data-table"><thead><tr><th>Tài xế</th><th className="ui-numeric">Đơn đang xử lý</th><th>Thông tin vị trí</th><th>Tiếp nhận lúc</th></tr></thead>
           <tbody>{state.page.data.map(driver => <tr key={driver.id}>
-            <td><strong>{driver.name}</strong><p className="admin-api-id">{driver.id}</p></td>
+            <td><strong>{driver.name}</strong><p className="admin-api-id">{driver.id}</p><Link to={'/admin/drivers/' + driver.id + '/trust'}>Ảnh, báo cáo và trạng thái tài khoản</Link></td>
             <td className="ui-numeric"><strong>{driver.activeShipmentCount}</strong></td>
             <td><span className="admin-location-state" data-gps={driver.currentLocation === null ? 'missing' : driver.isLocationStale ? 'stale' : 'fresh'}>{driver.currentLocation === null ? 'Chưa có vị trí được phép hiển thị' : driver.isLocationStale ? 'Vị trí đã cũ' : 'Có vị trí gần đây'}</span></td>
             <td>{formatDateTime(driver.lastLocationUpdatedAt)}</td>

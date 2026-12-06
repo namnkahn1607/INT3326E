@@ -332,9 +332,9 @@ describe('Customer ambient background', () => {
     await mountShell()
     expect(node.querySelector('.pf-customer-backdrop')?.getAttribute('aria-hidden')).toBe('true')
     expect(node.querySelector('.pf-backdrop-wash')).toBeNull()
-    expect(node.querySelectorAll('.pf-backdrop-parcel')).toHaveLength(1)
-    expect(node.querySelector('.pf-promo .pf-customer-backdrop')).not.toBeNull()
-    expect(node.querySelector('.pf-backdrop-route--side')).toBeNull()
+    expect(node.querySelectorAll('.pf-backdrop-parcel')).toHaveLength(2)
+    expect(node.querySelector('.pf-promo .pf-customer-backdrop')).toBeNull()
+    expect(node.querySelectorAll('.pf-backdrop--edges .pf-backdrop-route--side')).toHaveLength(2)
     const button = node.querySelector<HTMLButtonElement>('.pf-background-toggle')!
     expect(button.getAttribute('aria-pressed')).toBe('false')
     await act(async () => button.click())

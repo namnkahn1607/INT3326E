@@ -1,0 +1,23 @@
+{
+  "environment": "cloud-staged",
+  "checkedAt": "2026-12-04T17:36:07.004Z",
+  "log": [
+    {
+      "label": "firebaseLogin",
+      "status": 200
+    },
+    {
+      "label": "authMe",
+      "status": 200
+    },
+    {
+      "label": "quote",
+      "status": 200
+    }
+  ],
+  "distanceSource": "VIETMAP_MOTORCYCLE",
+  "distanceMeters": 3971.4,
+  "totalVnd": 25000,
+  "expiresAt": "2026-12-04T17:46:06.961Z",
+  "orderCreated": false
+}
