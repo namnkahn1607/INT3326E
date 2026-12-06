@@ -14,6 +14,13 @@
   Worker/e2e `201 + 2` đạt (`8` skipped DB thật), API `865` đạt (`129` skipped DB
   thật/emulator), web `932` đạt (`77` file). Chưa chạy Edge local (thiếu `playwright`)
   và chưa deploy/nghiệm thu Cloud.
+  
+## Driver chọn chế độ nhận đơn — 04/12
+
+Thêm menu cạnh GPS cho AUTO/CONFIRM/PAUSED, đánh dấu chế độ đã lưu và nối trạng thái chia sẻ GPS với điều phối. Khi GPS tắt trong lúc đang gia hạn, client gửi trạng thái mới ngay sau khi lượt ghi đang chạy kết thúc.
+`npm run check` local đạt 1.819 test, bỏ qua 137 ca môi trường riêng.
+Kiểm Edge với API giả lập ở 320/390/1440 px sáng/tối, Enter/Escape và tải lại.
+PR vào `develop1` theo yêu cầu. Chưa deploy hoặc xác minh Cloud.
 
 ## TV4 — Thống kê trong tab Lịch sử tài xế, 05/12
 

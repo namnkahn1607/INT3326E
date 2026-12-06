@@ -1,11 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../client'
-import { getDispatchOffers, getDispatchPolicy, runDispatch, setDispatchPolicy } from './auto-dispatch'
+import { getDispatchOffers, getDispatchPolicy, getDriverAvailability, runDispatch, setDispatchPolicy, setDriverAvailability } from './auto-dispatch'
 
 vi.mock('../client', async original => ({ ...await original<object>(), apiClient: vi.fn() }))
 const policy = { enabled: true, runtimeEnabled: true, updatedByUserId: 'usr_00000000000000000000000002', updatedAt: '2026-12-04T00:00:00Z',
   rules: { radiusMeters: 5000, maxActiveShipments: 3, gpsMaxAgeSeconds: 30, availabilityTtlSeconds: 45, offerTtlSeconds: 30 } }
 beforeEach(() => vi.resetAllMocks())
+it('reads the Driver mode and sends a mode change with independent GPS sharing', async () => {
+  const { signal } = new AbortController()
+  const selected = { mode: 'CONFIRM', sharingLocation: false }
+  vi.mocked(apiClient).mockResolvedValue({ ...selected, available: false, expiresAt: null })
+  expect(await getDriverAvailability(signal)).toEqual(selected)
+  expect(await setDriverAvailability('CONFIRM', false, signal)).toEqual(selected)
+  expect(apiClient).toHaveBeenLastCalledWith('/driver/dispatch-availability', {
+    method: 'PATCH', body: JSON.stringify(selected), signal, expectedStatus: 200,
+  })
+  await expect(setDriverAvailability('AUTO', false, signal)).rejects.toMatchObject({ code: 'INVALID_RESPONSE' })
+})
 describe('Automatic dispatch API response validation', () => {
   it('sends policy changes with the exact boolean body and expects HTTP 200', async () => {
     vi.mocked(apiClient).mockResolvedValue(policy)

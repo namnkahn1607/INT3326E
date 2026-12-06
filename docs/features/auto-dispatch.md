@@ -87,6 +87,9 @@ POST  /v1/driver/dispatch-availability/offers/:offerId/response
 - Tắt GPS: gửi sharingLocation=false ngay cùng việc dừng lấy/gửi tọa độ, không
   chỉ ngừng phát rồi chờ 30 giây. Nếu mất mạng, server chỉ biết qua lease/GPS
   hết hạn; không cam kết loại ngay trước khi server nhận thông tin.
+- Nút **Chế độ nhận đơn** nằm cạnh GPS trên cổng Driver. Menu đọc và lưu
+  lựa chọn trên server. Khi API GPS đã nhận mẫu, client cập nhật chia sẻ và
+  gia hạn mỗi 15 giây cho AUTO/CONFIRM. Tắt GPS giữ nguyên chế độ đã chọn.
 - Driver chọn **Tự động**, **Xác nhận** hoặc **Tạm dừng** trong
   **Cài đặt → Chế độ nhận đơn**. Nút chia sẻ GPS dùng được cả khi chưa có đơn. Cổng
   duy trì lease khi tài xế chuyển mục nếu đang bật GPS và tham gia điều phối.
@@ -132,8 +135,7 @@ Chrome fixture kiểm 390/768/1440px, sáng/tối, Space đổi trạng thái đ
 focus quay về nút sau khi lưu, reduced-motion và không tràn ngang. Không có
 request GPS hay cập nhật chế độ Driver từ trang Admin này. [Ảnh và bằng chứng](../evidence/auto-dispatch/README.md).
 
-Còn nối Driver UI/GPS, nghiệm thu Cloud, concurrency PostgreSQL native và đo tải
-scanner. Không thay IAM, secret hoặc cấu hình Cloud SQL trong lượt này.
+Còn nghiệm thu Cloud, kiểm đồng thời trên PostgreSQL native và đo tải scanner.
 
 ## Gán thủ công và phản hồi trong cổng Driver
 

@@ -22,6 +22,7 @@ export interface DriverGpsOutlet {
   observeShipment: DriverShipmentObserver
   gpsFeedback: ReactNode
   gpsEnabled: boolean
+  gpsSharing: boolean
   gpsLocked: boolean
   gpsChecking: boolean
   toggleGps: () => void
@@ -317,6 +318,7 @@ function DriverGps({ token }: { token: string | null }) {
       {gpsEnabled && delivery.error && <p className="driver-gps-message driver-gps-message--alert" role="alert">{delivery.error}</p>}
     </div>
   )
-  return <Outlet context={{ observeShipment, gpsFeedback, gpsEnabled, gpsLocked: hasActive === true,
+  const gpsSharing = gpsEnabled && !!delivery.lastAccepted && !confirmationExpired && !positionError
+  return <Outlet context={{ observeShipment, gpsFeedback, gpsEnabled, gpsSharing, gpsLocked: hasActive === true,
     gpsChecking, toggleGps, getDirectionsOrigin } satisfies DriverGpsOutlet} />
 }

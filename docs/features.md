@@ -19,6 +19,12 @@ web `932` đạt (`77` file, gồm `driver-profile.spec.ts` `6/6` và
 `playwright` trong môi trường; chưa triển khai hoặc nghiệm thu trên Cloud.
 [Hướng dẫn tài xế](features/driver-shipments-handoff.md).
 
+## Menu chế độ nhận đơn Driver — 04/12/2026
+Nút cạnh GPS mở ba lựa chọn **Tự động nhận**, **Hỏi trước khi nhận** và **Tạm ngừng nhận**. Driver lựa chọn qua API và tự gia hạn AUTO/CONFIRM khi đang chia sẻ GPS. Tất GPS gửi chế độ đã chọn và báo dùng chia sẻ cho API.
+`npm run check` local đạt 1.819 test, bỏ qua 137 ca môi trường riêng.
+Edge với API giả lập ở 320/390/1440 px, sáng/tối. Chưa kiểm Cloud.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md#phần-hỏi-đề-nghị-phân-công).
+
 ## Thống kê đơn đã kết thúc của tài xế — 05/12/2026
 
 Hai thẻ **Đang giao** và **Chờ lấy hàng** trên **Trang chủ** có nền chuyển
