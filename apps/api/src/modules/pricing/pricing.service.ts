@@ -7,7 +7,7 @@ import { USER_DATABASE } from '../users/user-database.provider';
 import type { BusinessUser } from '../users/entities/user.entity';
 import { invalidField } from '../shipments/dto/create-shipment.dto';
 import { calculatePrice, parseQuotedPayload, parseTariff, type PriceSnapshot, type QuotedPayload, type Tariff } from './pricing-calculator';
-import { RoadDistanceService } from './road-distance.service';
+import { RoadDistanceService, type RoadRoute } from './road-distance.service';
 
 export const PRICING_REQUIRED = Symbol('PRICING_REQUIRED');
 export const PRICE_TARIFF = Symbol('PRICE_TARIFF');
@@ -27,6 +27,8 @@ export function quoteIdentifier(value: unknown): string {
 @Injectable()
 export class PricingService {
   private readonly logger = new Logger(PricingService.name);
+  private readonly directionsCache = new Map<string, { expires: number; value: Promise<RoadRoute> }>();
+  private readonly routeCache = new Map<string, { expires: number; value: Promise<number> }>();
   constructor(@Inject(USER_DATABASE) private readonly pool: Pool | null,
     @Inject(RoadDistanceService) private readonly roads: RoadDistanceService,
     @Inject(PRICE_TARIFF) private readonly tariff: Tariff,
@@ -48,17 +50,50 @@ export class PricingService {
     const [existing] = await this.query<QuoteRow>(`SELECT * FROM shipment_quotes WHERE "customerId"=$1 AND "requestHash"=$2
       AND "shipmentId" IS NULL AND "expiresAt">clock_timestamp() ORDER BY "createdAt" DESC LIMIT 1`, [actor.id, hash]);
     if (existing) return this.publicQuote(existing);
-    const slots = await this.query(`UPDATE shipment_routing_budget SET "nextAllowedAt"=clock_timestamp()+interval '1 second',
-      period=to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM'),
-      requests=CASE WHEN period=to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM') THEN requests+1 ELSE 1 END
-      WHERE id=true AND "nextAllowedAt"<=clock_timestamp()
-      AND (period<>to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM') OR requests<$1) AND $1>0 RETURNING id`, [this.roads.monthlyLimit ?? 8000]);
-    if (!slots.length) throw new ApiProblem(429, 'QUOTE_RATE_LIMITED', 'Please wait before requesting another quote');
-    const distance = await this.roads.distance(payload.pickupLocation, payload.dropoffLocation);
+    const distance = await this.routeDistance(actor.id, payload);
     const price = calculatePrice(payload, distance, this.tariff, this.roads.source);
     const [quote] = await this.query<QuoteRow>(`INSERT INTO shipment_quotes (id,"customerId","requestHash",payload,price)
       VALUES ($1,$2,$3,$4::jsonb,$5::jsonb) RETURNING *`, [randomUUID(), actor.id, hash, JSON.stringify(payload), JSON.stringify(price)]);
     return this.publicQuote(quote);
+  }
+  private routeDistance(customerId: string, payload: QuotedPayload): Promise<number> {
+    const key = JSON.stringify([customerId, this.roads.source, payload.pickupLocation, payload.dropoffLocation]);
+    const cached = this.routeCache.get(key);
+    if (cached && cached.expires > Date.now()) return cached.value;
+    const value = this.fetchDistance(payload);
+    if (this.routeCache.size >= 200) this.routeCache.delete(this.routeCache.keys().next().value!);
+    this.routeCache.set(key, { value, expires: Date.now() + 300000 });
+    void value.catch(() => { if (this.routeCache.get(key)?.value === value) this.routeCache.delete(key); });
+    return value;
+  }
+  private async reserveRoutingSlot(): Promise<void> {
+    const slots = await this.query(`UPDATE shipment_routing_budget SET "nextAllowedAt"=clock_timestamp()+interval '1 second',
+      period=to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM'),
+      requests=CASE WHEN period=to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM') THEN requests+1 ELSE 1 END
+      WHERE id=true AND "nextAllowedAt"<=clock_timestamp()
+      AND (period<>to_char(clock_timestamp() AT TIME ZONE 'UTC','YYYY-MM') OR requests<$1) AND $1>0 RETURNING id`, [this.roads.monthlyLimit ?? 1000]);
+    if (!slots.length) throw new ApiProblem(429, 'QUOTE_RATE_LIMITED', 'Please wait before requesting another quote');
+  }
+  private async fetchDistance(payload: QuotedPayload): Promise<number> {
+    await this.reserveRoutingSlot();
+    return this.roads.distance(payload.pickupLocation, payload.dropoffLocation);
+  }
+  async directions(actor: BusinessUser, shipmentId: string, origin: { lat: number; lng: number }): Promise<RoadRoute> {
+    const [shipment] = await this.query<{ driverId: string | null; status: string; pickupLat: number; pickupLng: number; deliveryLat: number; deliveryLng: number }>(
+      'SELECT "driverId",status,"pickupLat","pickupLng","deliveryLat","deliveryLng" FROM shipments WHERE id=$1', [shipmentId]);
+    if (!shipment) throw new ApiProblem(404, 'RESOURCE_NOT_FOUND', 'Shipment not found');
+    if (actor.role !== 'DRIVER' || shipment.driverId !== actor.id) throw new ApiProblem(403, 'FORBIDDEN_RESOURCE', 'Cannot route this shipment');
+    if (!['ASSIGNED', 'PICKED_UP'].includes(shipment.status)) throw new ApiProblem(409, 'INVALID_SHIPMENT_STATE', 'Shipment is no longer active');
+    // Điểm đến lấy từ đơn trên server, không nhận điểm đến do client tự gửi.
+    const destination = shipment.status === 'ASSIGNED' ? { lat: shipment.pickupLat, lng: shipment.pickupLng } : { lat: shipment.deliveryLat, lng: shipment.deliveryLng };
+    const key = JSON.stringify([actor.id, shipmentId, shipment.status, origin]);
+    const cached = this.directionsCache.get(key);
+    if (cached && cached.expires > Date.now()) return cached.value;
+    const value = (async () => { await this.reserveRoutingSlot(); return this.roads.route(origin, destination); })();
+    if (this.directionsCache.size >= 200) this.directionsCache.delete(this.directionsCache.keys().next().value!);
+    this.directionsCache.set(key, { value, expires: Date.now() + 300000 });
+    void value.catch(() => { if (this.directionsCache.get(key)?.value === value) this.directionsCache.delete(key); });
+    return value;
   }
   private publicQuote(quote: QuoteRow) {
     return { id: quote.id, price: quote.price, createdAt: new Date(quote.createdAt).toISOString(), expiresAt: new Date(quote.expiresAt).toISOString() };

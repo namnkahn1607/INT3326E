@@ -1,6 +1,242 @@
 # Tuần 11 (30/11–06/12/2026)
 
+## Tích hợp lời chào Driver và sửa lỗi ghép nhánh — 06/12/2026
+
+PR #109 dùng lời chào trên bố cục Driver hiện tại: sáng từ 05:00, trưa từ
+12:00, chiều từ 14:00, tối từ 18:00 đến trước 05:00. Ưu tiên tên hồ sơ;
+khi tên là email hoặc mã tài khoản thì dùng “bạn”.
+
+Menu nhận đơn và phần Cài đặt dùng chung một phiên đồng bộ, tránh gửi hai
+lượt cập nhật/gia hạn cho cùng trạng thái GPS. Khi mở chi tiết từ lịch sử,
+nút quay lại giữ đúng điểm vào: tab `/driver?view=history` hoặc trang
+`/driver/history`.
+
+Kiểm local: `npm run check` đạt; Worker 201, e2e 2, API 865, web 958 test
+đạt, tổng 2.026; 137 ca cần DB thật/emulator được bỏ qua. Có kiểm các mốc
+đổi buổi, tên tài khoản, cập nhật GPS khi yêu cầu đang chờ và hai đường quay
+về lịch sử. Chưa chạy lại Edge hoặc nghiệm thu bản tích hợp này trên Cloud.
+
+## Sửa đăng nhập Driver với API cũ — 04/12
+
+API Cloud đang cấu hình cho web local trả `404 RESOURCE_NOT_FOUND` cho endpoint
+phiên Driver và chưa cho phép `X-Driver-Session` qua CORS. Web kiểm lại endpoint
+bằng Bearer token khi gặp lỗi mạng ở bước claim, rồi cho vào trang Driver nếu
+API xác nhận thiếu endpoint và `/auth/me` đã xác minh tài xế.
+48 ca auth đạt local với fixture. `npm run check` local đạt, bỏ qua 137 ca môi
+trường riêng. Đã kiểm HTTP/CORS trên API Cloud. Chưa kiểm tài khoản thật hoặc
+triển khai bản sửa.
+
+## Hồ sơ tài xế và giao diện tab Cài đặt — 05/12/2026
+
+- Thêm `GET /v1/drivers/me` (`DriverProfileController`, `UsersRepository.findDriverProfile`)
+  trả `{id, fullName, email, phone, createdAt}` chỉ đọc từ bảng `users`, giữ
+  `/v1/auth/me` độc lập với DB nghiệp vụ.
+- Làm mới bố cục hai cột cho tab **Cài đặt** (`DriverProfile.tsx`, `driver.css`):
+  hiển thị họ tên, số điện thoại, email, thời gian tham gia cùng ghi chú giải
+  thích thông tin do quản trị viên quản lý, cân đối giữa thông tin/bảo mật và
+  chế độ nhận đơn/ảnh đại diện/đăng xuất.
+- Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`,
+  `npm run typecheck --workspace=@parcelflow/api`, build `worker`/`api`/`web` đạt;
+  Worker/e2e `201 + 2` đạt (`8` skipped DB thật), API `865` đạt (`129` skipped DB
+  thật/emulator), web `932` đạt (`77` file). Chưa chạy Edge local (thiếu `playwright`)
+  và chưa deploy/nghiệm thu Cloud.
+  
+## Driver chọn chế độ nhận đơn — 04/12
+
+Thêm menu cạnh GPS cho AUTO/CONFIRM/PAUSED, đánh dấu chế độ đã lưu và nối trạng thái chia sẻ GPS với điều phối. Khi GPS tắt trong lúc đang gia hạn, client gửi trạng thái mới ngay sau khi lượt ghi đang chạy kết thúc.
+`npm run check` local đạt 1.819 test, bỏ qua 137 ca môi trường riêng.
+Kiểm Edge với API giả lập ở 320/390/1440 px sáng/tối, Enter/Escape và tải lại.
+PR vào `develop1` theo yêu cầu. Chưa deploy hoặc xác minh Cloud.
+
+## TV4 — Thống kê trong tab Lịch sử tài xế, 05/12
+
+- Hai thẻ **Đang giao** và **Chờ lấy hàng** trên **Trang chủ** có nền chuyển
+  màu nhẹ về phía số đếm. Đã kiểm bấm lọc và bố cục trên Edge local ở 320,
+  390, 1440 và 1860 px với Auth/API giả lập.
+
+- Hai thẻ **Giao thành công** và **Giao thất bại** lọc mục **Đơn đã kết thúc**.
+  Tổng đếm lấy từ `GET /v1/shipments/history-summary` theo tài xế xác thực.
+- Khi máy chủ chưa có route thống kê, web đếm đơn của tài xế qua từng trang
+  của hai trạng thái. Đã kiểm Edge local với máy chủ giả lập thiếu route.
+- Thẻ **Chờ phản hồi** ở tab **Đơn mới** dùng tông tím, đậm hơn khi có đơn
+  cần xác nhận. Cách hiển thị số đếm giống Trang chủ.
+- Kiểm local 20/20 ca tích hợp UI–Nest HTTP–PGlite (Firebase giả lập), gồm
+  phân trang, tìm kiếm và phạm vi tài xế. Đạt 72/72 kịch bản Edge với Auth/API
+  giả lập, kiểm hai thẻ Lịch sử ở 320, 390, 1440 và 1860 px và các trạng thái
+  của thẻ Đơn mới. `npm run check` đạt local với 1.991 test, 137 ca bỏ qua
+  theo môi trường. Chưa nghiệm thu trên Cloud.
+- Sau đợt cập nhật Trang chủ và tương thích API cũ, `npm run check` đạt local
+  với 2.004 test và 137 ca bỏ qua theo môi trường. Đạt 20/20 ca tích hợp
+  và 74/74 kịch bản Edge local, gồm số đếm ở tab Đơn mới.
+
+## Tìm kiếm trên cả 3 tab Driver — 05/12/2026
+
+- Tab **Đơn mới** và phần lượt gán ở **Lịch sử** gọi `POST /v1/driver/dispatch-availability/offers/search`
+  khi có từ khóa, cho phép tìm theo một phần mã đơn, địa chỉ lấy/giao và tên người nhận.
+- `POST /v1/shipments/search` sửa khớp `trackingCode` từ so khớp toàn chuỗi sang khớp chuỗi con
+  (`strpos`), thống nhất trên cả ba tab **Trang chủ**, **Đơn mới** và **Lịch sử**.
+- Kiểm local: `npm run lint`, `npm run lint:web`, `npm run typecheck`, `npm run typecheck --workspace=@parcelflow/api`,
+  `tsconfig.integration.json`, build `worker`/`api`/`web` đạt; Worker/e2e `201 + 2` đạt (`8` skipped DB thật),
+  API `863` đạt (`129` skipped DB thật/emulator), web `922` đạt (`76` file), tích hợp UI/Nest/PGlite
+  `shipment-flow.spec.tsx` `19/19` đạt. Chưa deploy hoặc nghiệm thu Cloud.
+
+## TV4 — Bản đồ điểm dừng cho tài xế, 05/12
+
+- Thêm `/driver?view=map` sau **Trang chủ**, dùng danh sách đơn đang xử lý và
+  API chỉ đường hiện có. Hỗ trợ chọn ghim, xem tuyến của một đơn và quay lại
+  bản đồ từ chi tiết đơn.
+- Đã kiểm Edge local với Auth/API giả lập và nền OpenFreeMap thật ở 320, 375,
+  390 và 1440 px. Bộ Edge đạt 72/72 kịch bản, gồm cả luồng chỉ đường trong
+  chi tiết đơn với fixture VIETMAP đã cập nhật. `npm run check` local đạt
+  1.986 test, 137 ca bỏ qua theo môi trường. Cloud và điện thoại thật còn
+  chờ nghiệm thu.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md#bản-đồ-điểm-dừng).
+
+## Nhận diện tab trình duyệt — 05/12/2026
+
+Đổi tên tab từ `frontend` thành `ParcelFlow`; favicon SVG dùng biểu tượng
+kiện hàng của app, nét trắng trên nền cam. Đổi phiên bản URL favicon để
+trình duyệt lấy icon mới. Chỉ sửa HTML và SVG, không đổi nghiệp vụ.
+Đã kiểm `npm run check`: 1.984 test đạt / 137 skipped, lint/typecheck/build
+đạt. Đã phát hành Hosting version `86d8c9af55800d1c`, chỉ thay `/index.html`
+và `/favicon.svg`; đối chiếu web public trả title/icon mới đúng nguồn (200).
+Backend/Worker và các file bundle nghiệp vụ giữ nguyên.
+## TV6 — sửa bảng báo giá Cloud, 05/12/2026
+
+Cloud SQL `int3326esql` đang RUNNABLE; lỗi không phải do instance tắt. Cloud SQL Studio xác nhận database/user `parcelflow`, schema `public` thiếu cả ba bảng của SQL 009. Đã áp dụng migration trong transaction, có giới hạn thời gian chờ khóa; bảng hiện có và dữ liệu đơn/tài khoản không bị sửa. Studio đã kiểm tra có `shipment_quotes`, `shipment_pricing`, `shipment_routing_budget` và quyền của chủ sở hữu. Kết nối SQL đang dùng user `parcelflow`.
+
+Backend trước sửa là `backend-service-00049-wc8`, chưa có key tính tuyến. Đã build image từ develop1@4e335d6, dùng secret VIETMAP và triển khai backend/web đồng bộ sau khi người dùng đồng ý. Revision `backend-service-00050-7zs` nhận 100% traffic. Báo giá production 200: tuyến xe máy 3.971,4 m, cước 25.000đ; hai lượt kiểm tra dùng cùng một báo giá thử, không tạo đơn. Web public khớp bundle build và hỗ trợ nguồn giá VIETMAP; chưa quay full demo. Gate local 1.984 test / 137 skipped, tích hợp 27/27 đạt. Biên bản: [nghiệm thu Cloud](../evidence/pricing-cloud-20261205/report.md).
+
+
+## Rút gọn điều hướng tài xế, 04/12
+
+- Đổi nhãn và tiêu đề thành **Lịch sử**, **Đơn mới** và **Cài đặt**. Bỏ tiêu
+  đề phụ **Đề nghị phân công** trên danh sách đơn chờ phản hồi.
+- Đã kiểm 6 kịch bản Edge local với Auth/API giả lập ở 320–1440 px, gồm
+  điều hướng, vuốt và thông báo đơn mới. Đạt 48 test Driver và
+  `npm run check` local (1.969 đạt, 137 bỏ qua theo môi trường).
+- Đổi biểu tượng tab **Cài đặt** thành bánh răng. Đạt 4 kịch bản điều hướng
+  Edge local với Auth/API giả lập ở 320, 375, 390 và 1440 px.
+- Đưa ô tìm kiếm **Đơn mới** về cùng khoảng cách 20 px với **Trang chủ** và
+  bỏ tiêu đề phụ **Đơn và lượt gán** trong **Lịch sử**. Đã kiểm cả hai thay
+  đổi ở bốn kích thước trên bằng Edge local với Auth/API giả lập.
+
+## Chuyển chế độ nhận đơn vào Hồ sơ tài xế, 04/12
+
+- Gom ba chế độ thành một thẻ trong **Hồ sơ**. Mục **Đơn được gán** tiếp tục
+  hiển thị số đơn chờ phản hồi và danh sách đề nghị.
+- Đã kiểm Edge local với Auth/API giả lập ở 320, 375, 390 và 1440 px. Đã
+  đổi ba chế độ, kiểm công tắc GPS và gia hạn điều phối khi rời Hồ sơ.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md).
+- Bộ Edge đầy đủ còn vướng fixture chỉ đường có sẵn trên develop1.
+  [Nợ kỹ thuật](../tech-debt.md).
+
+## TV6 — tích hợp bản đồ và Customer vào develop1 mới nhất, 04/12
+
+Gộp ba commit 1a9c0da, 2db4334, c474f7b với develop1@c3a6e45 (5 commit Driver
+mới). Giữ bố cục, tab lịch sử, thẻ đơn và test Driver mới của Quang. Xung đột
+chỉ nối shipmentId cho chỉ đường mới, giữ CSS mới với selector bản đồ, giữ
+các test UI mới và thêm ca chỉ đường API/SQL. Tích hợp ở worktree riêng để
+không làm gián đoạn trang local người dùng đang thử.
+
+Báo giá Cloud còn trả 503 / pricing.database / 42P01; revision cũ chưa có key
+route. Chưa chạy SQL 009 hoặc deploy. [Chẩn đoán và bàn giao](../features/customer-quick-fill.md).
+
+
+## TV6 — Customer: nhập nhanh và giữ địa chỉ, 04/12/2026
+
+Sửa đổi điểm bản đồ không xóa quận/phường; kết quả tra ngược thiếu được giữ
+để kiểm tra thay vì ghi đè. Kết nối geocoding local dùng VIETMAP, nghiệp vụ vẫn
+Cloud. Thêm nhập nhanh cho bên gửi/bên nhận bằng libphonenumber-js: tách tên,
+SĐT, địa chỉ, ghi chú; không gửi thông tin liên hệ sang dịch vụ bản đồ, không
+tự tạo đơn. Ví dụ dùng Đại học UET Kiều Mai theo yêu cầu. Gate local đạt 1.959 test,
+137 skipped; tích hợp UI/client–Nest–PGlite 27/27 đạt. Chưa push/deploy.
+[Bàn giao](../features/customer-quick-fill.md).
+
+
+## TV6 — cổng đăng nhập bản local, 04/12/2026
+
+Đã xác định lỗi đăng nhập tester do origin 127.0.0.1:5188 bị key Firebase chặn
+403; tài khoản/mật khẩu không sai. Chạy web tại http://localhost:5173, đã kiểm
+Firebase login 200 và auth/me 200 đúng role Admin. Không đổi cấu hình Cloud.
+
+## TV6 — thay bản đồ trên local, 04/12/2026
+
+Theo yêu cầu Đạt, nhánh local từ develop1@d6a097d dùng OpenFreeMap cho ba cổng,
+VIETMAP v4 cho địa chỉ và tuyến xe máy. Giữ UI Driver của Quang và pipeline GPS.
+Báo giá mới ghi nguồn VIETMAP; vẫn đọc bản giá Google cũ. Chỉ đường kiểm tài xế
+sở hữu đơn, lấy điểm đến từ SQL theo trạng thái và dùng ngân sách route chung.
+
+Gate toàn repo đạt 1.937 test / 137 skipped theo môi trường, tích hợp client/UI →
+Nest → PGlite 27/27 đạt. Đã gọi VIETMAP thật cho địa chỉ/reverse/tuyến mẫu Hà Nội;
+Chrome tải nền thật và vẽ tuyến màu cam ở khung 390 px. Chưa nghiệm thu Cloud,
+chưa push/PR/deploy. Key chỉ trong apps/api/.env gitignored. TV5 cần triển khai
+API và web đồng bộ khi nhóm cho phép. [Bàn giao](../features/vietnam-maps.md).
+
+
+
+## Bảo mật hồ sơ tài xế, 04/12
+
+- Thêm **Đổi email** và **Đổi mật khẩu** vào Hồ sơ. Tài xế nhập mật khẩu hiện
+  tại để xác thực lại. Email mới có hiệu lực sau khi mở liên kết xác nhận.
+  [Hướng dẫn tài xế](../features/driver-shipments-handoff.md#bảo-mật-tài-khoản).
+- Đạt 5/5 test Hồ sơ với Firebase giả lập. Hai kịch bản Edge dùng Auth/API
+  giả lập đã kiểm mở, đóng bằng bàn phím, trả focus và bố cục ở 320 và
+  1440 px. `npm run check` trên bản tích hợp đạt 1.969 test local, bỏ qua
+  137 ca cần môi trường riêng. Chưa xác nhận luồng nhận thư trên Firebase Cloud.
+
+## TV4 — đưa Lịch sử đơn hàng lên thanh điều hướng Driver, 04/12
+
+- **Lịch sử đơn hàng** đứng đầu thanh bên desktop và ngoài cùng bên trái trên
+  thanh điều hướng điện thoại. Tab dùng đường dẫn `/driver?view=history`, gồm
+  bộ lọc, tìm kiếm, phân trang và luồng xem chi tiết hiện có.
+- Đạt 45/45 test giao diện Driver, 66/66 kịch bản Edge local với Auth/API
+  giả lập ở 320–1860 px và 17/17 ca tích hợp luồng đơn với Nest HTTP, PGlite
+  và Firebase giả lập. `npm run check` đạt local với 1.922 test, bỏ qua 137 ca
+  cần môi trường riêng. Cloud và điện thoại thật còn chờ nghiệm thu.
+
+## TV4 — chốt bốn cập nhật giao diện Driver, 04/12
+
+- Tiếp tục từ `develop1@3aa29d9`. Đã đối chiếu chi tiết đơn, bộ đếm **Chờ
+  phản hồi**, thẻ đơn trên ba màn và thanh đầu mobile có logo cùng nút GPS.
+- Giới hạn tên người nhận còn hai dòng trên thẻ. Chi tiết đơn hiển thị tên
+  đầy đủ và đặt nút chỉ đường dưới địa chỉ tương ứng. Bộ Edge kiểm tra từng
+  thẻ theo bố cục dọc ở mobile và hai cột nội dung ở desktop.
+- Đạt 66/66 kịch bản Edge local với Auth/API giả lập ở 320–1860 px.
+  Tích hợp luồng đơn đạt 17/17 với Nest HTTP, PGlite và Firebase giả lập.
+  `npm run check` đạt local với 1.922 test, bỏ qua 137 ca cần môi trường riêng.
+  Cloud và điện thoại thật còn chờ nghiệm thu.
+  [Bàn giao Driver](../features/driver-shipments-handoff.md).
+
+## TV4 — hoàn thiện giao diện Hồ sơ và cảnh báo GPS cổng Driver, 04/12
+
+- Sắp xếp lại trang **Hồ sơ** (`DriverProfile`) theo bố cục 2 cột full-width trên desktop (tự gộp 1 cột dưới `960 px`): cột trái hiển thị định danh (`DriverAvatar`, email, badge **Tài xế**) và khối **Phiên đăng nhập / Đăng xuất** (`SessionControls`), cột phải hiển thị khối ảnh đại diện (**Duyệt ảnh đại diện** khi `DRIVER_TRUST_ENABLED=true`, giữ fallback **Đổi ảnh đại diện** khi flag tắt) và hàng điều hướng **Lịch sử đơn hàng**.
+- Bọc thông báo/lỗi GPS (`DriverGpsSession`) thành banner có khung viền, icon và nút **Thử lại định vị** căn phải.
+- Đã kiểm local (mock/fixture): `DriverProfile.spec.tsx` (2/2), `npm run lint:web`, `npm test --workspace=@parcelflow/web` (73/73 file, 877/877 test), `npm run build:web`, `npm run lint`, `npm run typecheck`, `npm run typecheck --workspace=@parcelflow/api`, `npm test` (12 pass / 2 skip DB thật), `npm run test:e2e`, `npm test --workspace=@parcelflow/api` (42 pass / 5 skip DB thật/emulator), `npm run build`, `npm run build --workspace=@parcelflow/api`. Chưa nghiệm thu trên Cloud.
+
+## TV4 — thống kê đơn chờ phản hồi ở Đơn được gán, 04/12
+
+- Thêm thẻ thống kê **Chờ phản hồi** ngay dưới tiêu đề **Đơn được gán** (`DriverPendingStats`), đếm số đơn chờ phản hồi theo mã đơn trên toàn bộ danh sách (kể cả khi đang lọc theo mã vận đơn) và cập nhật tức thì khi tài xế chấp nhận hoặc từ chối.
+- Hiển thị trạng thái đang tải (`—`), có đơn chờ (`Cần xác nhận` + hiệu ứng nhấn mạnh nhẹ) và trống (`0 đơn`), đồng bộ với chấm đỏ trên thanh điều hướng.
+- Đã kiểm local (mock/fixture): `DriverShipments.spec.tsx` (42/42), `npm test --workspace=@parcelflow/web` (72/72 file, 875/875 test), `npm run test:integration --workspace=@parcelflow/web -- integration/shipment-flow.spec.tsx` (17/17 với Nest HTTP + PGlite), `verify-driver-dashboard.mjs` (66/66 kịch bản Edge ở 320–1860 px, không tràn ngang), `lint:web` và `build:web`. Chưa nghiệm thu trên Cloud.
+
+## TV3/TV5 — lỗi tạo phiên Driver, 04/12
+
+Web local gọi Cloud Run, POST `/v1/auth/driver-session` trả 503. Web hiển thị
+lỗi dịch vụ, API bổ sung log lỗi SQL đã lọc. Đã kiểm 104 ca web auth và 8 ca
+API phiên Driver local với Firebase giả lập/PGlite. `npm run check` đạt
+local với 1.905 test, 137 ca cần môi trường riêng bỏ qua. TV5 cần đối chiếu log
+revision đang nhận request, migration 006 và quyền SQL trước khi xác nhận
+khôi phục đăng nhập.
+[Bàn giao](../features/customer-session-fixes.md#đăng-nhập-nhận-503-khi-tạo-phiên-driver).
+
 ## TV3 — báo giá và chuyển Google, 04/12
+
+Điều chỉnh theo ảnh: sidebar tạo đơn là biên lai gọn, tự cập nhật giá sau 1,2 giây
+ngừng nhập; khách chỉ bấm xác nhận gửi. Thêm cache tuyến RAM 5 phút, không sửa
+thanh toán hay GPS. Nhánh `tuan-price-receipt`: 31 test form, 13 API và 1 tích hợp
+UI/Nest/PGlite đạt với provider fixture; lint/typecheck/build liên quan đạt.
+Không chạy lại gate toàn repo hoặc chụp ảnh; chưa push/deploy bản này.
 
 Phạm vi mới do Tuấn giao: cân thực/kích thước, tuyến Google, báo giá 10 phút,
 xác nhận rồi mới tạo đơn; chốt cước và chia 20/80, chưa làm thanh toán. Bản đồ
@@ -12,6 +248,16 @@ Nhánh `tuan-shipment-pricing`: local 110 test API, 219 test web liên quan,
 Chưa chạy lại `npm run check`, chưa dùng Google thật, migration hoặc deploy Cloud.
 TV5 chuẩn bị SQL 009, quyền bảng và key/quota Maps JavaScript/Geocoding/Routes,
 sau đó QA kiểm các vai trò với Google thật. [Bàn giao](../features/shipment-pricing.md).
+## Chuyển lịch sử đơn hàng Driver vào menu ảnh đại diện — 04/12
+
+- Tổng quan chỉ còn **Đơn đang xử lý** và **Đơn chờ xử lý**. Lịch sử mở tại
+  `/driver/history` từ menu ảnh đại diện, giữ tìm kiếm, lọc, phân trang và
+  danh sách lượt gán đã kết thúc. URL cũ tự chuyển sang trang mới.
+- `npm run check` local trên base `develop1@2473b08` đạt 1.815 test, bỏ qua 137
+  ca cần môi trường riêng.
+- Ba ca Edge với Auth/API giả lập ở 320, 390 và 1440 px đạt. Bộ kiểm tra trình
+  duyệt dừng ở ca bố cục thanh đầu trang 320 px, tái hiện trên bản trước khi
+  chỉnh sửa. Chưa kiểm Cloud.
 
 ## TV3 — sửa Customer và phiên Driver trên nhánh riêng 04/12
 
@@ -113,14 +359,13 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   bỏ qua. Còn kiểm trên Firebase Hosting và điện thoại thật.
   [Hành vi GPS](../features/driver-dashboard-gps.md#chia-sẻ-vị-trí-tự-động-02122026).
 
-## Thỏ Giao Hàng trên cổng Driver ngày 04/12/2026
+## Lời chào Trang chủ Driver ngày 04/12/2026
 
-- Tổng quan Driver có cảnh chào ban ngày, cảnh chạy xe khi đang giao ban ngày
-  và cảnh dưới đèn đường buổi tối. Lời chào dùng giờ thiết bị và số đơn từ mục
-  Việc hôm nay. Thông báo phân công trong cổng Driver có hình linh vật.
-- Kiểm local với API/Auth giả lập trên Edge ở 320, 390 và 1440 px, gồm giờ tối
-  có đơn chờ lấy, buổi sáng đang giao, buổi chiều chưa có đơn và tùy chọn giảm
-  chuyển động. Còn kiểm trên Hosting.
+- Phần đầu Trang chủ chỉ hiển thị dòng “Chào buổi …, tên” theo giờ thiết bị.
+  Thông báo phân công dùng nội dung văn bản và liên kết mở đơn.
+- Đạt 65 kịch bản Edge local với Auth/API giả lập, gồm bố cục lời chào theo
+  ba buổi ở 320, 390 và 1440 px. `npm run check` đạt local với 1.915 test,
+  137 ca cần môi trường riêng được bỏ qua. Còn kiểm trên Hosting.
 
 ## Báo đơn mới trên cổng Driver ngày 03/12/2026
 
@@ -290,6 +535,22 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   qua). Còn kiểm trên điện thoại thật và Firebase Hosting.
   [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
 
+### Nhúng tuyến đến điểm lấy ngày 04/12/2026
+
+- Bấm **Chỉ đường đến điểm lấy** để mở tuyến trên trang chi tiết đơn. Cổng
+  Driver dùng mẫu GPS mới nếu đã có, hoặc lấy vị trí một lần cho tuyến.
+- Đạt local 66/66 test Driver và 3/3 ca Edge ở 320 px với Auth, API, định vị
+  và Google Maps giả lập. Edge kiểm cổng Driver vẫn ở cùng tab, mẫu GPS mới
+  vẫn được gửi khi có đơn khác đang giao và thao tác chỉ đường không tự bật
+  chia sẻ GPS khi chỉ có đơn chờ lấy.
+- `npm run check` đạt local với 1.913 test, 137 ca cần môi trường riêng được
+  bỏ qua. Đã sửa riêng thẻ bọc tiêu đề báo giá để trang Customer giữ một
+  `header` và đạt lại kiểm tra bố cục.
+- Script Edge đầy đủ dừng ở kiểm tra vị trí thanh công cụ so với logo trên
+  màn hình hẹp. Chạy lại script gốc của `develop1` gặp cùng lỗi.
+- Chưa nghiệm thu trên điện thoại thật hoặc Hosting.
+  [Bàn giao](../features/driver-shipments-handoff.md#chỉ-đường-đến-điểm-lấy).
+
 ## Việc hôm nay trên cổng Driver ngày 03/12/2026
 
 - Hiển thị hai nhóm **Đang giao** và **Chờ lấy hàng** theo hạn giao, lấy đủ
@@ -300,7 +561,7 @@ Mục tiêu là hệ thống ổn định trên Cloud, hoàn tất nghiệm thu 
   kịch bản với Auth/API giả lập, gồm mở chi tiết từ mục mới và mở tuyến Google
   Maps giả lập ở 320 px trong khi GPS gửi tiếp.
 - Còn kiểm trên Firebase Hosting và điện thoại thật.
-  [Bàn giao](../features/driver-shipments-handoff.md#việc-hôm-nay).
+  [Bàn giao hiện tại](../features/driver-shipments-handoff.md#đơn-đang-xử-lý).
 
 ## Thanh công cụ bằng biểu tượng trên cổng Driver ngày 03/12/2026
 
@@ -523,10 +784,55 @@ OpenAPI giữ đủ 38 path cũ, thêm 19 path và xác minh 193 tham chiếu m�
 Chưa deploy, áp dụng SQL Cloud hoặc đổi IAM; DRIVER_TRUST_ENABLED vẫn tắt
 mặc định, cần migration/quyền trước khi bật.
 
-## Lời chào trên cổng Driver — 04/12/2026
+## Điều hướng cổng Driver ngày 04/12/2026
 
-Tiêu đề đổi theo giờ thiết bị tại 05:00, 12:00, 14:00 và 18:00. Phần chào dùng
-tên hồ sơ hoặc “bạn” và bỏ dòng email. `npm run check` đạt local với 1.913
-test đạt và 137 ca cần môi trường riêng được bỏ qua. 81 ca Driver với
-Auth/API giả lập và 4 ca lời chào Edge đạt. Bộ Edge dừng ở ca bố cục thanh
-công cụ 320 px, cũng tái hiện trên `develop1` gốc. Chưa kiểm trên Hosting.
+- Thanh bên trái trên desktop và thanh đáy trên điện thoại, với Trang chủ ở
+  giữa. Vuốt ngang để đổi mục. Mục 1 và Mục 4 để dành cho nội dung sau.
+- Hồ sơ chứa Lịch sử đơn hàng và thông tin tài khoản. Nút GPS nằm dưới trái.
+  Ba chế độ nhận đơn nằm trong Đơn được gán, dùng API điều phối hiện có.
+- Đạt 65 kịch bản local với Edge và Auth/API giả lập, gồm bố cục ở 320, 375,
+  390 và 1440 px. `npm run check` đạt local với 1.913 test, 137 ca cần môi
+  trường riêng được bỏ qua. Chưa nghiệm thu Cloud hoặc điện thoại thật.
+  Tích hợp trực tiếp vào `develop1` theo yêu cầu trong phiên làm việc.
+- Đã chặn đổi mục khi thao tác vuốt bắt đầu trong bản đồ Google Maps. Test
+  local ở 390 px tái hiện lỗi trước khi sửa và xác nhận vuốt ngoài bản đồ
+  vẫn đổi mục. Đạt 70 test Driver và adapter bản đồ với API/SDK giả lập.
+  `npm run check` đạt local với 1.914 test, 137 ca cần môi trường riêng được
+  bỏ qua. Bản sửa gộp trực tiếp vào `develop1` theo yêu cầu.
+
+### Rút gọn điều hướng và đếm đơn Driver
+
+- Cổng Driver còn **Đơn được gán**, **Trang chủ** và **Hồ sơ**. Chấm đỏ ở
+  **Đơn được gán** đếm các đơn đang chờ phản hồi trên toàn bộ danh sách.
+  Sau khi xem thông báo, số đơn vẫn hiển thị đến khi hết đơn chờ.
+- Đạt 67 test Driver và 66 kịch bản Edge local với API giả lập. Đã kiểm
+  ba mục ở 320, 375, 390 và 1440 px, thao tác vuốt ở 390 px và chấm đỏ
+  ở 320 px. Chưa kiểm trên Cloud hoặc thiết bị thật.
+- `npm run check` đạt local với 1.915 test, bỏ qua 137 ca cần môi trường
+  riêng. Tích hợp trực tiếp vào `develop1` theo yêu cầu.
+
+## Thống nhất thẻ đơn Driver ngày 04/12/2026
+
+- Trang chủ dùng một danh sách **Đơn đang xử lý**. Bộ lọc và tìm kiếm dùng
+  API02. Giao diện sắp xếp toàn bộ kết quả theo trạng thái và hạn giao rồi
+  hiển thị 20 đơn mỗi trang. Lịch sử tiếp tục phân trang bằng cursor từ API.
+- Đơn đang xử lý và đơn đã kết thúc dùng chung mẫu thẻ. Trường trống dùng
+  `...`, địa chỉ dài được rút gọn và xem đầy đủ khi mở chi tiết đơn.
+- Kiểm local đạt 100 test Driver, 26 ca tích hợp Nest/PGlite với Firebase
+  giả lập và 65 kịch bản Edge với Auth/API giả lập. Đã so chiều rộng thẻ
+  Trang chủ và Lịch sử, kiểm trường trống và địa chỉ dài ở 320, 390 và
+  1440 px. Chưa nghiệm thu Cloud hoặc trên thiết bị thật.
+- `npm run check` đạt local với 1.915 test và 137 ca cần môi trường riêng
+  được bỏ qua. Đích tích hợp trực tiếp là `develop1` theo yêu cầu.
+
+### Căn lại bố cục thẻ Driver
+
+- Dùng chung khung thẻ cho Trang chủ, Đơn được gán và Lịch sử đơn hàng. Lưới
+  giữ kích thước cột khi chỉ có một đơn. Vị trí người nhận, hạn giao và nút
+  mở đơn được căn đều khi địa chỉ hoặc tên dài và khi có nhãn Quá hạn.
+- Đạt 73 test Driver và 5 kịch bản Edge local với Auth/API giả lập ở 320, 390,
+  1440 và 1860 px, gồm một thẻ Trang chủ, nhiều thẻ Lịch sử và đề nghị có nút
+  phản hồi. Bộ Edge đầy đủ hết thời gian chờ ở ca vuốt sang Mục 4 trên cả
+  bản gốc lẫn bản sửa. Chưa nghiệm thu trên Cloud hoặc thiết bị thật.
+- `npm run check` đạt local với 1.915 test và 137 ca cần môi trường riêng
+  được bỏ qua. Tích hợp trực tiếp vào `develop1` theo yêu cầu.

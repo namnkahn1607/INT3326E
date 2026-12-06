@@ -10,7 +10,7 @@ export const DEFAULT_TARIFF: Tariff = { version: 'PF-2026-12-04-v1', baseFareVnd
   includedDistanceMeters: 2000, includedWeightKg: 2, perKmVnd: 5000, perKgVnd: 3000,
   volumetricDivisor: 5000, roundingVnd: 1000 };
 export interface PriceSnapshot {
-  currency: 'VND'; tariff: Tariff; distanceSource: 'GOOGLE_ROUTES_DRIVE' | 'GOOGLE_ROUTES_TWO_WHEELER'; distanceMeters: number;
+  currency: 'VND'; tariff: Tariff; distanceSource: 'VIETMAP_MOTORCYCLE' | 'GOOGLE_ROUTES_DRIVE' | 'GOOGLE_ROUTES_TWO_WHEELER'; distanceMeters: number;
   dimensionsCm: Dimensions; actualWeightKg: number; volumetricWeightKg: number; chargeableWeightKg: number;
   baseFareVnd: number; distanceFeeVnd: number; weightFeeVnd: number; roundingAdjustmentVnd: number;
   totalVnd: number; platformPercent: 20; driverPercent: 80; platformFeeVnd: number; driverEarningsVnd: number;
@@ -40,7 +40,7 @@ export function parseTariff(raw?: string): Tariff {
       }) || tariff.roundingVnd < 1 || tariff.volumetricDivisor < 1) throw new Error('Invalid SHIPMENT_PRICE_TARIFF_JSON');
   return { ...tariff };
 }
-export function calculatePrice(payload: QuotedPayload, distanceMeters: number, tariff: Tariff, distanceSource: PriceSnapshot['distanceSource'] = 'GOOGLE_ROUTES_DRIVE'): PriceSnapshot {
+export function calculatePrice(payload: QuotedPayload, distanceMeters: number, tariff: Tariff, distanceSource: PriceSnapshot['distanceSource'] = 'VIETMAP_MOTORCYCLE'): PriceSnapshot {
   if (!Number.isFinite(distanceMeters) || distanceMeters < 0 || distanceMeters > 50_000_000) throw new Error('Invalid route distance');
   const d = payload.packageDimensionsCm, actualWeightKg = payload.packageWeightKg!;
   const volumetricWeightKg = d.length * d.width * d.height / tariff.volumetricDivisor;

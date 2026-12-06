@@ -23,6 +23,30 @@ const invalid = () => new ApiError(200, 'INVALID_RESPONSE')
 const date = (value: unknown): value is string => typeof value === 'string' && Number.isFinite(Date.parse(value))
 const count = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0
 const uuid = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
+
+export const dispatchModes = ['AUTO', 'CONFIRM', 'PAUSED'] as const
+export type DispatchMode = typeof dispatchModes[number]
+const availabilityPath = '/driver/dispatch-availability'
+
+function driverAvailability(value: unknown) {
+  if (!isRecord(value) || !dispatchModes.includes(value.mode as DispatchMode) ||
+    typeof value.sharingLocation !== 'boolean' || typeof value.available !== 'boolean' ||
+    !(value.expiresAt === null || date(value.expiresAt))) throw invalid()
+  return { mode: value.mode as DispatchMode, sharingLocation: value.sharingLocation }
+}
+
+export async function getDriverAvailability(signal: AbortSignal) {
+  return driverAvailability(await apiClient<unknown>(availabilityPath, { signal, expectedStatus: 200 }))
+}
+
+export async function setDriverAvailability(mode: DispatchMode, sharingLocation: boolean, signal: AbortSignal) {
+  const result = driverAvailability(await apiClient<unknown>(availabilityPath, {
+    method: 'PATCH', body: JSON.stringify({ mode, sharingLocation }), signal, expectedStatus: 200,
+  }))
+  if (result.mode !== mode || result.sharingLocation !== sharingLocation) throw invalid()
+  return result
+}
+
 function policy(value: unknown): DispatchPolicy {
   if (!isRecord(value) || typeof value.enabled !== 'boolean' || typeof value.runtimeEnabled !== 'boolean' ||
     !(value.updatedByUserId === null || isUserId(value.updatedByUserId)) || !date(value.updatedAt) || !isRecord(value.rules) ||

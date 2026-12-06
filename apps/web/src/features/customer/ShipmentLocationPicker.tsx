@@ -206,9 +206,9 @@ function LocationPicker({ kind, point, query = '', disabled, error, needsReview,
           scrollWheelZoom={false} zoomAnimation={false} fadeAnimation={false} markerZoomAnimation={false}>
           <MapSelection kind={kind} area={area} districtArea={districtArea} active={open && !disabled} onSelect={select} />
           {area && (area.bounds
-            ? <Rectangle bounds={area.bounds} pathOptions={{ color: '#7c3aed', weight: 2, fillOpacity: .06, dashArray: '6 6' }} />
-            : <Circle center={area.point} radius={250} pathOptions={{ color: '#7c3aed', weight: 2, fillOpacity: .06, dashArray: '6 6' }} />)}
-          {point && <CircleMarker center={point} radius={9} pathOptions={{ color: '#5b21b6', fillColor: '#7c3aed', fillOpacity: 1, weight: 3 }}>
+            ? <Rectangle bounds={area.bounds} pathOptions={{ color: '#ea580c', weight: 2, fillOpacity: .06, dashArray: '6 6' }} />
+            : <Circle center={area.point} radius={250} pathOptions={{ color: '#ea580c', weight: 2, fillOpacity: .06, dashArray: '6 6' }} />)}
+          {point && <CircleMarker center={point} radius={9} pathOptions={{ color: '#c2410c', fillColor: '#ea580c', fillOpacity: 1, weight: 3 }}>
             <Tooltip permanent direction="top">Điểm {label} hàng</Tooltip>
           </CircleMarker>}
         </MapContainer>

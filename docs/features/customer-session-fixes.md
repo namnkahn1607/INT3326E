@@ -57,12 +57,18 @@ Guard toàn cục kiểm sau Firebase/Roles, áp dụng cả GPS và các API Dr
 `auth/me` và ba thao tác quản lý phiên được miễn kiểm khóa nhưng vẫn xác thực.
 Không sửa xử lý GPS, avatar hay minh chứng của agent khác.
 
-Web chỉ mở UI Driver sau khi claim thành công, thêm `X-Driver-Session` theo đúng
-token/tài khoản. Heartbeat 30 giây, TTL máy chủ 120 giây; đăng xuất giải phóng có
-điều kiện, trình duyệt bị đóng/mất mạng chờ hết hạn. Không tự đẩy phiên đầu ra.
+Với API có endpoint phiên, web chỉ mở UI Driver sau khi claim thành công và thêm
+`X-Driver-Session` theo đúng token/tài khoản khi khóa được bật. Heartbeat 30 giây,
+TTL máy chủ 120 giây. Đăng xuất giải phóng phiên của tài xế. Nếu đóng trình
+duyệt hoặc mất mạng, phiên tự hết hạn.
 Web Locks ngăn tab nhân bản dùng lại sessionStorage. Trình duyệt không hỗ trợ
 Web Locks dùng credential mới mỗi lần tải trang, cần chờ TTL khi reload.
 Đây là khóa phiên ứng dụng, không thay cơ chế thu hồi/disabled của Firebase.
+
+Khi chạy web mới với API cũ, web chỉ tiếp tục sau khi `/auth/me` xác minh tài xế
+và POST `/auth/driver-session` trả `404 RESOURCE_NOT_FOUND`. Nếu CORS chặn header
+phiên, web kiểm lại endpoint với Bearer token. Lỗi mạng, 401, xung đột phiên và
+lỗi dịch vụ vẫn chặn đăng nhập. Web thử claim lại khi Firebase làm mới token.
 
 ### Triển khai (chưa thực hiện trên Cloud)
 
@@ -80,10 +86,28 @@ HTTP 200 `{enforced:true,expiresAt}`; DELETE cùng đường dẫn/header trả 
 Header thiếu/sai/phiên hết hạn: 401; phiên khác đang giữ: 409; DB lỗi: 503.
 Customer/Admin không bị giới hạn phiên và không được gọi các endpoint này.
 
+### Đăng nhập nhận 503 khi tạo phiên Driver
+
+Nếu `GET /v1/auth/me` thành công và `POST /v1/auth/driver-session` trả 503,
+đối chiếu log của revision đang nhận request. Bản API cũ ghi
+`Driver session database unavailable` nếu truy vấn phiên thất bại. Bản có
+chẩn đoán mới ghi `dependency_failure` với `stage: driver.session` và mã lỗi
+được phép ghi. Kiểm tra cả `users.lookup` nếu liên kết tài khoản nghiệp vụ thất bại.
+
+- `42P01` trên truy vấn phiên. Kiểm tra migration 006 và schema mà API sử dụng.
+- `42501`. Đối chiếu quyền SQL của role runtime theo bước triển khai trên.
+- `DATABASE_URL_MISSING` hoặc lỗi kết nối. Kiểm tra cấu hình kết nối và trạng
+  thái Cloud SQL.
+
+Sau khi khắc phục, kiểm tra POST trả 200 với `enforced: true` và thử mở cổng
+Driver từ cùng phiên. Lần ghi nhận ngày 04/12/2026 thấy 503 trên Cloud Run từ
+web local. Nguyên nhân SQL cụ thể và kết quả khôi phục Cloud còn chờ người
+có quyền xem log và kiểm tra DB.
+
 Client Driver ngoài web (Postman, script hoặc công cụ tải) cũng phải claim phiên
 và gửi header khi bật flag. Các công cụ chỉ gửi Bearer chưa đủ; phối hợp cập nhật
 fixture trước khi chạy tải trên môi trường đã bật khóa phiên. Không ghi credential
-phiên vào Git. Web mới cần API có endpoint phiên trước khi triển khai.
+phiên vào Git. Triển khai API có endpoint phiên để bật khóa trên Cloud.
 
 ## Kết quả kiểm tra rộng — 04/12/2026
 

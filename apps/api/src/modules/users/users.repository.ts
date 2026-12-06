@@ -5,6 +5,14 @@ import type { BusinessUser } from './entities/user.entity';
 import { USER_DATABASE } from './user-database.provider';
 import { driverTrustEnabled } from '../driver-trust/driver-trust.rules';
 
+export interface DriverProfile {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  createdAt: string;
+}
+
 @Injectable()
 export class UsersRepository implements OnModuleDestroy {
   private readonly logger = new Logger(UsersRepository.name);
@@ -13,6 +21,23 @@ export class UsersRepository implements OnModuleDestroy {
   async findByFirebaseUid(uid: string): Promise<BusinessUser[]> {
     return this.query<BusinessUser>('users.lookup',
       'SELECT id, "firebaseUid", role FROM users WHERE "firebaseUid" = $1 LIMIT 2', [uid]);
+  }
+
+  async findDriverProfile(driverId: string): Promise<DriverProfile | null> {
+    const [row] = await this.query<Omit<DriverProfile, 'createdAt'> & { createdAt: Date | string }>(
+      'driver.profile.read',
+      `SELECT id, name AS "fullName", email, phone, "createdAt"
+       FROM users WHERE id = $1 AND role::text = 'DRIVER'`,
+      [driverId],
+    );
+    if (!row) return null;
+    return {
+      id: row.id,
+      fullName: row.fullName,
+      email: row.email,
+      phone: row.phone,
+      createdAt: new Date(row.createdAt).toISOString(),
+    };
   }
 
   async findDriverAvatar(driverId: string): Promise<Buffer | null> {

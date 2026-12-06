@@ -16,7 +16,12 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetcher)
 })
 afterEach(() => { leases.splice(0).forEach(lease => lease.dispose()); setDriverSessionOwner(null); sessionStorage.clear(); vi.unstubAllGlobals() })
-async function claim(uid = 'driver-a', jwt = 'jwt-a') { const lease = await claimDriverSession(uid, jwt); leases.push(lease); return lease }
+async function claim(uid = 'driver-a', jwt = 'jwt-a') {
+  const lease = await claimDriverSession(uid, jwt)
+  if (!lease) throw new Error('Expected a session lease')
+  leases.push(lease)
+  return lease
+}
 
 it('attaches the credential only to requests owned by the authenticated Driver', async () => {
   await claim()
@@ -73,3 +78,33 @@ it('supports explicit migration rollout without injecting a credential when disa
   await Promise.resolve()
   expect(held.size).toBe(0)
 })
+
+it('allows legacy Driver login when the API confirms that the session route is missing', async () => {
+  fetcher.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(Response.json({ code: 'RESOURCE_NOT_FOUND' }, { status: 404 }))
+
+  await expect(claimDriverSession('driver-a', 'jwt-a')).resolves.toBeNull()
+  const [, probe] = fetcher.mock.calls[1]
+  expect(probe.method).toBe('POST')
+  expect(new Headers(probe.headers).get('Authorization')).toBe('Bearer jwt-a')
+  expect(new Headers(probe.headers).has('X-Driver-Session')).toBe(false)
+  expect(driverSessionHeader('jwt-a')).toBeUndefined()
+  expect(sessionStorage.length).toBe(0)
+  expect(held.size).toBe(0)
+})
+
+it('recognizes the API route-missing response when CORS allows the original request', async () => {
+  fetcher.mockResolvedValueOnce(Response.json({ code: 'RESOURCE_NOT_FOUND' }, { status: 404 }))
+  await expect(claimDriverSession('driver-a', 'jwt-a')).resolves.toBeNull()
+  expect(fetcher).toHaveBeenCalledTimes(1)
+})
+
+it.each([[401, 'DRIVER_SESSION_REQUIRED'], [404, 'HTTP_ERROR'], [503, 'SERVICE_UNAVAILABLE']])(
+  'keeps Driver login blocked when the probe returns %s %s', async (status, code) => {
+    fetcher.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(Response.json({ code }, { status }))
+    await expect(claimDriverSession('driver-a', 'jwt-a')).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+    expect(driverSessionHeader('jwt-a')).toBeUndefined()
+    expect(held.size).toBe(0)
+  },
+)

@@ -23,6 +23,7 @@ vi.mock('./ShipmentAddressModal', () => ({ ShipmentAddressModal: ({ value, onSav
 let node: HTMLDivElement
 let root: Root
 beforeEach(async () => {
+  vi.useFakeTimers()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   api.quote.mockReset().mockImplementation(async () => quoteFixture())
   api.create.mockReset(); api.identity = 'customer-a'; api.value = null
@@ -33,8 +34,8 @@ beforeEach(async () => {
 afterEach(async () => { await act(async () => root.unmount()); node.remove(); vi.unstubAllGlobals(); vi.useRealTimers() })
 async function fill(name: string, value: string) {
   await act(async () => {
-    const input = node.querySelector<HTMLInputElement>('[name="' + name + '"]')!
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+    const input = node.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="' + name + '"]')!
+    Object.getOwnPropertyDescriptor(input instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value')!.set!.call(input, value)
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
 }
@@ -51,38 +52,83 @@ async function valid() {
   await fill('packageWeightKg', '3'); await fill('packageLengthCm', '10'); await fill('packageWidthCm', '10'); await fill('packageHeightCm', '10')
 }
 async function prepare() { await act(async () => node.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))) }
+async function quoteReady() { await act(async () => vi.advanceTimersByTimeAsync(1200)) }
 async function submit() {
+  await quoteReady()
   await prepare()
-  const confirmation = node.querySelector<HTMLButtonElement>('button[type=submit]')
-  if (confirmation?.textContent === 'X\u00e1c nh\u1eadn gi\u00e1 v\u00e0 g\u1eedi \u0111\u01a1n' && !confirmation.disabled) await prepare()
 }
 
 describe('Customer Create journey (mock address dialog/API)', () => {
-  it('starts measurements blank and does not invent a distance before quoting', () => {
+  it('defaults measurements to one with compact dimensions and no invented distance', () => {
     for (const name of ['packageWeightKg', 'packageLengthCm', 'packageWidthCm', 'packageHeightCm']) {
       const input = node.querySelector<HTMLInputElement>(`[name="${name}"]`)!
-      expect(input.value).toBe(''); expect(input.hasAttribute('min')).toBe(false)
+      expect(input.value).toBe('1'); expect(input.hasAttribute('min')).toBe(false)
     }
     expect(node.querySelector('[name=distanceMeters]')).toBeNull(); expect(api.quote).not.toHaveBeenCalled()
+    expect(node.querySelector('.shipment-dimension-fields')?.querySelectorAll('input')).toHaveLength(3)
+    expect(node.querySelectorAll('.shipment-dimension-times')).toHaveLength(2)
+    expect(node.querySelector('#shipment-dimension-unit')?.textContent).toBe('cm')
+    for (const name of ['packageLengthCm', 'packageWidthCm', 'packageHeightCm']) {
+      expect(node.querySelector(`[name="${name}"]`)?.getAttribute('aria-describedby')).toContain('shipment-dimension-unit')
+    }
   })
   it('requires explicit price confirmation and sends only the quote reference to create', async () => {
     api.create.mockResolvedValue(shipmentFixture)
-    await valid(); await prepare()
+    await valid(); await quoteReady()
     expect(api.quote).toHaveBeenCalledTimes(1); expect(api.create).not.toHaveBeenCalled()
-    expect(node.querySelector('[aria-label="Xem lại cước trước khi gửi"]')).not.toBeNull()
+    expect(node.querySelector('[aria-label="Biên lai giao hàng"]')).not.toBeNull()
+    expect(node.querySelector('.shipment-receipt-total')?.textContent).toContain('21.000')
     await prepare()
     expect(api.create).toHaveBeenCalledWith({ quoteId: quoteFixture().id }, expect.any(String), expect.any(AbortSignal))
   })
   it('discards a displayed quote when measurements change and requires another review', async () => {
-    await valid(); await prepare(); await fill('packageWeightKg', '4')
-    expect(node.querySelector('[aria-label="Xem lại cước trước khi gửi"]')).toBeNull()
-    await prepare(); expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
+    await valid(); await quoteReady(); await fill('packageWeightKg', '4')
+    expect(node.querySelector('.shipment-receipt-total')?.textContent).toContain('—')
+    expect(node.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true)
+    await quoteReady(); expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
   })
   it('keeps the form editable and never submits when route calculation fails', async () => {
     api.quote.mockRejectedValue(new ApiError(503, 'ROUTE_UNAVAILABLE'))
-    await valid(); await prepare()
+    await valid(); await quoteReady()
     expect(api.create).not.toHaveBeenCalled()
     expect(node.querySelector<HTMLInputElement>('[name=packageWeightKg]')!.disabled).toBe(false)
+  })
+  it('debounces automatic quotes without disabling inputs or moving keyboard focus', async () => {
+    await valid()
+    const weight = node.querySelector<HTMLInputElement>('[name=packageWeightKg]')!
+    weight.focus()
+    await act(async () => vi.advanceTimersByTimeAsync(800))
+    await fill('packageWeightKg', '4')
+    await act(async () => vi.advanceTimersByTimeAsync(800))
+    expect(api.quote).not.toHaveBeenCalled(); expect(weight.disabled).toBe(false)
+    await quoteReady()
+    expect(api.quote).toHaveBeenCalledTimes(1); expect(document.activeElement).toBe(weight)
+    expect(api.create).not.toHaveBeenCalled()
+  })
+  it('ignores an obsolete quote even if the previous API call completes late', async () => {
+    let finish!: (value: ReturnType<typeof quoteFixture>) => void
+    api.quote.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    await valid(); await quoteReady()
+    const signal = api.quote.mock.calls[0][1] as AbortSignal
+    await fill('packageWeightKg', '4')
+    expect(signal.aborted).toBe(true)
+    await act(async () => finish(quoteFixture()))
+    expect(node.querySelector('.shipment-receipt-total')?.textContent).toContain('—')
+    await quoteReady(); expect(api.quote).toHaveBeenCalledTimes(2)
+  })
+  it('refreshes an expired quote automatically while keeping confirmation explicit', async () => {
+    api.quote.mockImplementationOnce(async () => ({ ...quoteFixture(), expiresAt: new Date(Date.now() + 2000).toISOString() }))
+    await valid(); await quoteReady()
+    await act(async () => vi.advanceTimersByTimeAsync(2000))
+    await quoteReady()
+    expect(api.quote).toHaveBeenCalledTimes(2); expect(api.create).not.toHaveBeenCalled()
+  })
+  it('does not loop automatic requests when a quote is already expired on arrival', async () => {
+    api.quote.mockImplementation(async () => ({ ...quoteFixture(), createdAt: new Date(Date.now() - 600000).toISOString(), expiresAt: new Date(Date.now() - 1).toISOString() }))
+    await valid(); await quoteReady()
+    await act(async () => vi.advanceTimersByTimeAsync(60000))
+    expect(api.quote).toHaveBeenCalledTimes(1); expect(api.create).not.toHaveBeenCalled()
+    expect(node.querySelector('[role=alert]')?.textContent).toContain('hết hạn')
   })
   async function remount() {
     await act(async () => root.render(<MemoryRouter><CustomerCreatePage key="fresh" /></MemoryRouter>))
@@ -127,6 +173,7 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     expect(api.create).not.toHaveBeenCalled()
     expect(document.activeElement?.id).toBe('shipment-pickupLocation')
     expect(node.querySelector('#shipment-pickupLocation')?.getAttribute('aria-invalid')).toBe('true')
+    expect(node.querySelector('.shipment-form-main > .customer-error')).toBeNull()
   })
   it('keeps the existing submit action in the same form without unsupported pricing or draft controls', () => {
     const panel = node.querySelector('aside[aria-label="Thao tác tạo đơn"]')!
@@ -134,7 +181,10 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     expect(submitButton.form).toBe(node.querySelector('form'))
     expect(node.querySelectorAll('button[type=submit]')).toHaveLength(1)
     expect(node.querySelector('.shipment-party-card')?.textContent).toContain('Bên nhận')
-    expect(node.querySelector('.shipment-extra-card')?.textContent).toContain('Thông tin bổ sung')
+    expect(node.querySelector('.shipment-extra-card')?.textContent).toContain('Thông tin kiện hàng')
+    expect(node.querySelectorAll('.shipment-contact-card')).toHaveLength(2)
+    expect(node.querySelectorAll('.shipment-extra-card textarea')).toHaveLength(2)
+    expect(node.querySelector('.shipment-receipt-route')?.textContent).toContain('Chưa chọn địa chỉ gửi')
     for (const unsupported of ['Phí dịch vụ', 'Tổng phí', 'Mã khuyến mãi', 'Lưu nháp', 'Bên trả phí']) {
       expect(node.textContent).not.toContain(unsupported)
     }
@@ -245,5 +295,43 @@ describe('Customer Create journey (mock address dialog/API)', () => {
     await valid(); await submit()
     vi.setSystemTime(new Date('2026-10-19T04:00:00Z')); await submit()
     expect(api.create).toHaveBeenCalledTimes(1); expect(node.textContent).toContain('quá 24 giờ')
+  })
+})
+
+describe('Quick party paste', () => {
+  async function paste(kind: 'pickup' | 'dropoff', text: string) {
+    await act(async () => {
+      const input = node.querySelector<HTMLTextAreaElement>(`textarea[name="${kind}QuickInfo"]`)!
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(input, text)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    const label = kind === 'pickup' ? 'Tách và điền bên gửi' : 'Tách và điền bên nhận'
+    await act(async () => [...node.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent === label)!.click())
+  }
+  it('fills recipient contact/address, clears a previous pin and opens address review without creating an order', async () => {
+    await save('dropoff')
+    await fill('senderName', 'Người gửi đang có')
+    await paste('dropoff', 'Nguyễn Văn An 0912345678 Đại học UET Kiều Mai')
+    expect(node.querySelector<HTMLInputElement>('[name="recipientName"]')!.value).toBe('Nguyễn Văn An')
+    expect(node.querySelector<HTMLInputElement>('[name="recipientPhone"]')!.value).toBe('0912345678')
+    expect(node.querySelector<HTMLInputElement>('[name="senderName"]')!.value).toBe('Người gửi đang có')
+    expect(api.value).toMatchObject({ street: 'Đại học UET Kiều Mai', point: null, divisions: null })
+    expect(api.create).not.toHaveBeenCalled()
+    expect(api.quote).not.toHaveBeenCalled()
+  })
+  it('supports sender paste and retains the pin when the street has not changed', async () => {
+    await save('pickup')
+    await paste('pickup', 'Tên: Shop An; SĐT: +84 912 345 678; Địa chỉ: 144 Xuan Thuy; Ghi chú: Cổng sau')
+    expect(node.querySelector<HTMLInputElement>('[name="senderName"]')!.value).toBe('Shop An')
+    expect(node.querySelector<HTMLInputElement>('[name="senderPhone"]')!.value).toBe('0912345678')
+    expect(api.value).toMatchObject({ street: '144 Xuan Thuy', point: { lat: 0, lng: 0 }, details: 'Cổng sau' })
+  })
+  it('does not overwrite existing data when two phone numbers make the input ambiguous', async () => {
+    await fill('recipientName', 'Tên đã nhập')
+    await paste('dropoff', 'Nguyễn Văn An 0912345678 0987654321 Đại học UET Kiều Mai')
+    expect(node.querySelector<HTMLInputElement>('[name="recipientName"]')!.value).toBe('Tên đã nhập')
+    expect(node.textContent).toContain('Có nhiều số điện thoại')
+    expect(node.querySelector('[data-testid="address-modal"]')).toBeNull()
+    expect(api.create).not.toHaveBeenCalled()
   })
 })

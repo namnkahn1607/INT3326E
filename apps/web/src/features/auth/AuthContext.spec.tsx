@@ -1,11 +1,12 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../api/client'
 import { AuthProvider } from './AuthContext'
 import { useAuth } from './useAuth'
 import { driverSessionHeader, setDriverSessionOwner } from './driver-session-state'
 
-type SessionUser = { uid: string; getIdToken: () => Promise<string>; photoURL?: string }
+type SessionUser = { uid: string; getIdToken: () => Promise<string>; photoURL?: string; displayName?: string }
 type Change = (user: SessionUser | null) => Promise<void>
 const sdk = vi.hoisted(() => ({
   auth: { currentUser: null as SessionUser | null },
@@ -16,7 +17,10 @@ const sdk = vi.hoisted(() => ({
 }))
 vi.mock('./driver-session', () => ({ claimDriverSession: sdk.claimDriver, driverSessionError: (cause: unknown) => cause instanceof Error && cause.message === 'session-active' ? 'Driver session active' : null }))
 vi.mock('./firebase', () => ({ getClientAuth: sdk.init }))
-vi.mock('../../api/client', () => ({ apiClient: sdk.backend }))
+vi.mock('../../api/client', async importOriginal => ({
+  ...await importOriginal<typeof import('../../api/client')>(),
+  apiClient: sdk.backend,
+}))
 vi.mock('firebase/auth', () => ({
   onIdTokenChanged: (...args: unknown[]) => {
     sdk.change = args[1] as Change
@@ -31,7 +35,8 @@ let root: Root
 let node: HTMLDivElement
 function Probe() {
   const { user, loading, error, login, logout } = useAuth()
-  return <div><p data-photo-url={user?.photoURL}>{loading ? 'loading' : user?.role ?? 'signed-out'}{error ? ' error' : ''}</p>
+  return <div><p data-photo-url={user?.photoURL} data-display-name={user?.displayName}>{loading ? 'loading' : user?.role ?? 'signed-out'}{error ? ' error' : ''}</p>
+    {error && <span role="alert">{error}</span>}
     <button onClick={() => void login('user@auth.test', 'password')}>login</button>
     <button onClick={() => void logout()}>logout</button>
   </div>
@@ -97,6 +102,31 @@ describe('Firebase session integration', () => {
     expect(node.querySelector('p')?.textContent).toBe('signed-out error')
     expect(sdk.claimDriver).toHaveBeenCalledWith('uid', 'id-token')
   })
+
+  it('opens Driver UI after legacy login and attempts a claim again on token refresh', async () => {
+    sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
+    sdk.claimDriver.mockResolvedValueOnce(null)
+    await mount()
+    await act(async () => sdk.change!(user()))
+    expect(node.querySelector('p')?.textContent).toBe('DRIVER')
+    expect(driverSessionHeader('id-token')).toBeUndefined()
+
+    await act(async () => sdk.change!({ uid: 'uid', getIdToken: async () => 'new-token' }))
+    expect(sdk.claimDriver).toHaveBeenLastCalledWith('uid', 'new-token')
+    expect(sdk.claimDriver).toHaveBeenCalledTimes(2)
+    expect(node.querySelector('p')?.textContent).toBe('DRIVER')
+  })
+  it('reports a temporary outage and waits to open Driver UI until a retry claims the session', async () => {
+    sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
+    sdk.claimDriver.mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+    await mount(); await act(async () => sdk.change!(user()))
+    expect(node.querySelector('p')?.textContent).toBe('signed-out error')
+    expect(node.querySelector('[role="alert"]')?.textContent).toContain('Dịch vụ đăng nhập đang tạm gián đoạn.')
+
+    await act(async () => sdk.change!(user()))
+    expect(node.querySelector('p')?.textContent).toBe('DRIVER')
+    expect(node.querySelector('[role="alert"]')).toBeNull()
+  })
   it('releases Driver ownership on explicit logout', async () => {
     sdk.backend.mockResolvedValue({ uid: 'uid', role: 'DRIVER' })
     await mount(); await act(async () => sdk.change!(user()))
@@ -124,15 +154,17 @@ describe('Firebase session integration', () => {
       expect(node.querySelector('p')?.textContent).toBe('signed-out error')
     }
   })
-  it('associates a Firebase photo only with the verified driver session', async () => {
+  it('associates the Firebase name and photo with the verified driver session', async () => {
     const photoURL = 'https://example.test/driver.png'
     sdk.backend.mockResolvedValueOnce({ uid: 'uid', role: 'DRIVER' })
     sdk.backend.mockResolvedValueOnce({ uid: 'second-driver', role: 'DRIVER' })
     await mount()
-    await act(async () => sdk.change!({ ...user(), photoURL }))
+    await act(async () => sdk.change!({ ...user(), photoURL, displayName: ' Nguyễn An ' }))
     expect(node.querySelector('p')?.dataset.photoUrl).toBe(photoURL)
+    expect(node.querySelector('p')?.dataset.displayName).toBe('Nguyễn An')
     await act(async () => sdk.change!(user('second-driver')))
     expect(node.querySelector('p')?.dataset.photoUrl).toBeUndefined()
+    expect(node.querySelector('p')?.dataset.displayName).toBe('second-driver')
   })
   it('does not revive a session when an old profile request finishes after logout', async () => {
     let finish!: (value: unknown) => void

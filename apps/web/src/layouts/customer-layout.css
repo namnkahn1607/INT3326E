@@ -19,6 +19,28 @@
   background: var(--dashboard-bg);
 }
 .customer-layout.pf-dark .customer-top-nav .pf-home-nav { justify-content: center; }
+.customer-layout.customer-layout--premium[data-theme=light] {
+  --pf-backdrop-route: #b9c3db;
+  --pf-backdrop-node: #f6f8ff;
+  --pf-backdrop-parcel: #6273a4;
+  --pf-backdrop-fill: #f6f8ff;
+  --pf-backdrop-detail: #7681ae;
+}
+.customer-layout.customer-layout--premium .pf-customer-backdrop { opacity: .72; }
+.customer-layout.customer-layout--premium .pf-backdrop--edges { position: fixed; inset: 110px 0 80px; z-index: 0; }
+.customer-layout.customer-layout--premium .pf-backdrop--edges .pf-backdrop-route--side { top: 0; left: 8px; right: auto; width: 24px; height: 100%; max-height: 600px; }
+.customer-layout.customer-layout--premium .pf-backdrop--edges .pf-backdrop-edge--right { left: auto; right: 8px; }
+.pf-backdrop-edge--left .pf-backdrop-parcel { animation-delay: -3s; }
+.pf-backdrop-edge--right .pf-backdrop-parcel { animation-delay: -11s; }
+@media (max-width: 1279px) { .customer-layout--premium .pf-backdrop--edges { display: none; } }
+.customer-layout.customer-layout--premium .pf-backdrop-parcel--top { animation-duration: 16s; }
+.customer-layout.customer-layout--premium .pf-backdrop-parcel--side { animation-duration: 20s; }
+.customer-layout.customer-layout--premium .profile-backdrop { color: #bbc8df; opacity: .6; }
+.customer-layout.customer-layout--premium .profile-background-dot { animation-duration: 20s; }
+.customer-layout--premium[data-background-paused=true] :is(.pf-backdrop-parcel, .profile-background-dot) { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .customer-layout--premium :is(.pf-backdrop-parcel, .profile-background-dot) { animation: none; }
+}
 .customer-layout.pf-dark .customer-top-nav .pf-home-nav a { gap: 8px; min-height: 44px; }
 .customer-layout.customer-layout--premium.pf-dark .pf-header-send { min-height: 44px; background: #18181b; color: #ffffff; }
 .customer-layout.customer-layout--premium.pf-dark .pf-header-send[aria-current=page] { background: #18181b; }

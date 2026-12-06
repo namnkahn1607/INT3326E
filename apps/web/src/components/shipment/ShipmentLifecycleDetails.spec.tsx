@@ -35,3 +35,12 @@ it('does not invent history and retains failure reason/actor or delivery notes',
   expect(node.textContent).toContain('Đã bàn giao')
   expect(node.textContent).not.toContain('Lý do gốc')
 })
+it('can hide price and render collapsible history when requested', async () => {
+  const shipment: ShipmentDetail = { ...shipmentFixture, status: 'PICKED_UP', statusHistory: [event] }
+  await act(async () => root.render(<ShipmentLifecycleDetails shipment={shipment} hidePrice collapsibleHistory historyDefaultOpen={false} />))
+  expect(node.querySelector('.shipment-price-card')).toBeNull()
+  const disclosure = node.querySelector('details.shipment-history-disclosure')
+  expect(disclosure).not.toBeNull()
+  expect(disclosure?.hasAttribute('open')).toBe(false)
+  expect(disclosure?.textContent).toContain('1 mốc')
+})

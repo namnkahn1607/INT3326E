@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../api/client'
 import { respondToAssignment, type AssignmentDecision, type PendingAssignment } from '../../api/endpoints/driver-assignments'
+import { Icon } from '../../components/ui/Icon'
 import { driverShipmentError } from './driver-shipment-error'
 
 export function DriverAssignmentActions({ assignment, onResolved }: {
@@ -44,13 +45,16 @@ export function DriverAssignmentActions({ assignment, onResolved }: {
   }
 
   return <div className="driver-assignment-actions" aria-busy={busy}>
-    <p role="timer">{remaining > 0 ? `Còn ${remaining} giây để phản hồi` : 'Đã hết thời gian phản hồi'}</p>
-    <div className="driver-shipment-actions">
+    <p className="driver-offer-timer" role="timer" data-expired={remaining === 0 || undefined}>
+      <Icon name="clock" />
+      <span>{remaining > 0 ? `Còn ${remaining} giây để phản hồi` : 'Đã hết thời gian phản hồi'}</span>
+    </p>
+    <div className="driver-offer-buttons">
       <button type="button" className="btn btn-primary" disabled={busy || remaining === 0}
         onClick={() => void respond('ACCEPTED')}>Chấp nhận</button>
       <button type="button" className="btn btn-outline" disabled={busy || remaining === 0}
         onClick={() => void respond('REJECTED')}>Từ chối</button>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p className="driver-offer-error" role="alert">{error}</p>}
   </div>
 }

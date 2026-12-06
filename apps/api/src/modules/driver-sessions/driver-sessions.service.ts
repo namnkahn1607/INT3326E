@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import type { Pool, QueryResultRow } from 'pg';
 import { ApiProblem } from '../../common/api-problem';
+import { logDependencyFailure } from '../../common/dependency-diagnostics';
 import { USER_DATABASE } from '../users/user-database.provider';
 
 export const DRIVER_SINGLE_SESSION_ENABLED = Symbol('DRIVER_SINGLE_SESSION_ENABLED');
@@ -30,12 +31,14 @@ export class DriverSessionsService {
     return createHash('sha256').update(secret).digest('hex');
   }
   private async query<T extends QueryResultRow>(sql: string, values: unknown[]): Promise<T[]> {
+    if (!this.pool) {
+      logDependencyFailure(this.logger, 'driver.session', { code: 'DATABASE_URL_MISSING' });
+      throw new ServiceUnavailableException('Driver session service temporarily unavailable');
+    }
     try {
-      if (!this.pool) throw new Error('Database unavailable');
       return (await this.pool.query<T>(sql, values)).rows;
-    } catch {
-      // Neither the session credential nor database error details belong in logs.
-      this.logger.error('Driver session database unavailable');
+    } catch (error) {
+      logDependencyFailure(this.logger, 'driver.session', error);
       throw new ServiceUnavailableException('Driver session service temporarily unavailable');
     }
   }

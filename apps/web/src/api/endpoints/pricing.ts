@@ -4,7 +4,7 @@ import { hasExactKeys, isRecord } from './pagination'
 import { isShipmentId } from './shipments'
 
 export interface ShipmentPrice {
-  currency: 'VND'; distanceSource: 'GOOGLE_ROUTES_DRIVE' | 'GOOGLE_ROUTES_TWO_WHEELER'; distanceMeters: number
+  currency: 'VND'; distanceSource: 'VIETMAP_MOTORCYCLE' | 'GOOGLE_ROUTES_DRIVE' | 'GOOGLE_ROUTES_TWO_WHEELER'; distanceMeters: number
   dimensionsCm: { length: number; width: number; height: number }
   actualWeightKg: number; volumetricWeightKg: number; chargeableWeightKg: number
   baseFareVnd: number; distanceFeeVnd: number; weightFeeVnd: number; roundingAdjustmentVnd: number
@@ -22,7 +22,7 @@ export function parseShipmentPrice(value: unknown): ShipmentPrice {
   const tariffNumbers = ['baseFareVnd', 'includedDistanceMeters', 'includedWeightKg', 'perKmVnd', 'perKgVnd', 'volumetricDivisor', 'roundingVnd']
   const tariff = isRecord(value) ? value.tariff : undefined
   if (!isRecord(value) || !hasExactKeys(value, [...money, ...measure, 'currency', 'distanceSource', 'dimensionsCm', 'platformPercent', 'driverPercent', 'tariff']) ||
-      value.currency !== 'VND' || !['GOOGLE_ROUTES_DRIVE', 'GOOGLE_ROUTES_TWO_WHEELER'].includes(String(value.distanceSource)) || value.platformPercent !== 20 || value.driverPercent !== 80 ||
+      value.currency !== 'VND' || !['VIETMAP_MOTORCYCLE', 'GOOGLE_ROUTES_DRIVE', 'GOOGLE_ROUTES_TWO_WHEELER'].includes(String(value.distanceSource)) || value.platformPercent !== 20 || value.driverPercent !== 80 ||
       !money.every(key => Number.isSafeInteger(value[key]) && Number(value[key]) >= 0) ||
       !measure.every(key => typeof value[key] === 'number' && Number.isFinite(value[key]) && value[key] >= 0) ||
       Number(value.actualWeightKg) <= 0 || Number(value.chargeableWeightKg) < Number(value.actualWeightKg) ||

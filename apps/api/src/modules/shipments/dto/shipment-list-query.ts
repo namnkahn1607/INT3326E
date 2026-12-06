@@ -49,6 +49,14 @@ export function parseShipmentSearch(body: unknown): string {
   return search;
 }
 
+/** SQL predicate matching a normalized driver keyword against a substring of code, addresses, or recipient name. */
+export function driverShipmentSearchClause(param: string): string {
+  return `(${param}::text IS NULL OR strpos(lower(s."trackingCode"), ${param}) > 0 OR EXISTS (
+    SELECT 1 FROM unnest(ARRAY[s."pickupAddress", s."deliveryAddress", s."recipientName"]) AS fields(value)
+    WHERE strpos(lower(translate(regexp_replace(normalize(fields.value, NFD), '[\u0300-\u036f]', '', 'g'), 'Đđ', 'Dd')), ${param}) > 0
+  ))`;
+}
+
 export function parseShipmentListQuery(raw: Record<string, unknown>, actor: BusinessUser, driverSearch?: string): ShipmentListQuery {
   const allowed = ['limit', 'cursor', 'status', 'trackingNumber', 'driverView'];
   if (driverSearch === undefined) allowed.push('search');

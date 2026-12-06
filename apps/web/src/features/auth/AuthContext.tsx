@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { onIdTokenChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth'
-import { apiClient } from '../../api/client'
+import { ApiError, apiClient } from '../../api/client'
 import { AuthContext, type UserProfile } from './context'
 import { getClientAuth } from './firebase'
 import { parseAccount, setTokenReader } from './session'
@@ -19,7 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const version = useRef(0)
   const lastIdentity = useRef<string | null>(null)
   const driverSession = useRef<DriverSession | null>(null)
-  const pendingDriver = useRef<{ uid: string; promise: Promise<DriverSession> } | null>(null)
+  const pendingDriver = useRef<{ uid: string; promise: Promise<DriverSession | null> } | null>(null)
   const wantedDriver = useRef<string | null>(null)
 
   useEffect(() => {
@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const lease = await pending.promise
               if (pendingDriver.current === pending) pendingDriver.current = null
               if (!active || version.current !== currentVersion) {
-                if (!active || wantedDriver.current !== profile.id) lease.dispose()
+                if (!active || wantedDriver.current !== profile.id) lease?.dispose()
                 return
               }
               driverSession.current = lease
@@ -73,8 +73,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!active || version.current !== currentVersion) return
           updateDriverSessionToken(profile.id, jwt)
           setToken(jwt)
-          setUser(profile.role === 'DRIVER' && currentUser.photoURL
-            ? { ...profile, photoURL: currentUser.photoURL }
+          setUser(profile.role === 'DRIVER'
+            ? { ...profile, displayName: currentUser.displayName?.trim() || profile.displayName,
+              ...(currentUser.photoURL ? { photoURL: currentUser.photoURL } : {}) }
             : profile)
         }
       } catch (cause) {
@@ -83,9 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(null)
           setToken(null)
           driverSession.current?.dispose(); driverSession.current = null
-          setError('Không xác nhận được quyền tài khoản. Hãy đăng nhập lại hoặc liên hệ người quản trị.')
-          const sessionMessage = driverSessionError(cause)
-          if (sessionMessage) setError(sessionMessage)
+          const message = cause instanceof ApiError && cause.status === 503
+            ? 'Dịch vụ đăng nhập đang tạm gián đoạn. Vui lòng kiểm tra lại sau ít phút.'
+            : driverSessionError(cause) ?? 'Không xác nhận được quyền tài khoản. Hãy đăng nhập lại hoặc liên hệ người quản trị.'
+          setError(message)
         }
       } finally {
         if (active && version.current === currentVersion) setLoading(false)
