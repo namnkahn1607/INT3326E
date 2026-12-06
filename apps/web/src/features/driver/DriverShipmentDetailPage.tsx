@@ -35,7 +35,7 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const { state } = useLocation()
   const fromHistory = state?.fromHistory === true
   const fromMap = state?.fromMap === true
-  const backTo = fromMap ? '/driver?view=map&shipmentId=' + encodeURIComponent(id) : fromHistory ? '/driver?view=history' : '/driver'
+  const backTo = fromMap ? '/driver?view=map&shipmentId=' + encodeURIComponent(id) : fromHistory ? '/driver/history' : '/driver'
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [notes, setNotes] = useState('')

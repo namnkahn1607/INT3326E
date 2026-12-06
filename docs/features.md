@@ -223,6 +223,18 @@ xác nhận POST tạo phiên trả 503 và có thể thử lại sau khi khôi 
 Đã ghi nhận 503 từ Cloud Run trên web local. Nguyên nhân SQL cụ thể và kết quả
 khôi phục đăng nhập Cloud còn chờ xác minh.
 [Hướng dẫn kiểm tra](features/customer-session-fixes.md#đăng-nhập-nhận-503-khi-tạo-phiên-driver).
+## Trang lịch sử đơn hàng Driver — 04/12/2026
+
+Menu ảnh đại diện mở **Lịch sử đơn hàng** tại `/driver/history`, gồm đơn đã
+kết thúc và lượt gán đã đóng. Tổng quan có hai tab **Đơn đang xử lý** và
+**Đơn chờ xử lý**. Đường dẫn cũ `/driver?view=history` chuyển sang trang mới.
+
+`npm run check` local trên base `develop1@2473b08` đạt 1.815 test, bỏ qua 137 ca
+cần môi trường riêng.
+Kiểm Edge với Auth/API giả lập ở 320, 390 và 1440 px. Cả ba ca mở lịch sử bằng
+bàn phím, vào chi tiết và quay lại đều đạt. Ca bố cục thanh đầu trang ở 320 px
+của bộ kiểm tra trình duyệt cũng thất bại trên bản gốc. Chưa kiểm Cloud.
+[Hướng dẫn Driver](features/driver-shipments-handoff.md#lịch-sử-đơn-hàng).
 
 ## Duyệt ảnh và minh chứng tài xế — 04/12/2026
 
@@ -313,6 +325,8 @@ giới hạn Driver chưa tự gia hạn lease tự động và nghiệm thu GPS
 Cổng Driver có đề nghị ở **Đơn mới**, đơn đang xử lý ở **Trang chủ** và
 đơn đã kết thúc ở **Lịch sử**. Cổng Admin gửi đề nghị thủ công cùng
 luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
+Cổng Driver có **Đơn đang xử lý**, **Đơn chờ xử lý** và trang **Lịch sử đơn hàng**. Cổng Admin
+gửi đề nghị thủ công cùng luồng xử lý với đề nghị tự động ở chế độ CONFIRM.
 Driver có 30 giây theo giờ máy chủ để nhận hoặc từ chối. Lịch sử phân biệt
 **Đã từ chối** và **Hết thời gian phản hồi**.
 

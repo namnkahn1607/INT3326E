@@ -98,6 +98,14 @@ trạng thái để tính tổng. Bấm thẻ để lọc **Đơn đã kết th�
 khóa, trạng thái hoặc tab đưa danh sách về trang đầu. **Xóa tìm kiếm** giữ bộ
 lọc trạng thái; thông báo đề nghị mới vẫn mở đúng tab Đơn mới và lọc theo mã.
 Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
+Tab Đơn đang xử lý và trang Lịch sử đơn hàng tìm theo mã đầy đủ hoặc một phần địa chỉ
+lấy/giao, tên người nhận, có dấu hoặc không dấu. Kết quả chỉ thuộc tài xế,
+khớp bộ lọc trạng thái và tab đang xem, có phân trang. Đổi từ khóa/tab phải
+đặt lại cursor. Dùng Trang tiếp hoặc Xóa tìm kiếm để quay về trang đầu.
+Tab Đơn chờ xử lý tìm đề nghị bằng mã vận đơn đầy đủ. Thông báo đề nghị mới
+mở đúng tab và mã. Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
+Việc hôm nay và Thỏ dùng chung danh sách đang giao/chờ lấy, đọc đủ các trang;
+đổi tab không làm mất hoặc tạo lại luồng đọc chung này.
 
 ## Đã làm
 
@@ -139,6 +147,7 @@ Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
 - **Tạm ngừng nhận** dừng điều phối tự động cho tài xế. Các đơn đã nhận vẫn
   tiếp tục và Admin vẫn có thể gửi đề nghị thủ công.
 - **Đơn được gán** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
+- **Đơn chờ xử lý** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
   máy chủ. **Chấp nhận** đưa đơn sang **Đơn đang xử lý** và mở quyền lấy hàng.
 - **Đơn mới** hiển thị điểm lấy, điểm giao và đồng hồ đếm ngược theo giờ
   máy chủ. Thẻ tím **Chờ phản hồi** hiển thị tổng số đơn đang chờ và nhãn
@@ -150,7 +159,18 @@ Lịch sử đề nghị phân biệt từ chối, hết hạn và hủy.
   liệt kê đơn đã kết thúc và các lượt gán đã từ chối, hết thời gian hoặc bị hủy.
 - Thông báo đề nghị mới xuất hiện trên các trang Driver. Liên kết mở đúng mã
   vận đơn trong **Đơn mới**. Trang đang mở kiểm tra đề nghị mới mỗi 3
+- **Đơn đang xử lý** gồm đơn chờ lấy và đang giao.
+- Thông báo đề nghị mới xuất hiện trên các trang Driver. Liên kết mở đúng mã
+  vận đơn trong **Đơn chờ xử lý**. Trang đang mở kiểm tra đề nghị mới mỗi 3
   giây và đọc lại khi quay lại trình duyệt hoặc kết nối phục hồi.
+
+## Lịch sử đơn hàng
+
+- Bấm ảnh đại diện → **Lịch sử đơn hàng** để mở `/driver/history`. Trang liệt kê
+  đơn giao thành công hoặc thất bại và các lượt gán đã từ chối, hết hạn hoặc bị hủy.
+- Dùng bộ lọc trạng thái, tìm kiếm hoặc phân trang để xem đơn đã kết thúc.
+  **Về tổng quan** mở lại hai tab **Đơn đang xử lý** và **Đơn chờ xử lý**.
+- Đường dẫn cũ `/driver?view=history` tự chuyển đến trang lịch sử.
 
 ## Chọn lý do giao thất bại
 
@@ -187,6 +207,14 @@ và nội dung đã nhập.
   xử lý, tài xế thấy thao tác xác nhận tương ứng và ảnh minh chứng nếu được
   yêu cầu. Chi tiết tính cước có thể mở rộng. Lịch sử trạng thái mặc định
   mở khi đơn đã kết thúc.
+- Mở `/driver` để xem **Đang giao** và **Chờ lấy hàng** ở đầu phần đơn được
+  phân công. Mục này lấy tất cả trang của hai trạng thái từ API02 theo phiên
+  Driver, kể cả đơn còn mở từ ngày trước.
+- Trong mỗi nhóm, đơn có hạn giao sớm hơn nằm trên. Đơn chưa có hạn xếp cuối.
+  Nhãn **Quá hạn** phản ánh cờ `isLate` từ lần đọc API. Mỗi dòng hiển thị địa
+  chỉ của điểm tiếp theo và mở chi tiết qua **Tiếp tục giao** hoặc **Xem đơn lấy hàng**.
+- **Làm mới danh sách** tải lại cả hai phần. Bộ lọc trạng thái và phân trang
+  áp dụng cho danh sách đơn đang xử lý phía dưới.
 
 ## Xem đường đến điểm giao
 

@@ -31,6 +31,20 @@ export function DriverShipments({ welcomeName }: { welcomeName?: string }) {
   </>
 }
 
+export function DriverHistoryPage() {
+  const { user } = useAuth()
+  return <div className="driver-dashboard driver-detail-layout">
+    <Link className="driver-back" to="/driver">← Về tổng quan</Link>
+    <section className="driver-panel driver-orders" aria-labelledby="driver-history-title">
+      <div className="driver-panel-title">
+        <span className="driver-glyph"><Icon name="clock" /></span>
+        <h1 id="driver-history-title">Lịch sử đơn hàng</h1>
+      </div>
+      <DriverShipmentView key={user?.id} view="history" initialTrackingNumber="" />
+    </section>
+  </div>
+}
+
 type ShipmentSummary = Partial<Record<ShipmentStatus, number>>
 type StatCard = { status: ShipmentStatus; tone: string; icon: ComponentProps<typeof Icon>['name']; label: string; note?: string }
 

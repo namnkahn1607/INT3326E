@@ -232,6 +232,16 @@ Nhánh `tuan-shipment-pricing`: local 110 test API, 219 test web liên quan,
 Chưa chạy lại `npm run check`, chưa dùng Google thật, migration hoặc deploy Cloud.
 TV5 chuẩn bị SQL 009, quyền bảng và key/quota Maps JavaScript/Geocoding/Routes,
 sau đó QA kiểm các vai trò với Google thật. [Bàn giao](../features/shipment-pricing.md).
+## Chuyển lịch sử đơn hàng Driver vào menu ảnh đại diện — 04/12
+
+- Tổng quan chỉ còn **Đơn đang xử lý** và **Đơn chờ xử lý**. Lịch sử mở tại
+  `/driver/history` từ menu ảnh đại diện, giữ tìm kiếm, lọc, phân trang và
+  danh sách lượt gán đã kết thúc. URL cũ tự chuyển sang trang mới.
+- `npm run check` local trên base `develop1@2473b08` đạt 1.815 test, bỏ qua 137
+  ca cần môi trường riêng.
+- Ba ca Edge với Auth/API giả lập ở 320, 390 và 1440 px đạt. Bộ kiểm tra trình
+  duyệt dừng ở ca bố cục thanh đầu trang 320 px, tái hiện trên bản trước khi
+  chỉnh sửa. Chưa kiểm Cloud.
 
 ## TV3 — sửa Customer và phiên Driver trên nhánh riêng 04/12
 
