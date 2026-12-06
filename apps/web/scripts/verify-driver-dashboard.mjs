@@ -315,6 +315,7 @@ try {
   for (const { period, clock, shipmentMode, width } of [
     { period: 'tối', clock: '2026-12-04T21:00:00+07:00', shipmentMode: 'accepted', width: 320 },
     { period: 'sáng', clock: '2026-12-04T08:00:00+07:00', shipmentMode: 'picked', width: 390 },
+    { period: 'trưa', clock: '2026-12-04T12:00:00+07:00', shipmentMode: 'empty', width: 375 },
     { period: 'chiều', clock: '2026-12-04T14:00:00+07:00', shipmentMode: 'empty', width: 1440 },
   ]) {
     await check(`Driver greeting at ${clock} and ${width}px`, async () => {

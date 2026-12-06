@@ -13,6 +13,7 @@ import { AuthContext, type AuthContextType, type UserProfile } from '../auth/con
 import { shipmentFixture } from '../customer/shipment-fixture'
 import { DriverPlaceholderPage } from './DriverPlaceholderPage'
 import { DriverShipmentDetailPage } from './DriverShipmentDetailPage'
+import { DriverHistoryPage } from './DriverShipments'
 
 vi.mock('../../api/endpoints/shipments', async original => ({ ...await original<object>(),
   getShipments: vi.fn(), getDriverHistorySummary: vi.fn(), getShipmentById: vi.fn(), pickupShipment: vi.fn(),
@@ -58,6 +59,7 @@ async function mount(path = '/driver/shipments/' + assigned.id, user: UserProfil
     <MemoryRouter initialEntries={[path]}><Routes>
       <Route element={withLayout ? <DriverLayout /> : undefined}>
         <Route path="/driver" element={overview} />
+        <Route path="/driver/history" element={<DriverHistoryPage />} />
         <Route path="/driver/shipments/:id" element={<DriverShipmentDetailPage />} />
       </Route>
       <Route path="/other" element={<p>Trang khác</p>} />
@@ -103,6 +105,15 @@ function deferred<T>() {
 }
 
 describe('Driver assigned shipments (mock API)', () => {
+  it.each([
+    [4, 'tối'], [5, 'sáng'], [11, 'sáng'], [12, 'trưa'],
+    [13, 'trưa'], [14, 'chiều'], [17, 'chiều'], [18, 'tối'],
+  ] as const)('greets the driver at %i:00 with the %s greeting', async (hour, period) => {
+    vi.spyOn(Date.prototype, 'getHours').mockReturnValue(hour)
+    await mount('/driver')
+    expect(node.querySelector('.driver-overview .driver-greeting')?.textContent).toBe(`Chào buổi ${period}, An`)
+  })
+
   it('keeps swipes that start on the map separate from mobile tab navigation', async () => {
     vi.stubGlobal('innerWidth', 390)
     vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '')
@@ -407,6 +418,16 @@ describe('Driver assigned shipments (mock API)', () => {
     await act(async () => node.querySelector<HTMLAnchorElement>('.driver-back')!.click())
     expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử')
     expect(node.querySelector('.driver-navigation [aria-current="page"]')?.getAttribute('href')).toBe('/driver?view=history')
+  })
+  it('returns to the standalone history page after opening a completed order', async () => {
+    vi.mocked(getShipments).mockResolvedValue({ data: [delivered], pagination: { limit: 20, hasMore: false, nextCursor: null } })
+    vi.mocked(getShipmentById).mockResolvedValue(delivered)
+    await mount('/driver/history', driver, true)
+    await act(async () => node.querySelector<HTMLAnchorElement>('.driver-shipment-list a')!.click())
+    const back = node.querySelector<HTMLAnchorElement>('.driver-back')!
+    expect(back.getAttribute('href')).toBe('/driver/history')
+    await act(async () => back.click())
+    expect(node.querySelector('main h1')?.textContent).toBe('Lịch sử đơn hàng')
   })
   it('keeps history filters usable while the totals are unavailable and retries on refresh', async () => {
     const stats = vi.mocked(getDriverHistorySummary)

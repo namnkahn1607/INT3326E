@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { getDriverHistorySummary, getShipments, isTrackingNumber } from '../../api/endpoints/shipments'
 import { Icon } from '../../components/ui/Icon'
 import { StatusBadge } from '../../components/ui/StatusBadge'
@@ -12,6 +12,7 @@ import { DriverOrderCard } from './DriverOrderCard'
 import { readActiveShipments } from './driver-active-shipments'
 import { driverShipmentError } from './driver-shipment-error'
 import { watchDriverResume } from './driver-resume'
+import { useAuth } from '../auth/useAuth'
 
 const pageSize = 20
 const searchDebounceMs = 300
@@ -216,6 +217,7 @@ function DriverShipmentView({ view, initialTrackingNumber }: {
 }
 
 function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentResponse; fromHistory: boolean }) {
+  const { pathname } = useLocation()
   const recipientName = shipment.recipientName?.trim() || '...'
   const isDelivering = shipment.status === 'PICKED_UP'
   const action = fromHistory ? 'Xem đơn' : isDelivering ? 'Tiếp tục giao' : 'Xem đơn lấy hàng'
@@ -265,7 +267,7 @@ function DriverShipmentCard({ shipment, fromHistory }: { shipment: ShipmentRespo
       </div>
     </div>
     <Link className="btn btn-outline driver-home-cta" to={'/driver/shipments/' + shipment.id}
-      state={{ fromHistory: true }} aria-label={action + ' ' + shipment.trackingNumber}>
+      state={{ fromHistory: true, historyPath: pathname }} aria-label={action + ' ' + shipment.trackingNumber}>
       {action}
       <Icon name="arrow" />
     </Link>

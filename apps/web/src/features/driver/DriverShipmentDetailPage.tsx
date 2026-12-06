@@ -35,7 +35,9 @@ function DriverShipmentDetail({ id }: { id: string }) {
   const { state } = useLocation()
   const fromHistory = state?.fromHistory === true
   const fromMap = state?.fromMap === true
-  const backTo = fromMap ? '/driver?view=map&shipmentId=' + encodeURIComponent(id) : fromHistory ? '/driver/history' : '/driver'
+  // Giữ đúng điểm vào: tab Lịch sử hiện tại hoặc trang lịch sử riêng.
+  const historyPath = state?.historyPath === '/driver/history' ? '/driver/history' : '/driver?view=history'
+  const backTo = fromMap ? '/driver?view=map&shipmentId=' + encodeURIComponent(id) : fromHistory ? historyPath : '/driver'
   const [shipment, setShipment] = useState<ShipmentResponse | ShipmentDetail | null>(null)
   const [phase, setPhase] = useState<Phase>('loading')
   const [notes, setNotes] = useState('')

@@ -77,10 +77,14 @@ Edge ở cuối tài liệu để kiểm riêng hai hộp thoại trên điện 
 
 ## Lời chào Trang chủ
 
+Cập nhật 06/12/2026: giữ lời chào trong bố cục hiện tại; tên là email hoặc
+mã tài khoản được thay bằng “bạn”. Đã kiểm các mốc 05:00, 12:00, 14:00 và
+18:00 bằng test local. Bản tích hợp chưa nghiệm thu trên Cloud.
+
 Mở `/driver` để xem dòng “Chào buổi …, tên” phía trên tiêu đề **Đơn đang xử
 lý**, ngay bên dưới là hai thẻ thống kê số đơn **Đang giao** và **Chờ lấy hàng**
 (bấm vào từng thẻ để lọc nhanh hoặc bỏ lọc danh sách). Lời chào theo giờ thiết
-bị, dùng “sáng” từ 05:00, “chiều” từ 12:00 và “tối” từ 18:00. Khi tài khoản chưa
+bị, dùng “sáng” từ 05:00, “trưa” từ 12:00, “chiều” từ 14:00 và “tối” từ 18:00. Khi tài khoản chưa
 có tên, lời chào dùng “bạn”. Xem các đơn đang giao và chờ lấy trong **Đơn đang
 xử lý**.
 

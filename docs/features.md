@@ -1,5 +1,21 @@
 # Danh sách tính năng và trạng thái
 
+## Tích hợp lời chào Driver và sửa lỗi ghép nhánh — 06/12/2026
+
+PR #109 dùng lời chào trên bố cục Driver hiện tại: sáng từ 05:00, trưa từ
+12:00, chiều từ 14:00, tối từ 18:00 đến trước 05:00. Ưu tiên tên hồ sơ;
+khi tên là email hoặc mã tài khoản thì dùng “bạn”.
+
+Menu nhận đơn và phần Cài đặt dùng chung một phiên đồng bộ, tránh gửi hai
+lượt cập nhật/gia hạn cho cùng trạng thái GPS. Khi mở chi tiết từ lịch sử,
+nút quay lại giữ đúng điểm vào: tab `/driver?view=history` hoặc trang
+`/driver/history`.
+
+Kiểm local: `npm run check` đạt; Worker 201, e2e 2, API 865, web 958 test
+đạt, tổng 2.026; 137 ca cần DB thật/emulator được bỏ qua. Có kiểm các mốc
+đổi buổi, tên tài khoản, cập nhật GPS khi yêu cầu đang chờ và hai đường quay
+về lịch sử. Chưa chạy lại Edge hoặc nghiệm thu bản tích hợp này trên Cloud.
+
 ## Đăng nhập Driver khi dùng API cũ — 04/12/2026
 
 Web xác minh tài xế qua `/auth/me` rồi cho đăng nhập nếu API xác nhận chưa có

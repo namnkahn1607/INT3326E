@@ -5,8 +5,6 @@ import type { UserProfile } from '../features/auth/context'
 import { useAuth } from '../features/auth/useAuth'
 import { DriverAssignmentNotice } from '../features/driver/DriverAssignmentNotice'
 import { DriverDispatchMenu } from '../features/driver/DriverDispatchMenu'
-import darkWordmark from '../features/driver/parcelflow-dark.svg'
-import lightWordmark from '../features/driver/parcelflow-light.svg'
 import { DriverDispatchModes } from '../features/driver/DriverDispatchModes'
 import type { DriverGpsOutlet } from '../features/driver/DriverGpsSession'
 import { DriverPendingStats } from '../features/driver/DriverPendingStats'
@@ -34,7 +32,8 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const gps = useOutletContext<DriverGpsOutlet | null>()
-  const dispatch = useDriverDispatchModes(user?.role === 'DRIVER' ? gps?.gpsEnabled : undefined)
+  // Menu và Cài đặt dùng chung phiên để không ghi/gia hạn chế độ nhận đơn hai lần.
+  const dispatch = useDriverDispatchModes(user?.role === 'DRIVER' ? gps?.gpsSharing : undefined)
   const touch = useRef<{ x: number; y: number } | null>(null)
   const isOverview = pathname.replace(/\/$/, '') === '/driver'
   const view = new URLSearchParams(search).get('view')
@@ -97,7 +96,7 @@ function DriverLayoutContent({ user }: { user: UserProfile | null }) {
         <span>{gps.gpsChecking ? 'Đang kiểm tra GPS' : gps.gpsEnabled ? 'GPS đang bật' : 'Bật GPS'}</span>
         {gps.gpsLocked ? <Icon name="lock" className="driver-gps-lock" /> : <span className="driver-gps-indicator" aria-hidden="true" />}
       </button>}
-      {gps && user && <DriverDispatchMenu key={`dispatch-${user.id}`} sharingLocation={gps.gpsSharing} />}
+      {gps && user && <DriverDispatchMenu key={`dispatch-${user.id}`} dispatch={dispatch} />}
     </header>
 
     <main id="driver-main" className="driver-main" tabIndex={-1} data-swipe={isOverview || undefined}

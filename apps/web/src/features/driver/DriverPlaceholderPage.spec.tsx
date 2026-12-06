@@ -82,9 +82,12 @@ describe('Driver dashboard and GPS integration', () => {
     expect(send).not.toHaveBeenCalled()
   })
 
-  it('greets the driver without exposing an email used as the display name', async () => {
+  it.each([
+    { displayName: driver.email }, { displayName: driver.id },
+    { fullName: driver.email }, { fullName: driver.id },
+  ])('uses a neutral greeting instead of account identifiers: %j', async profile => {
     vi.setSystemTime(new Date(2026, 9, 26, 14))
-    await render({ ...driver, displayName: driver.email })
+    await render({ ...driver, ...profile })
     expect(node.querySelector('.driver-overview .driver-greeting')?.textContent).toBe('Chào buổi chiều, bạn')
   })
 
@@ -182,7 +185,7 @@ describe('Driver dashboard and GPS integration', () => {
     await render({ ...driver, id: 'second-driver', displayName: 'Bình' })
     expect(signal.aborted).toBe(true)
     await act(async () => request.resolve(accepted))
-    expect(node.querySelector('.driver-greeting')?.textContent).toMatch(/^Chào buổi (sáng|chiều|tối), Bình$/)
+    expect(node.querySelector('.driver-greeting')?.textContent).toMatch(/^Chào buổi (sáng|trưa|chiều|tối), Bình$/)
     expect(node.textContent).toContain('Số mẫu được API chấp nhận: 0')
     expect(node.textContent).not.toContain(accepted.eventId)
     await tick(8000)

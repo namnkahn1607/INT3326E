@@ -15,8 +15,8 @@ export function DriverPlaceholderPage() {
   if (params.get('view') === 'map') return <Suspense fallback={<p className="driver-dashboard" role="status">Đang mở bản đồ…</p>}>
     <DriverMapPage key={accountId} accountId={accountId} />
   </Suspense>
-  const displayName = user.displayName.trim()
-  const name = fullName?.trim() || (displayName !== email && displayName !== accountId ? displayName : '') || 'bạn'
+  const profileName = fullName?.trim() || user.displayName.trim()
+  const name = profileName && profileName !== email && profileName !== accountId ? profileName : 'bạn'
   return <div className="driver-dashboard driver-overview">
     <DriverShipments key={accountId} welcomeName={name} />
   </div>

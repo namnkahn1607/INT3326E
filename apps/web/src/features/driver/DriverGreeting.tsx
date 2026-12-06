@@ -4,7 +4,8 @@ import { watchDriverResume } from './driver-resume'
 function timeOfDay() {
   const hour = new Date().getHours()
   if (hour < 5 || hour >= 18) return 'tối'
-  return hour < 12 ? 'sáng' : 'chiều'
+  if (hour < 12) return 'sáng'
+  return hour < 14 ? 'trưa' : 'chiều'
 }
 
 export function DriverGreeting({ name }: { name: string }) {
