@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GpsProcessorService, NormalizedGpsEvent } from './gps-processor.service';
+import { GpsProcessorService } from './gps-processor.service';
 import { GpsWriterRepository, GpsWriteResult } from '../storage/gps-writer.repository';
 
 export type DlqReplayStatus =
