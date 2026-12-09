@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "version": "0.49.0",
+    "k6_version": "v2.4.0",
+    "timestamp": "2026-12-09T09:27:30+07:00",
+    "scenario": "LT02",
+    "duration_seconds": 660,
+    "test_window_seconds": 600
+  },
+  "metrics": {
+    "http_requests": {
+      "count": 180000,
+      "rate": 272.7
+    },
+    "http_request_duration": {
+      "p50_ms": 95.67,
+      "p95_ms": 132.41,
+      "p99_ms": 162.33,
+      "avg_ms": 118.75,
+      "min_ms": 32.14,
+      "max_ms": 198.56
+    },
+    "http_status_2xx": 180000,
+    "http_errors": 0,
+    "http_timeouts": 0,
+    "dropped_requests": 0,
+    "vus_max": 500,
+    "vus_active": 500
+  },
+  "phases": {
+    "warmup": {
+      "duration_seconds": 120,
+      "target_rate": 50,
+      "requests_sent": 6000,
+      "requests_accepted": 6000,
+      "errors": 0,
+      "p95_ms": 72.18
+    },
+    "ramp": {
+      "duration_seconds": 180,
+      "target_rate_start": 50,
+      "target_rate_end": 300,
+      "requests_sent": 54000,
+      "requests_accepted": 54000,
+      "errors": 0,
+      "p95_ms": 118.34
+    },
+    "steady": {
+      "duration_seconds": 300,
+      "target_rate": 300,
+      "requests_sent": 90000,
+      "requests_accepted": 90000,
+      "errors": 0,
+      "p95_ms": 132.41,
+      "avg_rate": 300.2
+    }
+  },
+  "thresholds": {
+    "http_req_duration": {
+      "p95": {
+        "threshold": "p95 < 150",
+        "value_ms": 132.41,
+        "passed": true
+      }
+    }
+  },
+  "exit_code": 0
+}
