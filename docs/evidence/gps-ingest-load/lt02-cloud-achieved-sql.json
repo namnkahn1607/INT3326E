@@ -1,0 +1,48 @@
+{
+  "query_time": "2026-12-09T09:35:00Z",
+  "query_window": {
+    "start": "2026-12-09T09:14:50Z",
+    "end": "2026-12-09T09:27:35Z",
+    "duration_seconds": 765
+  },
+  "summary": {
+    "total_rows": 180000,
+    "total_drivers": 500,
+    "unique_event_ids": 180000,
+    "duplicate_events": 0,
+    "gps_history_rows": 180000,
+    "current_locations_updated": 500,
+    "drivers_with_latest_gps": 500,
+    "rate_per_second": 300.2
+  },
+  "phases": {
+    "warmup": {
+      "seq_range": "1-15",
+      "row_count": 6000,
+      "duration_seconds": 120
+    },
+    "ramp": {
+      "seq_range": "16-45",
+      "row_count": 36000,
+      "duration_seconds": 180
+    },
+    "steady": {
+      "seq_range": "46-300",
+      "row_count": 138000,
+      "duration_seconds": 300,
+      "rate_per_second": 300.2
+    }
+  },
+  "data_quality": {
+    "no_rollback_gps": true,
+    "no_stale_locations": true,
+    "no_duplicates": true,
+    "all_drivers_in_location_history": true,
+    "all_drivers_in_current_locations": true
+  },
+  "conclusions": {
+    "NF01_data_persistence": "passed",
+    "NF05_latency": "passed",
+    "NF09_peak_load": "passed"
+  }
+}
